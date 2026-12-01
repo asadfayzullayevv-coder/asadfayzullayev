@@ -1,21 +1,25 @@
 # Anorbank — knitted New Year splash
 
-A 4-second, 60 fps vertical splash (9 : 19.5, 1080 × 2340) in which the
+A 3.6-second, 60 fps vertical splash (9 : 19.5, 1080 × 2340) in which the
 Anorbank mark knits itself into a Christmas sweater. Every element is drawn
 procedurally in a WebGL fragment shader, stitch by stitch; nothing fades in.
+The wool is modelled as plied yarn: twisted plies, surface fibres, a fuzzy
+fibre halo around every loop, soft wool sheen and light scattered at the
+edges. Stitches vary slightly in size and angle, as hand knitting does.
+The choreography is written on a 4 s clock and played back at 4/3.6 speed.
 
 | Time (s) | What happens |
 |---|---|
-| 0.00–0.12 | Plain deep burgundy. |
-| 0.12–0.76 | Two white yarn strands lay the logo outline from the tail of the mark, meeting at the crown; the counter is outlined the same way. |
-| 0.40–1.70 | The logo patch is knitted row by row from the bottom: a working thread runs along each row and loops form behind it. The outline strands are taken into the edge as the rows reach them. |
-| 1.40–2.70 | The chunky burgundy stockinette knits itself outwards from the logo across the whole screen. |
-| 1.50 → | Snow starts falling. |
-| 2.16–2.88 | Two large flakes settle beside the logo (2.16 s, 2.28 s), fray into six yarn strands and knit up into the snowflake ornaments. |
-| 2.42–3.50 | Flakes land on the top band, then the bottom band: each becomes a heart, the zigzag cord and chain line grow out from it, and the four-bobble dot appears. |
-| 3.50–4.00 | Finished composition holds; light snow and an almost invisible breathing of the fabric. |
+| 0.00–0.11 | Plain deep burgundy. |
+| 0.11–0.68 | Two white yarn strands lay the logo outline from the tail of the mark, meeting at the crown; the counter is outlined the same way. |
+| 0.36–1.53 | The logo patch is knitted row by row from the bottom: a working thread runs along each row and loops form behind it. The outline strands are taken into the edge as the rows reach them. |
+| 1.26–2.43 | The chunky burgundy stockinette knits itself outwards from the logo across the whole screen. |
+| 1.35 → | Snow starts falling. |
+| 1.94–2.59 | Two large flakes settle beside the logo (1.94 s, 2.05 s), fray into six yarn strands and knit up into the snowflake ornaments. |
+| 2.18–3.15 | Flakes land on the top band, then the bottom band: each becomes a heart, the zigzag cord and chain line grow out from it, and the four-bobble dot appears. |
+| 3.15–3.60 | Finished composition holds; light snow and an almost invisible breathing of the fabric. |
 
-The last frame (`t = 4.0`) is the finished composition and is exported as a
+The last frame (`t = 3.6`) is the finished composition and is exported as a
 PNG for the hand-off to the PIN screen.
 
 ## Sources
@@ -41,7 +45,7 @@ PNG for the hand-off to the PIN screen.
 
 ```sh
 python3 build_assets.py                 # needs numpy, scipy, scikit-image, pillow
-node render.js                          # 1080x2340, 60 fps, 4x supersampled (~70 min on 4 CPU cores)
+node render.js                          # 1080x2340, 60 fps, 4x supersampled (~80 min on 4 CPU cores)
 node render.js stills 0.8 2.3 4 --ss 1  # quick previews
 node render.js --w 1440                 # 1440x3120 master
 ```

@@ -39,10 +39,12 @@ out vec4 fragColor;
 
 const float PI = 3.14159265, TAU = 6.28318531;
 const vec3 C_BASE  = vec3(0.1400, 0.0020, 0.0140);   // bare burgundy ground
-const vec3 C_RED   = vec3(0.2950, 0.0028, 0.0300);   // burgundy wool
+const vec3 C_RED   = vec3(0.2700, 0.0024, 0.0255);   // burgundy wool
 const vec3 C_WHITE = vec3(0.8400, 0.7700, 0.7300);   // white wool
 const vec3 C_FUZZR = vec3(0.5200, 0.0700, 0.1300);
-const vec3 BOUNCE  = vec3(1.0, 0.80, 0.78);           // warm light bounced off the red wool
+const vec3 BOUNCE  = vec3(1.0, 0.80, 0.78);
+const vec3 C_HALOR = vec3(0.3300, 0.0300, 0.0650);  // backlit burgundy fibres
+const float HALO = 5.0;           // warm light bounced off the red wool
 const float SHEEN = 0.45;
 const vec3 C_SNOW  = vec3(0.9600, 0.9700, 1.0000);
 const vec3 LDIR = vec3(-0.3511, -0.5071, 0.7868);    // light from the top left (y down)
@@ -83,8 +85,8 @@ float logoParam(vec2 p) {
 }
 
 // ---------------------------------------------------------------- knit legs
-struct Hit { float H; vec2 M; vec2 ax; float a; float b; float tp; float fresh; uint sd; };
-Hit noHit() { Hit h; h.H = -1e9; h.M = vec2(0.0); h.ax = vec2(0.0, 1.0); h.a = 1.0; h.b = 1.0; h.tp = 0.0; h.fresh = 0.0; h.sd = 0u; return h; }
+struct Hit { float H; vec2 M; vec2 ax; float a; float b; float tp; float fresh; uint sd; float fz; };
+Hit noHit() { Hit h; h.H = -1e9; h.M = vec2(0.0); h.ax = vec2(0.0, 1.0); h.a = 1.0; h.b = 1.0; h.tp = 0.0; h.fresh = 0.0; h.sd = 0u; h.fz = 0.0; return h; }
 float taperW(float u, float tp) { return 1.0 - tp * 0.5 * (u + 1.0); }
 
 // One leg of a stitch: an elongated, rounded yarn segment T -> B that can grow
@@ -92,7 +94,7 @@ float taperW(float u, float tp) { return 1.0 - tp * 0.5 * (u + 1.0); }
 // F, O map the evaluation frame back to the screen (for mirrored ornaments).
 void leg(vec2 p, vec2 T, vec2 B, float b, float tp, float grow, bool fromB, float Hb, float tilt,
          float fresh, uint sd, mat2 F, vec2 O, inout Hit h) {
-  if (grow <= 0.0) return;
+  if (grow <= 0.06) return;
   vec2 d = B - T;
   float len = length(d);
   vec2 ax = d / len, pr = vec2(-ax.y, ax.x);
@@ -102,12 +104,21 @@ void leg(vec2 p, vec2 T, vec2 B, float b, float tp, float grow, bool fromB, floa
   float u = dot(q, ax) / a;
   float v = dot(q, pr) / (b * taperW(clamp(u, -1.0, 1.0), tp));
   float sh = u * u + v * v;
-  if (sh >= 1.0) return;
+  float hl = 1.0 + HALO / b;
+  if (sh >= hl * hl) return;
   float capU = b / a, k;
   if (!fromB) { float uf = -1.0 + 2.0 * grow * (1.0 + capU); k = (u - (uf - capU)) / capU; }
   else        { float uf =  1.0 - 2.0 * grow * (1.0 + capU); k = ((uf + capU) - u) / capU; }
   if (k > 0.0) sh = max(sh, k * k + v * v);
-  if (sh >= 1.0) return;
+  if (sh >= 1.0) {
+    // fuzzy halo: loose fibres standing off the yarn surface
+    float dOut = (sqrt(sh) - 1.0) * b;
+    if (dOut < HALO) {
+      float n = nz(vec2(u * a * 0.55 + float(sd & 1023u) * 0.37, dOut * 0.16 + float(sd & 63u)));
+      h.fz = max(h.fz, smoothstep(0.58, 0.86, n) * pow(1.0 - dOut / HALO, 1.6) * 0.75);
+    }
+    return;
+  }
   float H = Hb + sqrt(1.0 - sh) * b * 0.9 + tilt * u;
   if (H > h.H) { h.H = H; h.M = O + F * M; h.ax = F * ax; h.a = a; h.b = b; h.tp = tp; h.fresh = fresh; h.sd = sd; }
 }
@@ -119,6 +130,10 @@ void stitchV(vec2 p, vec2 c, vec2 up, float hwTop, float hwTip, float hl, float 
              float Hb, float tilt, uint sd, mat2 F, vec2 O, inout Hit h) {
   if (g <= 0.0) return;
   g = min(g, 1.0);
+  uint sj = sd * 2654435761u;
+  up = rot2((rnd(sj) - 0.5) * 0.09) * up;            // hand-knit irregularity
+  hl *= 0.95 + 0.10 * rnd(sj);
+  hwTop *= 0.95 + 0.10 * rnd(sj);
   float settle = easeOut3((g - 0.1) / 0.9), lift = 1.0 - settle;
   vec2 rt = vec2(-up.y, up.x);
   vec2 cc = c + up * (2.5 * lift);
@@ -144,7 +159,8 @@ float surf(vec2 p, Hit L, float ph, float plyP, float plyA, out float z, out flo
   float th = asin(v);
   float sAx = u * L.a, sAr = th * L.b * 0.9;
   float w = (sAx + sAr * 1.2) / plyP + ph * 3.0;
-  ridge = 0.5 + 0.5 * cos(TAU * w);
+  float fw = fract(w) * 2.0 - 1.0;
+  ridge = sqrt(max(1.0 - fw * fw, 0.0));
   float al = (sAr - sAx * 1.2) * 0.64;
   fib = 0.6 * nz(vec2(al * 0.22, w * 5.0 + ph * 97.0)) + 0.4 * nz(vec2(al * 0.5 + 31.0, w * 10.0 + ph * 53.0));
   return z * L.b * 0.9 + plyA * (ridge - 0.5) * sqrt(z) + 0.45 * (fib - 0.5) * z;
@@ -166,6 +182,11 @@ vec3 shadeLeg(vec2 p, Hit L, vec3 albedo, float plyP, float plyA, float groove, 
   vec3 col = alb * lit * mix(BOUNCE, vec3(1.0), smoothstep(0.15, 0.9, lit));
   float spec = pow(max(dot(reflect(-LDIR, n), vec3(0.0, 0.0, 1.0)), 0.0), 6.0) * smoothstep(0.3, 0.9, z0);
   col += mix(alb, vec3(0.30, 0.06, 0.12) + alb * 0.5, 0.6) * sheen * spec * r0;
+  vec2 qq = p - L.M;
+  float fa = dot(qq, L.ax), fc = dot(qq, vec2(-L.ax.y, L.ax.x));
+  float sf = smoothstep(0.70, 0.88, nz(vec2(fa * 0.62 + fc * 0.75, (fc - fa * 0.9) * 0.10) + ph * 29.0));
+  col += alb * 0.30 * sf * smoothstep(0.1, 0.6, z0) * (0.4 + 0.6 * diff);   // individual fibres catching light
+  col += alb * 0.16 * (1.0 - z0) * (1.0 - z0);                              // light scattered through the wool
   col += alb * 0.20 * L.fresh;
   return col;
 }
@@ -476,23 +497,30 @@ vec4 snow(vec2 p, float t) {
     vec2 pos = vec2(A.x + B.z * sin(B.w + age * (0.9 + 0.7 * dep)) + age * 7.0, A.y + B.y * age);
     pos.y = mod(pos.y + 120.0, DH + 240.0) - 120.0;
     vec2 q = p - pos;
-    float blur = mix(0.4, 3.0, dep * dep * dep);
-    float ext = R * 2.0 + blur * 3.0 + 3.0;
+    float ext = R * 2.2 + 6.0;
     if (dot(q, q) > ext * ext) continue;
     float fade = smoothstep(0.0, 0.6, age);
-    float alpha = mix(0.50, 0.92, smoothstep(0.0, 0.5, dep)) * mix(1.0, 0.45, smoothstep(0.8, 1.0, dep));
-    float sh;
-    if (R < 5.5) {
-      sh = exp(-dot(q, q) / (R * R * 0.40));
+    float al;
+    if (dep > 0.86) {
+      // close to the lens: soft out-of-focus disc with a faint brighter rim
+      float r = R * 1.1 * (0.9 + 0.2 * nz(vec2(atan(q.y, q.x) * 1.3 + B.w * 9.0, 3.0)));
+      al = 0.2 * smoothstep(r + 4.0, r - 4.0, length(q));
+    } else if (R < 5.0) {
+      al = 0.85 * exp(-dot(q, q) / (R * R * 0.55));
     } else {
-      q = rot2(B.w * 3.0 + age * (0.45 - 0.2 * dep)) * q;
-      float d = crystal(q, R);
-      float th = 0.065 * R + 0.3;
-      sh = smoothstep(th + 0.55 + blur, th - 0.4, d);
-      sh = max(sh, 0.30 * exp(-dot(q, q) / (R * R * 0.06)));
+      // tumbling crystal: foreshortened as it turns, translucent body, sharp bright edges
+      q = rot2(B.w * 3.0 + age * 0.5) * q;
+      q.x /= 0.45 + 0.55 * abs(cos(age * 1.4 + B.w * 2.0));
+      // a fluffy clump of crystals: irregular soft body with a hint of six-fold structure
+      float ang = atan(q.y, q.x), d0 = length(q);
+      float re = R * 0.72 * (0.7 + 0.6 * nz(vec2(ang * 1.6 + B.w * 7.0, B.w * 3.0)));
+      float bl = 0.9 + 0.5 * dep;
+      float blob = smoothstep(re + bl, re - bl, d0);
+      float th = 0.07 * R + 0.35;
+      float arms = smoothstep(th + bl, th - 0.3, crystal(q, R * 0.95));
+      al = max(0.8 * blob * (0.7 + 0.3 * nz(q * 0.35 + B.w * 50.0)), 0.32 * arms);
     }
-    sh += 0.035 * exp(-dot(q, q) / (R * R * 1.4));
-    float al = clamp(sh, 0.0, 1.0) * fade * alpha;
+    al *= fade;
     acc.rgb += C_SNOW * al * (1.0 - acc.a);
     acc.a += al * (1.0 - acc.a);
   }
@@ -523,10 +551,17 @@ vec4 landing(vec2 p, float t, out float shadow) {
     vec2 qr = rot2(spin) * q;
     float ds = crystal(rot2(spin) * (q - so), R) - 0.08 * R;
     shadow = max(shadow, smoothstep(sblur, -sblur * 0.3, ds) * 0.22 * fade * mix(0.3, 1.0, ke));
+    qr.x /= mix(0.5 + 0.5 * abs(cos(k * 5.0 + float(m))), 1.0, smoothstep(0.55, 0.95, k));   // tumbles, then lies flat
     float d = crystal(qr, R);
     float th = (0.08 * R + 0.5) * (1.0 - 0.5 * dis);
-    float sh = smoothstep(th + 0.8 + focus, th - 0.4, d);
-    sh = max(sh, 0.28 * exp(-dot(q, q) / (R * R * 0.06)) * (1.0 - dis));
+    float sh = 0.7 * smoothstep(th + 0.8 + focus, th - 0.4, d) + 0.3 * smoothstep(th + 0.8 + focus, th, d) * smoothstep(th - 1.4, th, d);
+    if (La.w < 20.0) {   // small flakes read as soft clumps, not stars
+      float ang = atan(qr.y, qr.x);
+      float re = R * 0.72 * (0.7 + 0.6 * nz(vec2(ang * 1.6 + float(m) * 7.0, float(m) * 3.0)));
+      float blob = smoothstep(re + 1.0 + focus, re - 1.0, length(qr));
+      sh = max(0.85 * blob * (0.7 + 0.3 * nz(qr * 0.35 + float(m) * 50.0)), 0.3 * sh);
+    }
+    sh = max(sh, 0.25 * exp(-dot(q, q) / (R * R * 0.05)) * (1.0 - dis));
     // the crystal frays into wool fibres as it touches down
     float ang = atan(qr.y, qr.x);
     float strands = nz(vec2(ang * 26.0 + float(m) * 40.0, length(qr) * 0.07));
@@ -555,6 +590,7 @@ vec3 scene(vec2 p, float t, float ts) {
   bgKnit(pf, t, hb, cover);
   vec3 col = hb.H > -1e8 ? shadeLeg(pf, hb, C_RED, PLY_B, 2.2, 0.30, 0.13, SHEEN)
                           : C_BASE * (1.0 - 0.5 * smoothstep(0.0, BDUR, t - bgTimeC(pf)));
+  col = mix(col, C_HALOR, hb.fz * cover);
   col *= 1.0 + 0.012 * sin(ts * 1.2 + p.x * 0.002 - p.y * 0.0035);
   col = mix(col, C_FUZZR, 0.24 * hairs(pf + 40.0, 0.06, 0.016) * cover);
 
@@ -580,6 +616,7 @@ vec3 scene(vec2 p, float t, float ts) {
     float clip = smoothstep(0.0, -1.2, sdf);
     if (hl.H > -1e8) col = mix(col, shadeLeg(pf, hl, C_WHITE, PLY_L, 0.7, 0.14, 0.34, 0.12) * rimShade, clip);
     else col = mix(col, C_WHITE * BOUNCE * BOUNCE * 0.40 * rimShade, clip * smoothstep(0.55, 0.85, lc));
+    col = mix(col, C_WHITE * 0.98 * rimShade, hl.fz * clip * 0.8);
     float tsh;
     vec4 th = logoThreads(pf, t, sdf, tsh);
     col *= 1.0 - tsh;
@@ -599,6 +636,7 @@ vec3 scene(vec2 p, float t, float ts) {
   snowflakes(pf, t, ho, str);
   borders(pf, t, ho, cord);
   if (ho.H > -1e8) col = shadeLeg(pf, ho, C_WHITE, PLY_O, 0.7, 0.14, 0.34, 0.12);
+  col = mix(col, C_WHITE * 0.98, ho.fz * 0.8);
   col = mix(col, cord.rgb, cord.a);
   col = mix(col, str.rgb, str.a);
   float on = ornDist(pf, t);
@@ -629,8 +667,10 @@ void main() {
 #else
   acc = scene(frag * k, uTime, uSnowTime);
 #endif
-  uint sd = seed(ivec2(gl_FragCoord.xy), uint(uSnowTime * 60.0));
-  fragColor = vec4(toSRGB(acc) + (rnd(sd) - 0.5) / 255.0, 1.0);
+  vec2 vu = (frag / uRes - 0.5) * vec2(1.0, 0.55);
+  acc *= mix(1.0, 0.88, smoothstep(0.18, 0.62, length(vu)));
+  uint sd = seed(ivec2(gl_FragCoord.xy), uint(uSnowTime * 60.0 + 0.5));
+  fragColor = vec4(toSRGB(acc) + (rnd(sd) + rnd(sd) - 1.0) * (1.6 / 255.0), 1.0);
 }
 </script>
 
@@ -642,7 +682,8 @@ void main() {
   const H = Math.round(W * 19.5 / 9 / 2) * 2;
   const SS = parseInt(params.get('ss') || (RENDER ? '4' : '1'), 10) === 4 ? 4 : 1;
   const LOGO = window.LOGO;
-  const DURATION = 4.0;
+  const DURATION = 3.6;            // seconds on screen
+  const TS = 4.0 / DURATION;        // choreography below is authored on a 4 s clock
 
   // ---- design constants, design px (1080 x 2340 = 9 : 19.5) ------------------------
   const C = {
@@ -698,7 +739,7 @@ void main() {
     flakes.push([x0, y0, R, dep, t0, vy, 6 + rand() * 14, rand() * 6.283]);
   }
   for (const f of flakes) {
-    const age = DURATION - f[4];
+    const age = 4.0 - f[4];
     const x = f[0] + f[6] * Math.sin(f[7] + age * (0.9 + 0.7 * f[3])) + age * 7;
     const y = f[1] + f[5] * age;
     if (x > C.LB_X0 - 30 && x < C.LB_X1 + 30 && y > C.LB_Y0 - 30 && y < C.LB_Y1 + 30) f[1] -= y - (C.LB_Y0 - 40 - f[2]);
@@ -781,7 +822,7 @@ void main() {
       const x = C.GXB + i * C.SWB, y = C.GYB + j * C.RHB;
       const d = Math.hypot((x - 538) * 0.55, y - 1188);
       B[o] = C.TB0 + Math.max(0, d - 300) / C.VB + 0.05 * Math.sin(x * 0.011 + y * 0.004) + 0.04 * Math.sin(y * 0.013 - x * 0.007)
-        + (r() - 0.5) * 0.05;
+        + (r() - 0.5) * 0.025;
       B[o + 1] = jx; B[o + 2] = jy; B[o + 3] = 0.95 + 0.1 * r();
     }
     texture(0, 'uBg', gl.RGBA32F, gl.RGBA, gl.FLOAT, INT.NBX, INT.NBY, B, gl.NEAREST, gl.CLAMP_TO_EDGE);
@@ -797,7 +838,11 @@ void main() {
     texture(1, 'uLg', gl.RGBA32F, gl.RGBA, gl.FLOAT, INT.NLX, INT.NLY, L, gl.NEAREST, gl.CLAMP_TO_EDGE);
   }
 
-  function draw(t, ts) { gl.uniform1f(uTime, t); gl.uniform1f(uSnowTime, ts === undefined ? t : ts); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  function draw(t, ts) {
+    gl.uniform1f(uTime, t * TS);
+    gl.uniform1f(uSnowTime, (ts === undefined ? t : ts) * TS);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
 
   window.logoReady = new Promise(res => {
     const img = new Image();
