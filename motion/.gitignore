@@ -1,3 +1,6 @@
 music.wav
 still_*.png
 contact*.png
+render.log
+.frames-*/
+*.tmp.mp4

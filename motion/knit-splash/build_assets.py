@@ -1,0 +1,132 @@
+"""Build the logo asset used by the splash shader.
+
+Geometry: the clean Anorbank silhouette is traced from the Christmas app icon
+(icon-reference.jpg), whose logo has smooth vector edges. It is then scaled
+uniformly (no stretching) and placed on the bounding box the logo occupies in
+the vertical screen reference (reference.jpg), so size and position follow the
+screen composition while the shape follows the brand mark.
+
+Output logo-sdf.js:
+  window.LOGO = { x0, y0, w, h, src }   region in design px (1080 x 2340)
+  PNG channels: R = 128 + 4 * signed distance (design px, negative inside)
+                G,B = 16-bit position along the nearest outline
+                      [0, .5) outer outline, [.5, 1) inner (counter) outline,
+                      each starting at its bottom-right tip and running clockwise.
+
+Usage: python3 build_assets.py [--debug DIR]
+"""
+import base64
+import io
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+from scipy.spatial import cKDTree
+from skimage import measure
+
+HERE = Path(__file__).resolve().parent
+DW, DH = 1080, 2340
+# Logo bounding box in the vertical reference (reference.jpg, 585 x 1280 px),
+# mapped to design px: scale to width, centre-crop height.
+REF_S = DW / 585
+REF_OY = (1280 * REF_S - DH) / 2
+REF_BOX = np.array([116, 447, 467, 853], float)  # x0 y0 x1 y1, reference px
+
+
+def icon_mask():
+    a = np.asarray(Image.open(HERE / 'icon-reference.jpg').convert('RGB')).astype(np.float32)
+    m = a.min(axis=2) > 110
+    lab, _ = ndi.label(m)
+    logo = lab == lab[600, 420]                       # component through the ring
+    filled = ndi.binary_fill_holes(logo)
+    holes, n = ndi.label(filled & ~logo)
+    sizes = ndi.sum(np.ones_like(holes), holes, range(1, n + 1))
+    counter = holes == (1 + int(np.argmax(sizes)))    # the teardrop counter
+    shape = filled & ~counter
+    # drop stray fibres, then smooth the outline at sub-stitch scale
+    shape = ndi.binary_opening(shape, structure=np.ones((5, 5)))
+    return ndi.gaussian_filter(shape.astype(np.float32), 2.5)
+
+
+def main():
+    debug = None
+    if '--debug' in sys.argv:
+        debug = Path(sys.argv[sys.argv.index('--debug') + 1])
+        debug.mkdir(parents=True, exist_ok=True)
+
+    soft = icon_mask()
+    ys, xs = np.nonzero(soft > 0.5)
+    ib = np.array([xs.min(), ys.min(), xs.max() + 1, ys.max() + 1], float)
+    db = np.array([REF_BOX[0] * REF_S, REF_BOX[1] * REF_S - REF_OY, REF_BOX[2] * REF_S, REF_BOX[3] * REF_S - REF_OY])
+    s = 0.5 * ((db[2] - db[0]) / (ib[2] - ib[0]) + (db[3] - db[1]) / (ib[3] - ib[1]))   # uniform scale
+    ic, dc = (ib[:2] + ib[2:]) / 2, (db[:2] + db[2:]) / 2
+    print(f'icon bbox {ib}, aspect {(ib[2]-ib[0])/(ib[3]-ib[1]):.4f}; screen bbox {db.round(1)}, '
+          f'aspect {(db[2]-db[0])/(db[3]-db[1]):.4f}; uniform scale {s:.4f}')
+
+    pad = 70
+    x0, y0 = int(db[0] - pad), int(db[1] - pad)
+    w, h = int(db[2] - db[0] + 2 * pad), int(db[3] - db[1] + 2 * pad)
+    gy, gx = np.mgrid[0:h, 0:w].astype(np.float32)
+    ix = (gx + x0 + 0.5 - dc[0]) / s + ic[0] - 0.5
+    iy = (gy + y0 + 0.5 - dc[1]) / s + ic[1] - 0.5
+    val = ndi.map_coordinates(soft, [iy, ix], order=3, mode='constant')
+    inside = val > 0.5
+    sdf = ndi.distance_transform_edt(~inside) - ndi.distance_transform_edt(inside)
+    sdf = ndi.gaussian_filter(sdf, 0.7)
+
+    yy, xx = np.nonzero(inside)
+    print(f'logo on screen: x {xx.min()+x0}..{xx.max()+x0}, y {yy.min()+y0}..{yy.max()+y0}')
+
+    # Outlines with sub-pixel precision; parameterise each from its top, clockwise.
+    cs = sorted(measure.find_contours(val, 0.5), key=len, reverse=True)[:2]
+    cs.sort(key=lambda c: -abs(_area(c)))                 # outer first
+    pts, par, lengths = [], [], []
+    for k, c in enumerate(cs):
+        c = c[:, ::-1]                                   # (x, y)
+        if _area(c) < 0:                                 # make clockwise on screen (y down)
+            c = c[::-1]
+        # start at the bottom-right point (the tail of the mark / tip of the counter)
+        c = np.roll(c, -int(np.argmax(c[:, 0] + 1.6 * c[:, 1])), axis=0)
+        seg = np.linalg.norm(np.diff(np.vstack([c, c[:1]]), axis=0), axis=1)
+        L = seg.sum()
+        u = np.concatenate([[0], np.cumsum(seg)[:-1]]) / L
+        pts.append(c); par.append(0.5 * k + 0.5 * u); lengths.append(L)
+    print('outline lengths (design px):', [round(l, 1) for l in lengths])
+    tree = cKDTree(np.vstack(pts))
+    allp = np.concatenate(par)
+    _, idx = tree.query(np.stack([gx.ravel(), gy.ravel()], 1))
+    p16 = np.round(allp[idx] * 65535).astype(np.uint32).reshape(h, w)
+
+    rgb = np.zeros((h, w, 3), np.uint8)
+    rgb[..., 0] = np.clip(np.round(128 + sdf * 4), 0, 255)
+    rgb[..., 1] = p16 >> 8
+    rgb[..., 2] = p16 & 255
+    buf = io.BytesIO()
+    Image.fromarray(rgb, 'RGB').save(buf, 'PNG', optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    (HERE / 'logo-sdf.js').write_text(
+        '// Generated by build_assets.py from icon-reference.jpg + reference.jpg. Do not edit.\n'
+        f'window.LOGO = {{ x0: {x0}, y0: {y0}, w: {w}, h: {h}, outer: {lengths[0]:.1f}, inner: {lengths[1]:.1f}, '
+        f'src: "data:image/png;base64,{b64}" }};\n')
+    print('wrote logo-sdf.js', len(b64) // 1024, 'KB')
+
+    if debug:
+        ref = Image.open(HERE / 'reference.jpg').convert('RGB')
+        R = ref.resize((DW, round(1280 * REF_S)), Image.LANCZOS).crop((0, round(REF_OY), DW, round(REF_OY) + DH))
+        ov = np.asarray(R).copy()
+        edge = inside ^ ndi.binary_erosion(inside)
+        sub = ov[y0:y0 + h, x0:x0 + w]
+        sub[edge] = [0, 255, 0]
+        Image.fromarray(ov).crop((x0, y0, x0 + w, y0 + h)).save(debug / 'logo_fit.png')
+        Image.fromarray(rgb[..., 1]).save(debug / 'logo_param.png')
+
+
+def _area(c):
+    x, y = c[:, 0], c[:, 1]
+    return 0.5 * np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)
+
+
+if __name__ == '__main__':
+    main()
