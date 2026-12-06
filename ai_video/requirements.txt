@@ -1,0 +1,7 @@
+torch
+diffusers
+transformers
+accelerate
+safetensors
+imageio
+imageio-ffmpeg
