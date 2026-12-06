@@ -1,19 +1,11 @@
-# Free AI video generator
+# Free AI video generators
 
-Type a sentence and get a short video. It's free and open source, with no account or API key.
+Two free, open-source text-to-video tools. Both have no account, no API key and no watermark.
 
-- **Model:** [AnimateDiff-Lightning](https://huggingface.co/ByteDance/AnimateDiff-Lightning) by ByteDance
-  (a fast 4-step version of [AnimateDiff](https://github.com/guoyww/AnimateDiff))
-- **Runs through:** Hugging Face [diffusers](https://github.com/huggingface/diffusers)
-- **Look/style:** [epiCRealism](https://huggingface.co/emilianJR/epiCRealism) (Stable Diffusion 1.5)
-- **License:** CreativeML OpenRAIL-M, free for personal and commercial use with the usual
-  "no harmful content" rules
-
-`sample.mp4` was made with:
-
-```
-python generate.py "a red sports car driving fast through a neon-lit city at night, cinematic" --seed 42 --out sample.mp4
-```
+| Script | Model | Look | Speed |
+| --- | --- | --- | --- |
+| `realistic.py` | **Wan 2.2** (Alibaba) | Realistic 720p, 24 fps, up to 5 s | Needs a strong GPU to be quick |
+| `generate.py` | AnimateDiff-Lightning (ByteDance) | Stylised 512×512, 8 fps, 2 s | Quick, even on CPU |
 
 ## Install (once)
 
@@ -27,40 +19,83 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-The first run downloads about 3 GB of model files from Hugging Face. After that it works offline.
+On Windows or Linux with an NVIDIA GPU, install PyTorch with GPU support first
+(pick your system at https://pytorch.org/get-started/locally/).
 
-## Make a video
+---
+
+## Realistic videos: `realistic.py` (Wan 2.2)
+
+[Wan 2.2](https://github.com/Wan-Video/Wan2.2) is one of the strongest open-source video models.
+This script uses its 5B text/image-to-video model (Apache 2.0 license, commercial use allowed).
+By default it runs [FastWan 2.2](https://github.com/hao-ai-lab/FastVideo), a version distilled
+to 3 steps that is many times faster.
+
+`sample_realistic.mp4` was made on CPU with:
+
+```
+python realistic.py "A young woman with curly hair walks along a rainy Tokyo street at night, neon signs reflecting on the wet pavement, she glances toward the camera, handheld cinematic shot, shallow depth of field, photorealistic" --seconds 3 --seed 7 --out sample_realistic.mp4
+```
+
+### Text to video
+
+```
+python realistic.py "a surfer riding a huge wave at sunset, drone shot following him, photorealistic"
+```
+
+### Photo to video (animate a picture)
+
+```
+python realistic.py "she smiles and turns her head toward the camera, wind in her hair" --image photo.jpg
+```
+
+The photo becomes the first frame, and the prompt describes what happens next.
+
+### Options
+
+| Option | What it does |
+| --- | --- |
+| `--out clip.mp4` | output file name (default `video.mp4`) |
+| `--seconds 5` | length, up to about 5 seconds (default 5) |
+| `--aspect portrait` | vertical 704×1280 for Reels/TikTok/Shorts (default is landscape 1280×704) |
+| `--quality best` | the original 50-step Wan 2.2 model: a little better, about 30× slower |
+| `--seed 7` | same seed + same prompt = same video |
+| `--image photo.jpg` | animate a photo |
+
+**Prompt tips:** describe the subject, what moves, the camera ("slow dolly in", "handheld",
+"drone shot"), the light ("golden hour", "neon") and the look ("photorealistic", "35mm film").
+Longer, specific prompts give better results.
+
+### What you need
+
+- **NVIDIA GPU with 24 GB** (RTX 3090 / 4090 / 5090) is the comfortable option; 16 GB may work.
+- **Mac with Apple Silicon** and 32 GB+ memory should work, more slowly.
+- **CPU only** works but is slow. On a 4-core server CPU a 3-second 720p clip took
+  roughly 40 minutes (estimate, measurement in progress).
+- **16 GB RAM** and **25 GB of disk** (`--quality best`: 35 GB, 32 GB RAM).
+  The model downloads automatically the first time.
+
+Tested on CPU only: text to video at 720p, and text and photo to video at a small size.
+The GPU and Mac paths use the same code but haven't been run here.
+
+---
+
+## Quick stylised clips: `generate.py` (AnimateDiff-Lightning)
 
 ```
 python generate.py "a cat surfing a big wave at sunset"
 ```
 
-The result is saved to `video.mp4`: 16 frames at 8 fps, 512×512, about 2 seconds.
+- **Model:** [AnimateDiff-Lightning](https://huggingface.co/ByteDance/AnimateDiff-Lightning) with
+  the [epiCRealism](https://huggingface.co/emilianJR/epiCRealism) look (CreativeML OpenRAIL-M license)
+- About 5 minutes per clip on a 4-core CPU (measured), seconds on a GPU
+- `sample.mp4` was made with
+  `python generate.py "a red sports car driving fast through a neon-lit city at night, cinematic" --seed 42 --out sample.mp4`
 
 | Option | What it does |
 | --- | --- |
 | `--out clip.mp4` | output file name (`.gif` works too) |
-| `--steps 8` | quality: 1, 2, 4 (default) or 8; more steps look better but take longer |
+| `--steps 8` | quality: 1, 2, 4 (default) or 8 |
 | `--seed 7` | same seed + same prompt = same video |
-| `--width 768 --height 432` | widescreen (use multiples of 8) |
-| `--frames 24 --fps 12` | more frames (16 looks best) |
+| `--width 768 --height 432` | widescreen (multiples of 8) |
 | `--base <model>` | any Stable Diffusion 1.5 model on Hugging Face, for a different style |
-
-## How fast is it?
-
-| Hardware | Time for one 2-second clip |
-| --- | --- |
-| NVIDIA GPU | around 5–15 seconds (estimate) |
-| Apple Silicon Mac | around 1 minute (estimate) |
-| CPU only (4 cores) | around 5 minutes (measured) |
-
-It picks the GPU automatically when one is available.
-
-**No GPU?** Google Colab has a free GPU. Open a new notebook, choose *Runtime → Change runtime type → T4 GPU*, then run:
-
-```
-!git clone -b claude/zen-hopper-tbj6tv https://github.com/asadfayzullayevv-coder/asadfayzullayev
-%cd asadfayzullayev/ai_video
-!pip install -q diffusers transformers accelerate imageio imageio-ffmpeg
-!python generate.py "a cat surfing a big wave at sunset"
-```

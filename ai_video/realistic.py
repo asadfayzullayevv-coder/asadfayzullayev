@@ -25,7 +25,7 @@ from diffusers import (
 )
 from diffusers.utils import export_to_video, load_image
 from diffusers.utils.torch_utils import randn_tensor
-from transformers import AutoTokenizer, UMT5EncoderModel
+from transformers import T5TokenizerFast, UMT5EncoderModel
 
 MODELS = {
     "fast": "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",  # 3 steps
@@ -85,7 +85,7 @@ def free_memory():
 
 def encode_prompt(repo, prompt, negative, use_cfg, device):
     """Step 1: turn the text into embeddings, then free the 11 GB text encoder."""
-    tokenizer = AutoTokenizer.from_pretrained(repo, subfolder="tokenizer")
+    tokenizer = T5TokenizerFast.from_pretrained(repo, subfolder="tokenizer")
     text_encoder = UMT5EncoderModel.from_pretrained(repo, subfolder="text_encoder", torch_dtype=torch.bfloat16)
     text_encoder.to(device)
     helper = WanPipeline(tokenizer=tokenizer, text_encoder=text_encoder, vae=None,
@@ -134,16 +134,17 @@ def main():
     print(f"Prompt encoded in {time.time() - t0:.0f}s, loading video model...")
 
     transformer = WanTransformer3DModel.from_pretrained(repo, subfolder="transformer", torch_dtype=torch.bfloat16)
-    vae = AutoencoderKLWan.from_pretrained(repo, subfolder="vae", torch_dtype=torch.float32)
+    # bf16 decodes about 2x faster on CPU; GPUs keep the recommended fp32.
+    vae_dtype = torch.bfloat16 if device == "cpu" else torch.float32
+    vae = AutoencoderKLWan.from_pretrained(repo, subfolder="vae", torch_dtype=vae_dtype)
     pipe_cls = WanImageToVideoPipeline if args.image else WanPipeline
     extra = {"image_encoder": None, "image_processor": None} if args.image else {}
     pipe = pipe_cls.from_pretrained(repo, transformer=transformer, vae=vae, text_encoder=None,
                                     tokenizer=None, torch_dtype=torch.bfloat16, **extra).to(device)
+    del transformer
     if args.quality == "fast":
         pipe.scheduler = DMDScheduler.from_config(pipe.scheduler.config)
         pipe.scheduler.generator = generator
-    if device != "cuda" or torch.cuda.get_device_properties(0).total_memory < 40e9:
-        pipe.vae.enable_tiling()  # decode in pieces to save memory
 
     kwargs = dict(
         prompt_embeds=embeds, negative_prompt_embeds=neg_embeds,
@@ -157,9 +158,24 @@ def main():
 
     t1 = time.time()
     with torch.no_grad():
-        frames = pipe(**kwargs).frames[0]
+        latents = pipe(**kwargs, output_type="latent").frames
+    print(f"Video generated in {time.time() - t1:.0f}s, turning it into frames...")
+
+    # Step 3: free the 10 GB video model, then decode the latents into frames.
+    pipe.transformer = None
+    free_memory()
+    vae = pipe.vae
+    if device != "cpu" and (device == "mps" or torch.cuda.get_device_properties(0).total_memory < 40e9):
+        vae.enable_tiling()  # decode in pieces to fit in GPU memory
+    latents = latents.to(device, vae.dtype)
+    mean = torch.tensor(vae.config.latents_mean).view(1, -1, 1, 1, 1).to(latents)
+    std = torch.tensor(vae.config.latents_std).view(1, -1, 1, 1, 1).to(latents)
+    t2 = time.time()
+    with torch.no_grad():
+        video = vae.decode(latents * std + mean, return_dict=False)[0]
+    frames = pipe.video_processor.postprocess_video(video, output_type="np")[0]
     export_to_video(frames, args.out, fps=FPS)
-    print(f"Generated in {time.time() - t1:.0f}s (seed {seed}) -> {args.out}")
+    print(f"Frames decoded in {time.time() - t2:.0f}s. Total {time.time() - t0:.0f}s (seed {seed}) -> {args.out}")
 
 
 if __name__ == "__main__":
