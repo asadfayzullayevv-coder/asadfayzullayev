@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../motion/fonts/fonts.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  body { font-family: 'Inter', sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  .shot { position: absolute; inset: 0; overflow: hidden; display: none; }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(900px 600px at 50% 45%, #fff3d6, #ffb55a 55%, rgba(255,140,40,0) 100%); opacity: 0; mix-blend-mode: screen; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(130% 120% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
+  #black { position: absolute; inset: 0; background: #000; opacity: 0; }
+
+  /* subtitles */
+  #subs { position: absolute; left: 0; right: 0; bottom: 74px; text-align: center; opacity: 0; }
+  #subs .uz { font-size: 50px; font-weight: 600; letter-spacing: -0.01em; text-shadow: 0 2px 4px rgba(0,0,0,.55), 0 0 28px rgba(0,0,0,.45); }
+  #subs .en { font-size: 28px; font-weight: 500; color: rgba(255,255,255,.72); margin-top: 10px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+
+  /* phone insert */
+  #insert { position: absolute; inset: 0; display: none; overflow: hidden; }
+  #insert .bg { position: absolute; inset: -60px; background: url(cache/s15_son_call.jpg) center/cover; filter: blur(28px) brightness(.62) saturate(1.1); }
+  #phone { position: absolute; left: 50%; top: 50%; width: 500px; height: 1040px; margin: -470px 0 0 -250px; transform-origin: 50% 40%; }
+  #phone .frame { position: absolute; inset: 0; border-radius: 74px; padding: 14px;
+    background: linear-gradient(135deg, #77777c 0%, #2c2c2f 18%, #19191b 50%, #3b3b3f 82%, #8b8b91 100%);
+    box-shadow: 0 60px 120px rgba(0,0,0,.6), 0 10px 30px rgba(0,0,0,.4); }
+  #phone .frame::before { content: ''; position: absolute; inset: 5px; border-radius: 69px; background: #0b0b0c; }
+  #screen { position: absolute; inset: 14px; border-radius: 60px; overflow: hidden; background: #F3F2F5; color: #111; }
+  #screen .island { position: absolute; top: 16px; left: 50%; width: 130px; height: 38px; margin-left: -65px; border-radius: 20px; background: #000; z-index: 5; }
+  #screen .status { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 14px 40px 0 46px; font-weight: 700; font-size: 20px; }
+  .sicons { display: flex; gap: 8px; align-items: center; }
+  .bars { display: flex; gap: 3px; align-items: flex-end; }
+  .bars i { width: 4px; background: #111; border-radius: 1px; display: block; }
+  .batt { width: 32px; height: 16px; border-radius: 5px; border: 2px solid #111; padding: 1.5px; } .batt b { display: block; width: 80%; height: 100%; background: #111; border-radius: 2px; }
+  .nav { display: flex; align-items: center; padding: 10px 24px 14px; gap: 12px; }
+  .nav .back { font-size: 34px; font-weight: 400; color: #7B0126; line-height: 1; margin-top: -4px; }
+  .nav .ttl { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .nav .ttl small { display: block; font-size: 14px; font-weight: 500; color: #8a8a90; letter-spacing: 0; margin-top: 1px; }
+  .hero { margin: 0 18px; border-radius: 28px; padding: 22px 24px 24px; color: #fff;
+    background: radial-gradient(120% 140% at 0% 0%, #A3093F 0%, #7B0126 55%, #5c001c 100%); box-shadow: 0 10px 30px rgba(123,1,38,.25); }
+  .hero .row1 { display: flex; justify-content: space-between; align-items: center; }
+  .hero .num { font-size: 17px; font-weight: 600; opacity: .8; }
+  .pill { font-size: 16px; font-weight: 700; padding: 6px 13px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; }
+  .hero .big { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; margin-top: 14px; line-height: 1.1; }
+  .hero .sub { font-size: 17px; opacity: .8; margin-top: 6px; }
+  .track { display: flex; align-items: center; margin-top: 22px; }
+  .track .dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.35); flex: none; }
+  .track .dot.on { background: #fff; }
+  .track .ln { flex: 1; height: 3px; background: rgba(255,255,255,.3); margin: 0 4px; position: relative; overflow: hidden; border-radius: 2px; }
+  .track .ln b { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; }
+  .tlabels { display: flex; justify-content: space-between; font-size: 12.5px; opacity: .85; margin-top: 8px; }
+  .card { margin: 14px 18px 0; background: #fff; border-radius: 24px; padding: 6px 20px; }
+  .item { display: flex; align-items: center; padding: 14px 0; gap: 14px; }
+  .item + .item { border-top: 1px solid #eee; }
+  .thumb { width: 62px; height: 62px; border-radius: 16px; background: url(cache/kv_hero.jpg) 50% 72% / 330% auto; flex: none; }
+  .ava { width: 52px; height: 52px; border-radius: 50%; background: #F6E7EC; color: #7B0126; display: flex; align-items: center; justify-content: center; flex: none; }
+  .ava svg { width: 26px; height: 26px; }
+  .it { flex: 1; min-width: 0; }
+  .it .n { font-size: 19px; font-weight: 600; }
+  .it .s { font-size: 15px; color: #85858b; margin-top: 3px; }
+  .amt { font-size: 19px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .btn { margin: 16px 18px 0; height: 62px; border-radius: 20px; background: #7B0126; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600; }
+  #notif { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 6; border-radius: 26px; padding: 14px 16px; display: flex; gap: 12px; align-items: center;
+    background: rgba(245,245,247,.88); backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  #notif .ic { width: 44px; height: 44px; border-radius: 12px; background: #7B0126; display: flex; align-items: center; justify-content: center; flex: none; }
+  #notif .ic svg { width: 26px; height: 26px; }
+  #notif .t1 { font-size: 15px; font-weight: 700; } #notif .t2 { font-size: 15px; color: #333; margin-top: 2px; }
+  #notif .when { margin-left: auto; align-self: flex-start; font-size: 13px; color: #888; }
+  #tap { position: absolute; width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.9); z-index: 7; opacity: 0; }
+
+  /* end card */
+  #end { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(1100px 760px at 50% 46%, #94113F 0%, #7B0126 45%, #5a001b 100%); }
+  #endTitle { font-size: 168px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+  #endSub { font-size: 56px; font-weight: 600; letter-spacing: -0.02em; color: rgba(255,255,255,.86); margin-top: 34px; }
+  #endLogo { position: absolute; bottom: 92px; height: 52px; display: flex; align-items: center; }
+  #endLogo img { height: 100%; display: block; }
+  #endLogo .word { font-size: 56px; font-weight: 800; letter-spacing: -0.045em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="shots"></div>
+  <div id="insert">
+    <div class="bg"></div>
+    <div id="phone"><div class="frame"></div>
+      <div id="screen">
+        <div class="island"></div>
+        <div id="notif">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.4 11H6.4L5 9zm4 0a3 3 0 0 1 6 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div><div class="t1">Anor Eats</div><div class="t2">Buyurtma yetkazildi. Oyim qabul qildi.</div></div>
+          <div class="when">hozir</div>
+        </div>
+        <div class="status"><span>12:41</span><span class="sicons"><span class="bars"><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:15px"></i></span><span class="batt"><b></b></span></span></div>
+        <div class="nav"><span class="back">‹</span><span class="ttl">Anor Eats<small>Anorbank ilovasida</small></span></div>
+        <div class="hero">
+          <div class="row1"><span class="num">Buyurtma #047</span><span class="pill" id="pill"></span></div>
+          <div class="big">2 ta tandir somsa</div>
+          <div class="sub" id="eta"></div>
+          <div class="track">
+            <span class="dot on"></span><span class="ln"><b style="width:100%"></b></span>
+            <span class="dot on"></span><span class="ln"><b style="width:100%"></b></span>
+            <span class="dot on"></span><span class="ln"><b id="lastLn"></b></span>
+            <span class="dot" id="lastDot"></span>
+          </div>
+          <div class="tlabels"><span>Qabul qilindi</span><span>Tayyor</span><span>Yoʻlda</span><span>Yetkazildi</span></div>
+        </div>
+        <div class="card">
+          <div class="item"><div class="ava"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10z" fill="#7B0126"/></svg></div>
+            <div class="it"><div class="n">Oyim</div><div class="s">Chilonzor, 9-kvartal, 14-uy</div></div></div>
+          <div class="item"><div class="thumb"></div>
+            <div class="it"><div class="n">Tandir somsa</div><div class="s">× 2 · issiq holda</div></div><div class="amt">16 000 soʻm</div></div>
+          <div class="item"><div class="it"><div class="n">Toʻlandi</div><div class="s">Anorbank kartasi •• 4417</div></div><div class="amt">16 000 soʻm</div></div>
+        </div>
+        <div class="btn">Yana buyurtma berish</div>
+        <div id="tap"></div>
+      </div>
+    </div>
+  </div>
+  <div id="flash"></div>
+  <div id="end">
+    <div id="endTitle">Anor Eats</div>
+    <div id="endSub">Endi Anorbank ilovasida.</div>
+    <div id="endLogo"></div>
+  </div>
+  <div id="vignette"></div>
+  <div id="subs"><div class="uz" id="subUz"></div><div class="en" id="subEn"></div></div>
+  <div id="black"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeInOut = k => 0.5 - 0.5 * Math.cos(Math.PI * clamp(k));
+const easeIn = k => clamp(k) ** 2.6;
+const easeOut = k => 1 - (1 - clamp(k)) ** 3;
+const tw = (t, t0, d) => easeInOut((t - t0) / d);
+const showEN = new URLSearchParams(location.search).get('en') !== '0';
+
+// ---------------- edit decision list (120 BPM grid: every cut lands on a beat) ----------------
+// z: [scale from, scale to], o: transform-origin, d: drift in px [x0,y0,x1,y1], ease
+const SHOTS = [
+  { id: 's01', src: 's01_kiosk',         a: 0.0,  b: 3.0,  z: [1.05, 1.13], o: '80% 72%', d: [0, 0, -20, 0] },
+  { id: 's02', src: 's02_man',           a: 3.0,  b: 6.5,  z: [1.02, 1.10], o: '38% 42%' },
+  { id: 's03', src: 's03_ticket_somsa',  a: 6.5,  b: 9.0,  z: [1.00, 1.09], o: '56% 38%', r: [-0.6, 0.4] },
+  { id: 's04', src: 's04_woman',         a: 9.0,  b: 11.5, z: [1.03, 1.11], o: '58% 45%' },
+  { id: 's05', src: 's05_ticket_lagmon', a: 11.5, b: 13.5, z: [1.00, 1.08], o: '58% 46%', r: [0.4, -0.3] },
+  { id: 's06', src: 's06_window',        a: 13.5, b: 17.5, z: [1.00, 1.22], o: '49% 74%' },
+  { id: 's07', src: 's07_opening',       a: 17.5, b: 20.0, z: [1.00, 2.40], o: '50% 44%', ease: easeIn },
+  { id: 's08', src: 's08_kitchen_wide',  a: 19.75, b: 23.5, z: [1.22, 1.06], o: '45% 48%', ease: easeOut, d: [40, 0, -30, 0] },
+  { id: 's09', src: 's09_tandir',        a: 23.5, b: 25.5, z: [1.02, 1.10], o: '72% 48%' },
+  { id: 's10', src: 's10_lagmon',        a: 25.5, b: 27.5, z: [1.09, 1.00], o: '50% 40%' },
+  { id: 's11', src: 's11_receipt',       a: 27.5, b: 29.5, z: [1.00, 1.09], o: '36% 52%', d: [0, 0, 24, 0] },
+  { id: 's12', src: 's12_bag',           a: 29.5, b: 33.5, z: [1.00, 1.10], o: '58% 55%' },
+  { id: 's13', src: 's13_door',          a: 33.5, b: 37.0, z: [1.09, 1.02], o: '57% 62%' },
+  { id: 's14', src: 's14_mother_call',   a: 37.0, b: 41.0, z: [1.00, 1.08], o: '38% 30%' },
+  { id: 's15', src: 's15_son_call',      a: 41.0, b: 44.5, z: [1.00, 1.07], o: '45% 35%' },
+  // 44.5 – 47.5: phone insert (#insert)
+  { id: 's17', src: 's17_bag_open',      a: 47.5, b: 51.5, z: [1.00, 1.13], o: '48% 52%' },
+  { id: 's18', src: 's18_jacket',        a: 51.5, b: 55.0, z: [1.00, 1.06], o: '52% 32%', d: [0, 0, 16, 0] },
+];
+const INSERT = [44.5, 47.5];
+const END = 55.0, DUR = 60.0;
+
+const SUBS = [
+  [37.6, 40.8, 'Oʻgʻlim, bankdan somsa keldi.', 'Son, somsa came from the bank.'],
+  [41.4, 44.3, 'Ha, oyi. Men buyurtma berdim.', 'Yeah, Mum. I ordered it.'],
+  [48.5, 51.3, 'Ikkinchisi kimga?', 'Who’s the second one for?'],
+  [52.3, 54.85, 'Hozir boraman.', 'I’m on my way.'],
+];
+
+// build layers
+const holder = $('shots');
+const imgs = SHOTS.map(s => {
+  const div = document.createElement('div'); div.className = 'shot';
+  const im = new Image(); im.src = `cache/${s.src}.jpg`; im.style.transformOrigin = s.o;
+  div.appendChild(im); holder.appendChild(div); s.div = div; s.img = im;
+  return im.decode();
+});
+
+window.logoReady = new Promise(resolve => {
+  const el = $('endLogo');
+  const fallback = () => { el.innerHTML = '<span class="word">anorbank</span>'; resolve(false); };
+  const use = src => { el.innerHTML = ''; const i = new Image(); i.src = src; el.appendChild(i); resolve(true); };
+  const svg = new Image();
+  svg.onload = () => use('../brand/logo.svg');
+  svg.onerror = () => { const png = new Image(); png.onload = () => use('../brand/logo.png'); png.onerror = fallback; png.src = '../brand/logo.png'; };
+  svg.src = '../brand/logo.svg';
+});
+window.ready = Promise.all([...imgs, document.fonts.ready, window.logoReady]);
+
+function renderShots(t) {
+  for (const s of SHOTS) {
+    const on = t >= s.a && t < s.b;
+    s.div.style.display = on ? 'block' : 'none';
+    if (!on) continue;
+    const k = (s.ease || easeInOut)((t - s.a) / (s.b - s.a));
+    const sc = lerp(s.z[0], s.z[1], k);
+    const d = s.d || [0, 0, 0, 0];
+    const rot = s.r ? lerp(s.r[0], s.r[1], k) : 0;
+    s.img.style.transform = `translate(${lerp(d[0], d[2], k)}px, ${lerp(d[1], d[3], k)}px) scale(${sc}) rotate(${rot}deg)`;
+    s.div.style.opacity = 1;
+    s.img.style.filter = 'none';
+  }
+  // s07 -> s08: rush through the opening, kitchen blooms in
+  const s07 = SHOTS[6], s08 = SHOTS[7];
+  if (t >= 19.2 && t < 20.0) s07.img.style.filter = `blur(${easeIn((t - 19.2) / 0.8) * 10}px) brightness(${1 + easeIn((t - 19.2) / 0.8) * 0.6})`;
+  if (t >= s08.a && t < 20.3) {
+    s08.div.style.opacity = tw(t, s08.a, 0.45);
+    s08.img.style.filter = `blur(${(1 - tw(t, s08.a, 0.55)) * 8}px)`;
+    s07.div.style.display = t < 20.0 ? 'block' : 'none';
+  }
+  $('flash').style.opacity = t > 19.4 && t < 20.6 ? Math.sin(Math.PI * (t - 19.4) / 1.2) * 0.85 : 0;
+}
+
+function renderInsert(t) {
+  const on = t >= INSERT[0] && t < INSERT[1];
+  $('insert').style.display = on ? 'block' : 'none';
+  if (!on) return;
+  const k = (t - INSERT[0]) / (INSERT[1] - INSERT[0]);
+  $('phone').style.transform = `perspective(2400px) translateY(${lerp(40, -10, easeInOut(k))}px) rotateX(${lerp(8, 4, k)}deg) rotateZ(${lerp(-5, -3, k)}deg) scale(${lerp(1.0, 1.08, easeInOut(k))})`;
+  const delivered = t >= 45.6;
+  const pill = $('pill');
+  pill.style.background = delivered ? '#22B85A' : '#F2A23A';
+  pill.style.color = '#fff';
+  pill.innerHTML = delivered ? '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Yetkazildi' : 'Yoʻlda';
+  $('eta').textContent = delivered ? 'Oyimga yetkazildi · 12:41' : 'Kuryer eshik oldida';
+  $('lastLn').style.width = (delivered ? 100 : 70 + 25 * clamp((t - 44.5) / 1.1)) + '%';
+  $('lastDot').className = delivered ? 'dot on' : 'dot';
+  const n = $('notif');
+  const nk = easeOut((t - 45.65) / 0.45) * (1 - tw(t, 47.0, 0.4));
+  n.style.transform = `translateY(${(1 - nk) * -140}px)`;
+  n.style.opacity = t < 45.65 ? 0 : clamp(nk * 1.5);
+}
+
+function renderSubs(t) {
+  const cur = SUBS.find(s => t >= s[0] - 0.15 && t < s[1] + 0.15);
+  const el = $('subs');
+  if (!cur) { el.style.opacity = 0; return; }
+  $('subUz').textContent = cur[2];
+  $('subEn').textContent = showEN ? cur[3] : '';
+  el.style.opacity = clamp((t - cur[0] + 0.15) / 0.25) * clamp((cur[1] + 0.15 - t) / 0.25);
+}
+
+function renderEnd(t) {
+  const on = t >= END;
+  $('end').style.display = on ? 'flex' : 'none';
+  if (!on) return;
+  [['endTitle', END + 0.35], ['endSub', END + 0.95], ['endLogo', END + 1.6]].forEach(([id, t0]) => {
+    const o = tw(t, t0, 1.0);
+    $(id).style.opacity = o;
+    $(id).style.filter = o < 0.99 ? `blur(${(1 - o) * 14}px)` : 'none';
+    $(id).style.transform = `translateY(${(1 - easeOut((t - t0) / 1.2)) * 28}px)`;
+  });
+}
+
+window.renderFrame = function (t) {
+  renderShots(t);
+  renderInsert(t);
+  renderSubs(t);
+  renderEnd(t);
+  $('vignette').style.opacity = t >= END ? 0.5 : 1;
+  // fade from black at the top, to black at the very end
+  $('black').style.opacity = Math.max(1 - clamp(t / 0.8), clamp((t - (DUR - 0.5)) / 0.5));
+};
+window.renderFrame(0);
+</script>
+</body>
+</html>

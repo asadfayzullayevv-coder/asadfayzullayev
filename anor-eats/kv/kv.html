@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../motion/fonts/fonts.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; color: #fff; -webkit-font-smoothing: antialiased; overflow: hidden; background: #000; }
+  #kv { position: relative; overflow: hidden; }
+  #photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shade { position: absolute; inset: 0; pointer-events: none; }
+  h1 { position: absolute; font-weight: 700; letter-spacing: -0.035em; line-height: 0.98; text-shadow: 0 2px 30px rgba(0,0,0,.25); }
+  .foot { position: absolute; display: flex; align-items: flex-end; justify-content: space-between; }
+  .tag { font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+  .tag b { font-weight: 800; }
+  .tag span { color: rgba(255,255,255,.72); font-weight: 500; }
+  .logo { display: flex; align-items: center; }
+  .logo img { display: block; height: 100%; }
+  .logo .word { font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+
+  /* 6x3 m billboard, 2:1 */
+  .billboard #kv { width: 1500px; height: 750px; }
+  .billboard #photo { object-position: 50% 62%; }
+  .billboard .shade { background:
+      linear-gradient(180deg, rgba(24,6,12,.62) 0%, rgba(24,6,12,.28) 26%, rgba(24,6,12,0) 44%),
+      linear-gradient(0deg, rgba(10,4,6,.55) 0%, rgba(10,4,6,0) 22%); }
+  .billboard h1 { left: 0; right: 0; top: 56px; text-align: center; font-size: 118px; }
+  .billboard .foot { left: 54px; right: 54px; bottom: 34px; }
+  .billboard .tag { font-size: 30px; }
+  .billboard .logo { height: 40px; }
+  .billboard .logo .word { font-size: 44px; }
+
+  /* city-light 1.2 x 1.8 m, 2:3 */
+  .citylight #kv { width: 1200px; height: 1800px; }
+  .citylight #photo { object-position: 50% 50%; }
+  .citylight .shade { background:
+      linear-gradient(180deg, rgba(24,6,12,.70) 0%, rgba(24,6,12,.35) 22%, rgba(24,6,12,0) 40%),
+      linear-gradient(0deg, rgba(10,4,6,.6) 0%, rgba(10,4,6,0) 18%); }
+  .citylight h1 { left: 90px; right: 90px; top: 120px; font-size: 156px; }
+  .citylight .foot { left: 90px; right: 90px; bottom: 84px; }
+  .citylight .tag { font-size: 40px; }
+  .citylight .logo { height: 54px; }
+  .citylight .logo .word { font-size: 58px; }
+</style>
+</head>
+<body>
+<div id="kv">
+  <img id="photo">
+  <div class="shade"></div>
+  <h1 id="head"></h1>
+  <div class="foot">
+    <div class="tag"><b>Anor Eats</b> <span>—</span> Anorbank ilovasida.</div>
+    <div class="logo" id="logo"></div>
+  </div>
+</div>
+<script>
+const fmt = new URLSearchParams(location.search).get('fmt') || 'billboard';
+document.body.className = fmt;
+document.getElementById('photo').src = fmt === 'citylight' ? '../frames/kv_vertical.jpg' : '../frames/kv_hero.jpg';
+document.getElementById('head').innerHTML = fmt === 'citylight' ? 'Bankdan<br>somsa keldi.' : 'Bankdan somsa keldi.';
+
+// logo slot: drop the official logo at anor-eats/brand/logo.svg (or logo.png); falls back to a wordmark
+window.logoReady = new Promise(resolve => {
+  const el = document.getElementById('logo');
+  const fallback = () => { el.innerHTML = '<span class="word">anorbank</span>'; resolve(false); };
+  const use = src => { el.innerHTML = ''; const i = new Image(); i.src = src; el.appendChild(i); resolve(true); };
+  const svg = new Image();
+  svg.onload = () => use('../brand/logo.svg');
+  svg.onerror = () => { const png = new Image(); png.onload = () => use('../brand/logo.png'); png.onerror = fallback; png.src = '../brand/logo.png'; };
+  svg.src = '../brand/logo.svg';
+});
+window.imgReady = new Promise(r => { const p = document.getElementById('photo'); p.complete ? r() : p.onload = r; });
+</script>
+</body>
+</html>
