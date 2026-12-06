@@ -5,3 +5,4 @@ accelerate
 safetensors
 imageio
 imageio-ffmpeg
+ftfy
