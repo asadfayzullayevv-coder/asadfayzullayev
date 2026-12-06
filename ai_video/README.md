@@ -70,8 +70,8 @@ Longer, specific prompts give better results.
 
 - **NVIDIA GPU with 24 GB** (RTX 3090 / 4090 / 5090) is the comfortable option; 16 GB may work.
 - **Mac with Apple Silicon** and 32 GB+ memory should work, more slowly.
-- **CPU only** works but is slow. On a 4-core server CPU a 3-second 720p clip took
-  roughly 40 minutes (estimate, measurement in progress).
+- **CPU only** works but is slow. On a 4-core server CPU, `sample_realistic.mp4` (3 seconds, 720p)
+  took 38 minutes: 11 to generate and 26 to turn the result into frames.
 - **16 GB RAM** and **25 GB of disk** (`--quality best`: 35 GB, 32 GB RAM).
   The model downloads automatically the first time.
 
