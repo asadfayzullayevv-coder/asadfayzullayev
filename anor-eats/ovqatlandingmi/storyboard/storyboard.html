@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../motion/fonts/fonts.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 2400px; font-family: 'Inter', sans-serif; background: #F6F4F2; color: #1b1b1d; -webkit-font-smoothing: antialiased; padding: 80px 80px 70px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #7B0126; padding-bottom: 28px; margin-bottom: 44px; }
+  h1 { font-size: 64px; font-weight: 800; letter-spacing: -0.03em; }
+  h1 span { color: #7B0126; }
+  .meta { text-align: right; font-size: 22px; color: #6a6a70; line-height: 1.5; }
+  .meta b { color: #1b1b1d; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 34px; }
+  .cell img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; border-radius: 10px; background: #ddd; }
+  .cap { margin-top: 14px; }
+  .row { display: flex; gap: 12px; align-items: baseline; }
+  .n { font-size: 22px; font-weight: 800; color: #7B0126; }
+  .tc { font-size: 18px; font-weight: 600; color: #8a8a90; font-variant-numeric: tabular-nums; }
+  .act { font-size: 20px; line-height: 1.4; margin-top: 6px; }
+  .line { font-size: 21px; font-weight: 700; margin-top: 8px; }
+  .line i { font-style: normal; font-weight: 500; color: #8a8a90; }
+  .sfx { font-size: 17px; color: #6a6a70; margin-top: 6px; }
+  footer { margin-top: 56px; font-size: 19px; color: #8a8a90; line-height: 1.6; border-top: 1px solid #ddd; padding-top: 22px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Anor Eats — <span>“Ovqatlandingmi?”</span></h1></div>
+  <div class="meta"><b>40" TVC / online film</b> · photomatic v2 · 16:9 · spoken in Uzbek<br>Music stays out of both of the mother’s calls</div>
+</header>
+<div class="grid" id="grid"></div>
+<footer>Frames are AI-generated references for casting, locations, art direction and light, not final footage. Lines are subtitled in the photomatic; record them with the cast. Record the workshop’s own sewing machine: its restart is the turn of the film.</footer>
+<script>
+const S = [
+  ['f01_corridor', '0–2.5 s', 'THEN. A university corridor. A student on the phone; his friend beside him, mid-somsa.', 'Mother (phone): “Ovqatlandingmi?” <i>Have you eaten?</i><br>“Ha, oyi.” <i>Yes, Mum.</i>', 'Corridor, students, footsteps. No music'],
+  ['f02_busted', '2.5–4.8 s', 'The friend leans into the phone. The son shuts his eyes: busted.', '“Bitta somsa ikkimizga yetadimi?” <i>Is one somsa enough for the two of us?</i>', ''],
+  ['f03_mom_young', '4.8–6 s', 'His mother at her sewing machine, phone to her ear. She keeps a straight face.', '', 'Quiet workshop'],
+  ['board_u1', '6–8 s', 'Her Anorbank app: transfer to “Oʻgʻlim”, 30 000 soʻm, note typed, “Yuborish”.', 'Note: “Ikkita olinglar.” <i>Get two.</i>', 'Typing, tap, sent chime'],
+  ['f04_two_somsa', '8–10.2 s', 'Two hot somsa land on brown paper on the university steps.', '', 'Paper. A light dutar and doira tune'],
+  ['f05_steps_laugh', '10.2–12.5 s', 'One of them bites too early. His friend laughs.', '', 'Flaky crunch, “hhah!”'],
+  ['f06_son_office', '12.5–15 s', 'NOW. CUT ON THE LAUGH: the son, ten years older, at work at lunchtime.', '“Ovqatlandingmi?” <i>Have you eaten?</i><br>“Oʻzingiz-chi, oyi?” <i>What about you, Mum?</i>', 'Music stops dead. Office air'],
+  ['f07_mom_sewing', '15–17.4 s', 'Her workshop. Glass of cold tea, phone on her shoulder.', '“Ha, bolam.” <i>Yes, love.</i>', 'Silence… then the machine starts again'],
+  ['f08_son_knows', '17.4–19.5 s', 'He hears it down the line, and knows.', '', 'Sewing machine through the phone'],
+  ['board_u2', '19.5–23 s', 'Anorbank → Anor Eats. Tandir somsa ×2, deliver to “Oyim — ustaxona”, order.', '', 'Taps, order chime. A quiet theme comes in'],
+  ['f09_courier', '23–25 s', 'A courier hands her the bag as she clears her worktable.', '', 'Shop door bell, paper'],
+  ['f10_mom_call_bag', '25–28.6 s', 'She calls him, opening the bag.', '“Bolam… bankdan somsa keldi-ku.” <i>Son… somsa just came from the bank.</i>', 'Music out for her call'],
+  ['f11_second_somsa', '28.6–31 s', 'She takes out the second one.', '“Ikkalasini ham yeymanmi?” <i>Am I meant to eat both?</i>', 'Paper, pastry crackle'],
+  ['f12_outside', '31–33 s', 'Wide: he is already outside her workshop window, putting his phone away.', '“Bittasi meniki, oyi.” <i>One’s mine, Mum.</i>', 'Street. The theme returns'],
+  ['f13_stool', '33–35 s', 'Through the window: she hooks the spare stool out with her foot.', '', 'Stool scrapes the floor. Music opens up'],
+  ['f14_eating', '35–37.6 s', 'They eat at the worktable. She brushes the flakes off his good shirt.', '', ''],
+  ['board_end', '37.6–40 s', 'Cut to burgundy.', 'Anor Eats. Endi Anorbank ilovasida.', 'Resolve, logo sting'],
+];
+document.getElementById('grid').innerHTML = S.map((s, i) => `
+  <div class="cell"><img src="${s[0].startsWith('board') ? s[0] + '.jpg' : '../frames/' + s[0] + '.jpg'}">
+    <div class="cap"><div class="row"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="tc">${s[1]}</span></div>
+    <div class="act">${s[2]}</div>${s[3] ? `<div class="line">${s[3]}</div>` : ''}${s[4] ? `<div class="sfx">♪ ${s[4]}</div>` : ''}</div></div>`).join('');
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))]);
+</script>
+</body>
+</html>

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../motion/fonts/fonts.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  body { font-family: 'Inter', sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  .shot { position: absolute; inset: 0; overflow: hidden; display: none; }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(130% 120% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
+  #memory { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(120% 110% at 50% 45%, rgba(255,214,160,0) 50%, rgba(70,40,20,.32) 100%); }
+  #black { position: absolute; inset: 0; background: #000; opacity: 0; }
+
+  /* subtitles */
+  #subs { position: absolute; left: 0; right: 0; bottom: 74px; text-align: center; opacity: 0; z-index: 20; }
+  #subs .uz { font-size: 50px; font-weight: 600; letter-spacing: -0.01em; text-shadow: 0 2px 4px rgba(0,0,0,.55), 0 0 28px rgba(0,0,0,.45); }
+  #subs .uz:empty { display: none; }
+  #subs.side { left: 1290px; right: 60px; bottom: 520px; text-align: left; }
+  #subs.side .en { font-size: 34px; color: rgba(255,255,255,.9); }
+  #subs .en { font-size: 28px; font-weight: 500; color: rgba(255,255,255,.72); margin-top: 10px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+
+  /* phone inserts */
+  #insert { position: absolute; inset: 0; display: none; overflow: hidden; }
+  #insert .bg { position: absolute; inset: -60px; background-position: center; background-size: cover; filter: blur(28px) brightness(.6) saturate(1.1); }
+  #phone { position: absolute; left: 50%; top: 50%; width: 500px; height: 1040px; margin: -480px 0 0 -250px; transform-origin: 50% 28%; }
+  #phone .frame { position: absolute; inset: 0; border-radius: 74px; padding: 14px;
+    background: linear-gradient(135deg, #77777c 0%, #2c2c2f 18%, #19191b 50%, #3b3b3f 82%, #8b8b91 100%);
+    box-shadow: 0 60px 120px rgba(0,0,0,.6), 0 10px 30px rgba(0,0,0,.4); }
+  #phone .frame::before { content: ''; position: absolute; inset: 5px; border-radius: 69px; background: #0b0b0c; }
+  #screen { position: absolute; inset: 14px; border-radius: 60px; overflow: hidden; background: #F3F2F5; color: #111; }
+  #screen .island { position: absolute; top: 16px; left: 50%; width: 130px; height: 38px; margin-left: -65px; border-radius: 20px; background: #000; z-index: 9; }
+  #screen .status { position: relative; z-index: 8; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 14px 40px 0 46px; font-weight: 700; font-size: 20px; }
+  .sicons { display: flex; gap: 8px; align-items: center; }
+  .bars { display: flex; gap: 3px; align-items: flex-end; }
+  .bars i { width: 4px; background: #111; border-radius: 1px; display: block; }
+  .batt { width: 32px; height: 16px; border-radius: 5px; border: 2px solid #111; padding: 1.5px; } .batt b { display: block; width: 80%; height: 100%; background: #111; border-radius: 2px; }
+  .pg { position: absolute; left: 0; right: 0; top: 64px; bottom: 0; background: #F3F2F5; display: none; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 24px 8px; }
+  .wm { font-size: 30px; font-weight: 800; letter-spacing: -0.045em; color: #7B0126; }
+  .me { width: 40px; height: 40px; border-radius: 50%; background: #E9DDE1; }
+  .h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; padding: 6px 24px 14px; }
+  .card { margin: 0 18px 12px; background: #fff; border-radius: 24px; padding: 6px 20px; }
+  .row { display: flex; align-items: center; padding: 14px 0; gap: 14px; }
+  .row + .row { border-top: 1px solid #eee; }
+  .ava { width: 54px; height: 54px; border-radius: 50%; background: #F6E7EC; color: #7B0126; display: flex; align-items: center; justify-content: center; flex: none; font-weight: 700; font-size: 18px; }
+  .ava svg { width: 26px; height: 26px; }
+  .it { flex: 1; min-width: 0; }
+  .it .lb { font-size: 14px; color: #85858b; font-weight: 500; }
+  .it .n { font-size: 21px; font-weight: 600; }
+  .it .s { font-size: 15.5px; color: #85858b; margin-top: 3px; }
+  .amt { font-size: 20px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .btn { margin: 16px 18px 0; height: 66px; border-radius: 20px; background: #7B0126; color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 21px; font-weight: 600; }
+  .mini { margin: 0 18px 12px; border-radius: 24px; padding: 18px 22px; color: #fff;
+    background: radial-gradient(120% 140% at 0% 0%, #A3093F 0%, #7B0126 55%, #5c001c 100%); }
+  .mini .a { font-size: 15px; opacity: .8; font-weight: 500; }
+  .mini .b { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* transfer */
+  .sum { font-size: 54px; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+  .note { margin-top: 6px; min-height: 40px; font-size: 26px; font-weight: 600; color: #111; }
+  .caret { display: inline-block; width: 2.5px; height: 28px; background: #7B0126; margin-left: 2px; vertical-align: -4px; }
+  #done1 { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; align-items: center; padding-top: 170px; opacity: 0; }
+  .okc { width: 128px; height: 128px; border-radius: 50%; background: #22B85A; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(34,184,90,.35); }
+  .okc svg { width: 70px; height: 70px; }
+  #done1 .t { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; margin-top: 30px; }
+  #done1 .s { font-size: 21px; color: #6b6b72; margin-top: 10px; }
+  .bubble { margin-top: 34px; background: #F6E7EC; color: #7B0126; font-size: 28px; font-weight: 700; padding: 18px 28px; border-radius: 26px 26px 26px 8px; }
+  #done1 .from { position: absolute; bottom: 60px; font-size: 22px; font-weight: 800; letter-spacing: -0.04em; color: #7B0126; }
+
+  /* home */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 18px; }
+  .tile { background: #fff; border-radius: 22px; height: 128px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+  .tile .ic { width: 42px; height: 42px; border-radius: 12px; background: #F6E7EC; display: flex; align-items: center; justify-content: center; }
+  .tile .ic svg { width: 24px; height: 24px; }
+  .tile .nm { font-size: 20px; font-weight: 650; font-weight: 600; letter-spacing: -0.01em; }
+  .tile.eats { background: #7B0126; color: #fff; }
+  .tile.eats .ic { background: rgba(255,255,255,.16); }
+  .tile.eats .nm { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+  .badge { position: absolute; top: 16px; right: 16px; background: #fff; color: #7B0126; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 12px; }
+  .sect { font-size: 19px; font-weight: 700; padding: 8px 24px 12px; }
+
+  /* eats */
+  .nav { display: flex; align-items: center; padding: 4px 24px 12px; gap: 14px; }
+  .nav .back { font-size: 40px; font-weight: 400; color: #7B0126; line-height: 1; margin-top: -6px; }
+  .nav .ttl { font-size: 38px; font-weight: 800; letter-spacing: -0.04em; color: #7B0126; line-height: 1; }
+  .nav .ttl small { display: block; font-size: 15px; font-weight: 600; color: #8a8a90; letter-spacing: 0; margin-top: 5px; }
+  .hero { margin: 0 18px 12px; height: 210px; border-radius: 24px; position: relative; overflow: hidden;
+    background: url(cache/f04_two_somsa.jpg) 70% 55% / 190% auto; }
+  .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.6)); }
+  .hero .cap { position: absolute; left: 20px; bottom: 16px; z-index: 2; color: #fff; }
+  .hero .cap b { display: block; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .hero .cap span { font-size: 15.5px; opacity: .9; }
+  .thumb { width: 62px; height: 62px; border-radius: 16px; background: url(cache/f04_two_somsa.jpg) 62% 55% / 420% auto; flex: none; }
+  .step { display: flex; align-items: center; gap: 0; border-radius: 16px; background: #F3F2F5; height: 44px; }
+  .step span { width: 40px; text-align: center; font-size: 24px; font-weight: 600; color: #7B0126; }
+  .step b { width: 30px; text-align: center; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-block; }
+  #eta { text-align: center; font-size: 18px; font-weight: 600; color: #22B85A; margin-top: 14px; opacity: 0; }
+  #tap { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; background: rgba(255,255,255,.38); border: 2.5px solid rgba(255,255,255,.95); box-shadow: 0 0 0 1px rgba(0,0,0,.10), 0 6px 18px rgba(0,0,0,.22); z-index: 11; opacity: 0; }
+
+  /* end card */
+  #end { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(1100px 760px at 50% 46%, #94113F 0%, #7B0126 45%, #5a001b 100%); }
+  #endTitle { font-size: 168px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+  #endSub { font-size: 56px; font-weight: 600; letter-spacing: -0.02em; color: rgba(255,255,255,.86); margin-top: 34px; }
+  #endLogo { position: absolute; bottom: 92px; height: 52px; display: flex; align-items: center; }
+  #endLogo img { height: 100%; display: block; }
+  #endLogo .word { font-size: 56px; font-weight: 800; letter-spacing: -0.045em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="shots"></div>
+  <div id="memory"></div>
+  <div id="insert">
+    <div class="bg" id="ibg"></div>
+    <div id="phone"><div class="frame"></div>
+      <div id="screen">
+        <div class="island"></div>
+        <div class="status"><span id="clock">13:05</span><span class="sicons"><span class="bars"><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:15px"></i></span><span class="batt"><b></b></span></span></div>
+
+        <!-- U1: the mother's transfer, back then -->
+        <div class="pg" id="pgTransfer">
+          <div class="topbar"><span class="wm">anorbank</span><span class="me"></span></div>
+          <div class="h1">Oʻtkazma</div>
+          <div class="mini"><div class="a">Mening kartam •• 4417</div><div class="b">1 240 000 soʻm</div></div>
+          <div class="card">
+            <div class="row"><div class="ava">OʻG</div>
+              <div class="it"><div class="lb">Kimga</div><div class="n">Oʻgʻlim</div><div class="s">Humo •• 2291</div></div></div>
+            <div class="row"><div class="it"><div class="lb">Summa</div><div class="sum">30 000 soʻm</div></div></div>
+            <div class="row"><div class="it"><div class="lb">Izoh</div><div class="note"><span id="noteTxt"></span><span class="caret" id="caret"></span></div></div></div>
+          </div>
+          <div class="btn" id="sendBtn">Yuborish</div>
+          <div id="done1">
+            <div class="okc"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="t">Yuborildi</div>
+            <div class="s">30 000 soʻm · Oʻgʻlim</div>
+            <div class="bubble">Ikkita olinglar.</div>
+            <div class="from">anorbank</div>
+          </div>
+        </div>
+
+        <!-- U2: his Anorbank home -> Anor Eats -->
+        <div class="pg" id="pgHome">
+          <div class="topbar"><span class="wm">anorbank</span><span class="me"></span></div>
+          <div class="mini"><div class="a">Asosiy karta •• 8830</div><div class="b">4 860 000 soʻm</div></div>
+          <div class="sect">Xizmatlar</div>
+          <div class="grid">
+            <div class="tile"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 9h14l-3-3M20 15H6l3 3" stroke="#7B0126" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="nm">Oʻtkazmalar</div></div>
+            <div class="tile"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2.5" stroke="#7B0126" stroke-width="2" fill="none"/><path d="M3.5 10h17" stroke="#7B0126" stroke-width="2"/></svg></div><div class="nm">Toʻlovlar</div></div>
+            <div class="tile eats" id="eatsTile"><span class="badge">Yangi</span><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.4 11H6.4L5 9zm4 0a3 3 0 0 1 6 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="nm">Anor Eats</div></div>
+            <div class="tile"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 7.5h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8" stroke="#7B0126" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div><div class="nm">Omonatlar</div></div>
+          </div>
+        </div>
+
+        <div class="pg" id="pgEats">
+          <div class="nav"><span class="back">‹</span><span class="ttl">Anor Eats<small>Anorbank ilovasida</small></span></div>
+          <div class="hero"><div class="cap"><b>Tandir somsa</b><span>Eski shahar tandirxonasi · 20–25 daq</span></div></div>
+          <div class="card">
+            <div class="row"><div class="thumb"></div>
+              <div class="it"><div class="n">Tandir somsa</div><div class="s">8 000 soʻm · issiq</div></div>
+              <div class="step"><span>−</span><b id="qty">1</b><span id="plus">+</span></div></div>
+            <div class="row"><div class="ava"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10z" fill="#7B0126"/></svg></div>
+              <div class="it"><div class="lb">Yetkazish</div><div class="n">Oyim — ustaxona</div><div class="s">Tikuvchilik ustaxonasi, 1-qavat</div></div></div>
+            <div class="row"><div class="it"><div class="lb">Toʻlov</div><div class="n" style="font-size:19px">Anorbank kartasi •• 8830</div></div><div class="amt" id="tot">8 000 soʻm</div></div>
+          </div>
+          <div class="btn" id="orderBtn">Buyurtma berish</div>
+          <div id="eta">Kuryer oyingizga ~25 daqiqada yetkazadi</div>
+        </div>
+
+        <div id="tap"></div>
+      </div>
+    </div>
+  </div>
+  <div id="end">
+    <div id="endTitle">Anor Eats</div>
+    <div id="endSub">Endi Anorbank ilovasida.</div>
+    <div id="endLogo"></div>
+  </div>
+  <div id="vignette"></div>
+  <div id="subs"><div class="uz" id="subUz"></div><div class="en" id="subEn"></div></div>
+  <div id="black"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeInOut = k => 0.5 - 0.5 * Math.cos(Math.PI * clamp(k));
+const easeOut = k => 1 - (1 - clamp(k)) ** 3;
+const tw = (t, t0, d) => easeInOut((t - t0) / d);
+const showEN = new URLSearchParams(location.search).get('en') !== '0';
+
+// ---------------- edit decision list ----------------
+// z: [scale from, scale to], o: transform-origin, d: drift in px [x0,y0,x1,y1], mem: flashback grade
+const SHOTS = [
+  // then: the corridor, ten years ago
+  { src: 'f01_corridor',     a: 0.0,  b: 2.5,  z: [1.04, 1.11], o: '28% 32%', mem: 1 },
+  { src: 'f02_busted',       a: 2.5,  b: 4.8,  z: [1.03, 1.12], o: '64% 38%', mem: 1 },
+  { src: 'f03_mom_young',    a: 4.8,  b: 6.0,  z: [1.02, 1.09], o: '52% 34%', mem: 1 },
+  // 6.0 – 8.0: U1, her transfer: "Ikkita olinglar."
+  { src: 'f04_two_somsa',    a: 8.0,  b: 10.2, z: [1.00, 1.10], o: '62% 58%', d: [-18, 0, 10, 0], mem: 1 },
+  { src: 'f05_steps_laugh',  a: 10.2, b: 12.5, z: [1.09, 1.02], o: '42% 40%', mem: 1 },
+  // now: cut on the laugh
+  { src: 'f06_son_office',   a: 12.5, b: 15.0, z: [1.03, 1.11], o: '58% 30%' },
+  { src: 'f07_mom_sewing',   a: 15.0, b: 17.4, z: [1.00, 1.10], o: '52% 36%' },
+  { src: 'f08_son_knows',    a: 17.4, b: 19.5, z: [1.04, 1.13], o: '40% 32%' },
+  // 19.5 – 23.0: U2, Anor Eats inside Anorbank
+  { src: 'f09_courier',      a: 23.0, b: 25.0, z: [1.02, 1.08], o: '50% 45%', d: [16, 0, -10, 0] },
+  { src: 'f10_mom_call_bag', a: 25.0, b: 28.6, z: [1.00, 1.09], o: '54% 36%' },
+  { src: 'f11_second_somsa', a: 28.6, b: 31.0, z: [1.00, 1.10], o: '60% 42%' },
+  { src: 'f12_outside',      a: 31.0, b: 33.0, z: [1.10, 1.02], o: '50% 40%', d: [0, 0, 12, 0] },
+  { src: 'f13_stool',        a: 33.0, b: 35.0, z: [1.00, 1.13], o: '50% 78%' },
+  { src: 'f14_eating',       a: 35.0, b: 38.0, z: [1.04, 1.11], o: '58% 40%' },
+];
+const U1 = [6.0, 8.0], U2 = [19.5, 23.0];
+const END = 37.6, DUR = 40.0;
+
+const SUBS = [
+  [0.3,  1.25, 'Ovqatlandingmi?', 'Have you eaten?'],
+  [1.35, 2.35, 'Ha, oyi.', 'Yes, Mum.'],
+  [2.65, 4.6,  'Bitta somsa ikkimizga yetadimi?', 'Is one somsa enough for the two of us?'],
+  [6.9,  7.85, '', 'Transfer note: “Get two.”'],
+  [12.8, 13.85, 'Ovqatlandingmi?', 'Have you eaten?'],
+  [13.95, 14.9, 'Oʻzingiz-chi, oyi?', 'What about you, Mum?'],
+  [15.4, 16.5, 'Ha, bolam.', 'Yes, love.'],
+  [25.3, 27.8, 'Bolam… bankdan somsa keldi-ku.', 'Son… somsa just came from the bank.'],
+  [28.8, 30.7, 'Ikkalasini ham yeymanmi?', 'Am I meant to eat both?'],
+  [31.1, 32.8, 'Bittasi meniki, oyi.', 'One’s mine, Mum.'],
+];
+
+// build layers
+const holder = $('shots');
+const imgs = SHOTS.map(s => {
+  const div = document.createElement('div'); div.className = 'shot';
+  const im = new Image(); im.src = `cache/${s.src}.jpg`; im.style.transformOrigin = s.o;
+  if (s.mem) im.style.filter = 'sepia(.16) saturate(.9) contrast(.95) brightness(1.03)';
+  div.appendChild(im); holder.appendChild(div); s.div = div; s.img = im;
+  return im.decode();
+});
+
+window.logoReady = new Promise(resolve => {
+  const el = $('endLogo');
+  const fallback = () => { el.innerHTML = '<span class="word">anorbank</span>'; resolve(false); };
+  const use = src => { el.innerHTML = ''; const i = new Image(); i.src = src; el.appendChild(i); resolve(true); };
+  const svg = new Image();
+  svg.onload = () => use('../../brand/logo.svg');
+  svg.onerror = () => { const png = new Image(); png.onload = () => use('../../brand/logo.png'); png.onerror = fallback; png.src = '../../brand/logo.png'; };
+  svg.src = '../../brand/logo.svg';
+});
+const uiImg = new Image(); uiImg.src = 'cache/f04_two_somsa.jpg';
+window.ready = Promise.all([...imgs, uiImg.decode(), document.fonts.ready, window.logoReady]);
+
+function renderShots(t) {
+  let mem = false;
+  for (const s of SHOTS) {
+    const on = t >= s.a && t < s.b;
+    s.div.style.display = on ? 'block' : 'none';
+    if (!on) continue;
+    if (s.mem) mem = true;
+    const k = easeInOut((t - s.a) / (s.b - s.a));
+    const d = s.d || [0, 0, 0, 0];
+    s.img.style.transform = `translate(${lerp(d[0], d[2], k)}px, ${lerp(d[1], d[3], k)}px) scale(${lerp(s.z[0], s.z[1], k)})`;
+  }
+  $('memory').style.opacity = mem || (t >= U1[0] && t < U1[1]) ? 1 : 0;
+}
+
+// tap ripple at (x, y) in screen px, centred on time t0
+function center(el) {
+  let x = el.offsetWidth / 2, y = el.offsetHeight / 2;
+  for (let e = el; e && e.id !== 'screen'; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+  return [x, y];
+}
+function tap(t, t0, target) {
+  const k = (t - t0 + 0.12) / 0.42;
+  if (k < 0 || k > 1) return false;
+  const [x, y] = center(target);
+  const el = $('tap');
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.style.opacity = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7;
+  el.style.transform = `scale(${k < 0.3 ? 0.7 + k : 1.0 + (k - 0.3) * 0.5})`;
+  return true;
+}
+
+function pages(id) { for (const p of ['pgTransfer', 'pgHome', 'pgEats']) $(p).style.display = p === id ? 'block' : 'none'; }
+
+function phoneMove(t, a, b) {
+  const k = (t - a) / (b - a);
+  const rise = easeOut((t - a) / 0.35);
+  $('phone').style.transform = `perspective(2400px) translateY(${lerp(200, 0, rise) + lerp(70, 50, easeInOut(k))}px) rotateX(${lerp(6, 3, k)}deg) rotateZ(${lerp(-3.5, -2, k)}deg) scale(${lerp(1.26, 1.32, easeInOut(k))})`;
+}
+
+function renderInsert(t) {
+  const in1 = t >= U1[0] && t < U1[1], in2 = t >= U2[0] && t < U2[1];
+  $('insert').style.display = in1 || in2 ? 'block' : 'none';
+  $('tap').style.opacity = 0;
+  if (in1) {
+    $('ibg').style.backgroundImage = 'url(cache/f03_mom_young.jpg)';
+    $('clock').textContent = '13:05';
+    phoneMove(t, ...U1);
+    pages('pgTransfer');
+    const txt = 'Ikkita olinglar.';
+    const n = Math.round(clamp((t - 6.15) / 0.62) * txt.length);
+    $('noteTxt').textContent = txt.slice(0, n);
+    $('caret').style.opacity = t < 7.0 && (Math.floor(t * 3) % 2 === 0 || n < txt.length) ? 1 : 0;
+    const pressed = t > 6.98 && t < 7.12;
+    $('sendBtn').style.transform = pressed ? 'scale(.97)' : 'none';
+    tap(t, 7.0, $('sendBtn'));
+    const dk = easeOut((t - 7.12) / 0.3);
+    const d1 = $('done1');
+    d1.style.opacity = t < 7.12 ? 0 : dk;
+    d1.querySelector('.okc').style.transform = `scale(${t < 7.12 ? 0.5 : 0.5 + 0.5 * easeOut((t - 7.12) / 0.38) + 0.06 * Math.sin(clamp((t - 7.12) / 0.5) * Math.PI)})`;
+    d1.querySelector('.bubble').style.opacity = tw(t, 7.3, 0.3);
+  }
+  if (in2) {
+    $('ibg').style.backgroundImage = 'url(cache/f06_son_office.jpg)';
+    $('clock').textContent = '13:12';
+    phoneMove(t, ...U2);
+    // home: tap Anor Eats, then the page slides in
+    tap(t, 20.05, $('eatsTile'));
+    const sl = easeInOut((t - 20.25) / 0.32);
+    if (t < 20.25) pages('pgHome');
+    else if (t >= 20.57) pages('pgEats');
+    else { $('pgHome').style.display = 'block'; $('pgEats').style.display = 'block'; $('pgTransfer').style.display = 'none'; }
+    $('pgHome').style.transform = `translateX(${-sl * 30}%)`;
+    $('pgEats').style.transform = `translateX(${(1 - sl) * 100}%)`;
+    $('pgEats').style.boxShadow = sl < 1 ? '-20px 0 40px rgba(0,0,0,.12)' : 'none';
+    $('eatsTile').style.transform = t > 19.98 && t < 20.14 ? 'scale(.96)' : 'none';
+    // quantity 1 -> 2
+    tap(t, 21.0, $('plus'));
+    const two = t >= 21.02;
+    $('qty').textContent = two ? '2' : '1';
+    $('qty').style.transform = `scale(${1 + 0.35 * Math.sin(Math.PI * clamp((t - 21.02) / 0.22))})`;
+    $('tot').textContent = two ? '16 000 soʻm' : '8 000 soʻm';
+    // order
+    tap(t, 21.75, $('orderBtn'));
+    const ok = t >= 21.85;
+    const b = $('orderBtn');
+    b.style.background = ok ? '#22B85A' : '#7B0126';
+    b.innerHTML = ok ? '<svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Buyurtma qabul qilindi' : 'Buyurtma berish · ' + (two ? '16 000' : '8 000') + ' soʻm';
+    b.style.transform = t > 21.72 && t < 21.86 ? 'scale(.97)' : 'none';
+    $('eta').style.opacity = tw(t, 22.0, 0.35);
+  }
+}
+
+function renderSubs(t) {
+  const cur = SUBS.find(s => t >= s[0] - 0.15 && t < s[1] + 0.15);
+  const el = $('subs');
+  el.className = $('insert').style.display === 'block' ? 'side' : '';
+  if (!cur || (!cur[2] && !showEN)) { el.style.opacity = 0; return; }
+  $('subUz').textContent = cur[2];
+  $('subEn').textContent = showEN ? cur[3] : '';
+  el.style.opacity = clamp((t - cur[0] + 0.15) / 0.25) * clamp((cur[1] + 0.15 - t) / 0.25);
+}
+
+function renderEnd(t) {
+  const on = t >= END;
+  $('end').style.display = on ? 'flex' : 'none';
+  if (!on) return;
+  $('end').style.opacity = tw(t, END, 0.35);
+  [['endTitle', END + 0.3], ['endSub', END + 0.8], ['endLogo', END + 1.3]].forEach(([id, t0]) => {
+    const o = tw(t, t0, 0.9);
+    $(id).style.opacity = o;
+    $(id).style.filter = o < 0.99 ? `blur(${(1 - o) * 14}px)` : 'none';
+    $(id).style.transform = `translateY(${(1 - easeOut((t - t0) / 1.1)) * 28}px)`;
+  });
+}
+
+window.renderFrame = function (t) {
+  renderShots(t);
+  renderInsert(t);
+  renderSubs(t);
+  renderEnd(t);
+  $('vignette').style.opacity = t >= END ? 0.5 : 1;
+  $('black').style.opacity = Math.max(1 - clamp(t / 0.45), clamp((t - (DUR - 0.5)) / 0.5));
+};
+window.renderFrame(0);
+</script>
+</body>
+</html>

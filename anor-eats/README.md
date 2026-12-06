@@ -1,5 +1,7 @@
 # Anor Eats — “Bankdan somsa keldi.”
 
+> **Revised story:** the 40-second “Ovqatlandingmi?” film is in [`ovqatlandingmi/`](ovqatlandingmi/README.md).
+
 A realistic photomatic of the 60-second launch film and the out-of-home key visual.
 The frames are photoreal stills generated from the script and edited into a film with camera moves,
 sound design, a score and subtitles. It shows the film as it would play once shot. It is not shot footage.
