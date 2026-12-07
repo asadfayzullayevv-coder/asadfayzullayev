@@ -97,3 +97,53 @@ def rim_strength(I, F, band):
     Lr = cv2.dilate(L(I), np.ones((3, 3), np.uint8))
     Lf = L(F)
     return np.clip((Lr - Lf) / np.maximum(255 - Lf, 20), 0, 1) * band
+
+
+def render_gradient(g, H, W):
+    """the gradient dict of fit_gradient as an H×W×3 image"""
+    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    if g['kind'] == 'linear':
+        dx, dy = g['x2'] - g['x1'], g['y2'] - g['y1']
+        t = ((xs - g['x1']) * dx + (ys - g['y1']) * dy) / max(dx * dx + dy * dy, 1e-6)
+    elif g['kind'] == 'radial':
+        t = np.sqrt((xs - g['cx']) ** 2 + (ys - g['cy']) ** 2) / g['r']
+    else:
+        t = np.zeros((H, W), np.float32)
+    t = np.clip(t, 0, 1)
+    offs = np.array([o for o, _ in g['stops']]); cols = np.array([c for _, c in g['stops']])
+    return np.stack([np.interp(t, offs, cols[:, ch]) for ch in range(3)], -1).astype(np.float32)
+
+
+BLOB_T = np.linspace(0, 1, 6)
+BLOB_O = np.exp(-3.2 * BLOB_T ** 2) * (BLOB_T < 1)
+
+
+def fit_blobs(I, known, full, g, n=2):
+    """soft glows on top of the base gradient where the mockup is lit from inside (radial, Gaussian falloff)"""
+    H, W = known.shape
+    F = smooth_field(I, known, 3)
+    cur = render_gradient(g, H, W)
+    err0 = np.abs(cur - F)[known].mean()
+    blobs = []
+    ys, xs = np.mgrid[0:H, 0:W]
+    for _ in range(n):
+        R = (F - cur); mag = np.abs(R).sum(2)
+        num = cv2.GaussianBlur(np.where(known, mag, 0).astype(np.float32), (0, 0), 8)
+        den = cv2.GaussianBlur(known.astype(np.float32), (0, 0), 8)
+        M = np.where(den > .5, num / np.maximum(den, 1e-6), 0)
+        py, px = np.unravel_index(np.argmax(M), M.shape)
+        if M[py, px] < 18: break
+        d = np.sqrt((xs - px) ** 2 + (ys - py) ** 2)
+        best = None
+        col = smooth_field(I, known, 6)[py, px]
+        for r in np.arange(20, max(H, W), 8):
+            if r > 1.6 * np.sqrt(full.sum()): break
+            o = np.interp(d / r, BLOB_T, BLOB_O)[..., None]
+            comp = cur * (1 - o) + col * o
+            e = np.abs(comp - F)[known].mean()
+            if best is None or e < best[0]: best = (e, r, comp)
+        e, r, comp = best
+        if e > np.abs(cur - F)[known].mean() * .93: break
+        blobs.append(dict(cx=float(px), cy=float(py), r=float(r), color=col))
+        cur = comp
+    return blobs, float(err0), float(np.abs(cur - F)[known].mean())

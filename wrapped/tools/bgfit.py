@@ -81,3 +81,52 @@ def svg(f, pid, W=390, H=852):
                     f'<ellipse cx="{g["cx"]:.1f}" cy="{g["cy"]:.1f}" rx="{3 * g["sx"]:.1f}" ry="{3 * g["sy"]:.1f}" '
                     f'transform="rotate({g["a"]:.1f} {g["cx"]:.1f} {g["cy"]:.1f})" fill="url(#{gid})"/></g>')
     return ''.join(defs), ''.join(body)
+
+
+def known_mask(sid, man, shapes=None, W=390, H=852):
+    """pixels that show pure background: not objects, text, UI, status bar or home indicator"""
+    known = np.ones((H, W), bool)
+    known[:66] = 0; known[826:] = 0
+    masks = []
+    if shapes and sid in shapes.SHAPES:
+        for o in shapes.SHAPES[sid]:
+            masks.append(cv2.resize(shapes.render(o[2]).astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) > .02)
+    import os
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    for o in man.get('objects', []):                  # cut-outs of the first prototype, as masks only
+        a = cv2.imread(os.path.join(root, o['src']), cv2.IMREAD_UNCHANGED)
+        a = a[:, :, 3] > 12 if a.shape[2] == 4 else a.max(2) > 24       # additive light layers have no alpha
+        m = np.zeros((H, W), bool)
+        y1, x1 = min(H, o['y'] + a.shape[0]), min(W, o['x'] + a.shape[1])
+        m[o['y']:y1, o['x']:x1] = a[:y1 - o['y'], :x1 - o['x']]
+        masks.append(m)
+    for m in masks:
+        known &= ~cv2.dilate(m.astype(np.uint8), np.ones((17, 17), np.uint8)).astype(bool)
+    for l in man['lines'] + man['ui']:
+        x, y, w, h = l['x'], l['y'], l['w'], l['h']
+        known[max(0, y - 8):y + h + 8, max(0, x - 8):x + w + 8] = 0
+    return known
+
+
+if __name__ == '__main__':
+    # python3 tools/bgfit.py <id> [glows]  →  tools/bg/<id>.json
+    import sys, os, json
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import shapes as SH
+    src = open(os.path.join(root, 'tools', 'prepare.py')).read()
+    ns = {}; exec(src[src.index('STORIES = ['):src.index(']\n', src.index('STORIES = ['))+2], {'dict': dict}, ns)
+    STO = {s['id']: s for s in ns['STORIES']}
+    MAN = json.loads(open(os.path.join(root, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))
+    MAN = {s['id']: s for s in MAN['stories']}
+    sid = sys.argv[1]; n = int(sys.argv[2]) if len(sys.argv) > 2 else 32
+    I = cv2.cvtColor(cv2.imread(os.path.join(root, 'source', f'{STO[sid]["src"]}.png')), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
+    known = known_mask(sid, MAN[sid], SH)
+    f = fit(I, known, n=n)
+    f['p'] = [float(v) for v in f['p']]
+    os.makedirs(os.path.join(root, 'tools', 'bg'), exist_ok=True)
+    json.dump(f, open(os.path.join(root, 'tools', 'bg', f'{sid}.json'), 'w'))
+    R = render(dict(f, p=np.array(f['p'])))
+    out = np.hstack([I, np.where(known[..., None], I, I * .3), R])
+    cv2.imwrite(os.path.join(root, 'tools', 'bg', f'{sid}.check.png'), cv2.cvtColor((out * 255).astype(np.uint8), cv2.COLOR_RGB2BGR))
+    print(sid, 'err %.2f' % f['err'], len(f['glows']), 'glows')

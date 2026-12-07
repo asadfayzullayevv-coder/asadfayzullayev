@@ -96,6 +96,13 @@ def glass(defs, Ia, name, full, path, known, near, hp):
     band = full & ~near & (din <= 2.5)
     rs = V.rim_strength(Ia, F, band)
     defs.append(grad_def(f'g-{name}', g))
+    blobs, e0, e1 = V.fit_blobs(Ia, known, full, g)
+    blob_svg = ''
+    for bi, b in enumerate(blobs):
+        st = ''.join(f'<stop offset="{t:.2f}" stop-color="{hexc(b["color"])}" stop-opacity="{o:.3f}"/>' for t, o in zip(V.BLOB_T, V.BLOB_O))
+        defs.append(f'<radialGradient id="b{bi}-{name}" gradientUnits="userSpaceOnUse" cx="{b["cx"]:.1f}" cy="{b["cy"]:.1f}" r="{b["r"]:.1f}">{st}</radialGradient>')
+        blob_svg += f'<circle class="blob" cx="{b["cx"]:.1f}" cy="{b["cy"]:.1f}" r="{b["r"]:.1f}" fill="url(#b{bi}-{name})"/>'
+    if blobs: g = dict(g, err=e1)
     rdef, _ = rim_def(f'r-{name}', full, rs, band)
     defs.append(rdef)
     defs.append(f'<clipPath id="c-{name}"><path d="{path}"/></clipPath>')
@@ -111,10 +118,64 @@ def glass(defs, Ia, name, full, path, known, near, hp):
 
     ys, xs = np.where(full)
     box = [int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1)]
-    svg = (f'<g clip-path="url(#c-{name})"><path d="{path}" fill="url(#g-{name})"/>'
+    svg = (f'<g clip-path="url(#c-{name})"><path d="{path}" fill="url(#g-{name})"/>{blob_svg}'
            f'<rect x="{box[0]}" y="{box[1]}" width="{box[2] - box[0]}" height="{box[3] - box[1]}" fill="url(#grain)" opacity="{min(sd / 50, .4):.3f}" style="mix-blend-mode:overlay"/>'
            f'{glow}<path d="{path}" fill="none" stroke="url(#r-{name})" stroke-width="2.4"/></g>')
     return svg, box, float(xs.mean()), float(ys.mean()), g['err']
+
+
+def component_style(defs, I, cname, insts, hp, C=64):
+    """one look for repeated parts (keys, bubbles...): every visible pixel of every instance is mapped
+    to a C×C normalised canvas, the fill and rim are fitted there and used in objectBoundingBox units,
+    so instances hidden behind other objects get exactly the same material"""
+    acc = np.zeros((C, C, 3)); n = np.zeros((C, C)); racc = np.zeros((C, C)); rn = np.zeros((C, C)); hs = []
+    for it in insts:
+        full, known, near = it['full'], it['known'], it['near']
+        ys, xs = np.where(full); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        F = V.smooth_field(I, known, 3) if known.sum() > 30 else None
+        din = cv2.distanceTransform(full.astype(np.uint8), cv2.DIST_L2, 5)
+        band = full & ~near & (din <= 2.5)
+        ky, kx = np.where(known)
+        u = np.clip(((kx - x0) / (x1 - x0) * C).astype(int), 0, C - 1); v = np.clip(((ky - y0) / (y1 - y0) * C).astype(int), 0, C - 1)
+        np.add.at(acc, (v, u), I[ky, kx]); np.add.at(n, (v, u), 1)
+        if F is not None:
+            rs = V.rim_strength(I, F, band); by, bx = np.where(band)
+            u = np.clip(((bx - x0) / (x1 - x0) * C).astype(int), 0, C - 1); v = np.clip(((by - y0) / (y1 - y0) * C).astype(int), 0, C - 1)
+            np.add.at(racc, (v, u), rs[by, bx]); np.add.at(rn, (v, u), 1)
+            hs.append(hp[known])
+    Ic = (acc / np.maximum(n, 1)[..., None]).astype(np.float32)
+    kc = n > 0
+    fullc = np.zeros((C, C), np.uint8); cv2.rectangle(fullc, (0, 0), (C - 1, C - 1), 1, -1)
+    fullc = cv2.erode(fullc, disk(1)).astype(bool) | kc
+    g = V.fit_gradient(Ic, kc, fullc)
+    sc = lambda v, a: v / C
+    if g['kind'] == 'linear':
+        defs.append(f'<linearGradient id="g-{cname}" x1="{g["x1"] / C:.3f}" y1="{g["y1"] / C:.3f}" x2="{g["x2"] / C:.3f}" y2="{g["y2"] / C:.3f}">'
+                    + ''.join(f'<stop offset="{o:.3f}" stop-color="{hexc(c)}"/>' for o, c in g['stops']) + '</linearGradient>')
+    elif g['kind'] == 'radial':
+        defs.append(f'<radialGradient id="g-{cname}" cx="{g["cx"] / C:.3f}" cy="{g["cy"] / C:.3f}" r="{g["r"] / C:.3f}">'
+                    + ''.join(f'<stop offset="{o:.3f}" stop-color="{hexc(c)}"/>' for o, c in g['stops']) + '</radialGradient>')
+    else:
+        defs.append(f'<linearGradient id="g-{cname}">' + ''.join(f'<stop offset="{o}" stop-color="{hexc(c)}"/>' for o, c in g['stops']) + '</linearGradient>')
+    rsc = racc / np.maximum(rn, 1); bandc = rn > 0
+    rdef, _ = rim_def(f'r-{cname}', fullc, rsc, bandc)
+    import re
+    rdef = re.sub(r' gradientUnits="userSpaceOnUse"', '', rdef)
+    rdef = re.sub(r'(x1|y1|x2|y2)="(-?[\d.]+)"', lambda m: f'{m.group(1)}="{float(m.group(2)) / C:.3f}"', rdef)
+    defs.append(rdef)
+    sd = float(np.sqrt((np.concatenate(hs) ** 2).mean())) if hs else 4.
+    return dict(name=cname, grain=min(sd / 50, .4), err=g['err'])
+
+def instance(defs, name, full, path, st):
+    """one instance of a component: own outline, shared material"""
+    c = st['name']
+    defs.append(f'<clipPath id="c-{name}"><path d="{path}"/></clipPath>')
+    ys, xs = np.where(full)
+    box = [int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1)]
+    svg = (f'<g clip-path="url(#c-{name})"><path d="{path}" fill="url(#g-{c})"/>'
+           f'<rect x="{box[0]}" y="{box[1]}" width="{box[2] - box[0]}" height="{box[3] - box[1]}" fill="url(#grain)" opacity="{st["grain"]:.3f}" style="mix-blend-mode:overlay"/>'
+           f'<path d="{path}" fill="none" stroke="url(#r-{c})" stroke-width="2.4"/></g>')
+    return svg, box, float(xs.mean()), float(ys.mean()), st['err']
 
 
 def build(sid):
@@ -133,29 +194,52 @@ def build(sid):
     if sid in SH.SHAPES:                                              # measured geometry
         Ia = I
         front = np.zeros((H, W), bool)
+        items = []
         for name, motion, spec, *more in SH.SHAPES[sid]:              # front → back
             big = SH.render(spec)
             full = cv2.resize(big.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) > .5
-            path = V.trace_hi(big, SH.UP, alphamax=1.0, opttol=.4)
             near = cv2.dilate(front.astype(np.uint8), disk(4)).astype(bool)
             known = cv2.erode(full.astype(np.uint8), disk(3)).astype(bool) & ~near
-            svg, box, cx, cy, err = glass(defs, Ia, name, full, path, known, near, hp)
-            for sub, sspec in (more[0] if more else []):              # parts with their own fill
+            if known.sum() < 60:                                      # thin or mostly hidden: use what shows
+                known = cv2.erode(full.astype(np.uint8), disk(1)).astype(bool) & ~cv2.dilate(front.astype(np.uint8), disk(2)).astype(bool)
+            items.append(dict(name=name, motion=motion, big=big, full=full, near=near, known=known,
+                              parts=more[0] if more else [], comp=SH.COMPONENT.get((sid, motion))))
+            front |= full
+        styles = {}
+        for c in {it['comp'] for it in items if it['comp']}:          # one shared style per component
+            styles[c] = component_style(defs, Ia, c, [it for it in items if it['comp'] == c], hp)
+        for it in items:
+            name, full, near, known, big = it['name'], it['full'], it['near'], it['known'], it['big']
+            path = V.trace_hi(big, SH.UP, alphamax=1.0, opttol=.4)
+            if it['comp']:
+                svg, box, cx, cy, err = instance(defs, name, full, path, styles[it['comp']])
+            else:
+                svg, box, cx, cy, err = glass(defs, Ia, name, full, path, known, near, hp)
+            for sub, sspec, *opt in it['parts']:                      # parts with their own fill
+                opt = opt[0] if opt else {}
                 sb = SH.render(sspec) & big
                 sf = cv2.resize(sb.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) > .5
                 sk = cv2.erode(sf.astype(np.uint8), disk(3)).astype(bool) & ~near
                 g = V.fit_gradient(Ia, sk, sf)
                 defs.append(grad_def(f'g-{name}-{sub}', g))
-                defs.append(f'<filter id="fs-{name}-{sub}"><feGaussianBlur stdDeviation="6"/></filter>')
-                part = f'<path d="{V.trace_hi(sb, SH.UP, opttol=.4)}" fill="url(#g-{name}-{sub})" filter="url(#fs-{name}-{sub})"/>'
-                svg = svg.replace('"/>', '"/>' + part, 1)                  # right after the base fill
+                pd = V.trace_hi(sb, SH.UP, opttol=.4)
+                bl = opt.get('blur', 6)
+                if bl:
+                    defs.append(f'<filter id="fs-{name}-{sub}"><feGaussianBlur stdDeviation="{bl}"/></filter>')
+                part = f'<path d="{pd}" fill="url(#g-{name}-{sub})"' + (f' filter="url(#fs-{name}-{sub})"' if bl else '') + '/>'
+                if opt.get('rim'):
+                    part += f'<path d="{pd}" fill="none" stroke="#fff" stroke-opacity="{opt["rim"]}" stroke-width="1.6"/>'
+                svg = svg.replace('<rect x=', part + '<rect x=', 1)        # over the fill and glows, under the grain
             D = int(np.hypot(box[2] - box[0], box[3] - box[1])) + 40
             gl = (f'<g class="gl" clip-path="url(#c-{name})"><g transform="rotate(22 {cx:.0f} {cy:.0f})">'
                   f'<rect id="gl-{name}" class="sweep" x="{box[0] - 110}" y="{cy - D / 2:.0f}" width="80" height="{D}" fill="url(#glint)"/></g></g>')
+            bl = SH.BLUR.get((sid, name))
+            if bl:
+                defs.append(f'<filter id="dof-{name}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="{bl}"/></filter>')
+                svg = f'<g filter="url(#dof-{name})">{svg}</g>'
             objs_svg.append((name, f'<g id="o-{name}" class="ob">{svg}{gl}</g>'))
-            layers.append(dict(id=f'o-{name}', name=name, motion=motion, box=box, cx=cx, cy=cy, err=round(err, 1),
+            layers.append(dict(id=f'o-{name}', name=name, motion=it['motion'], box=box, cx=cx, cy=cy, err=round(err, 1),
                                glint=dict(id=f'gl-{name}', travel=box[2] - box[0] + 220)))
-            front |= full
     elif st['art'] and sid in OB.OBJECTS:                              # automatic (to be replaced)
         cfg = OB.OBJECTS[sid]
         Ia, extra = OB.hands(I, cfg, inpaint) if 'hands' in cfg else (I, [])
