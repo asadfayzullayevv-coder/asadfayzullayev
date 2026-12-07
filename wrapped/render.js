@@ -20,7 +20,7 @@ const END_HOLD = 1800;
   await page.evaluate(d => d.forEach((ms, i) => __wrapped.setDur(i, ms)), DUR);
 
   const ff = spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-vf', 'scale=600:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
 
   const dt = 1000 / FPS;
   let f = 0, endFrames = -1;
