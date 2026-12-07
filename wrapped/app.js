@@ -403,7 +403,7 @@ function fit(s) {
   }
   const art = $('.art', s); if (!art) return;
   const h = art.clientHeight;
-  const cv = $('.canvas', s); if (cv) cv.style.setProperty('--cs', clamp((h + 40) / 440, .55, 1).toFixed(3));
+  const cv = $('.canvas', s); if (cv) cv.style.setProperty('--cs', (h >= 440 ? 1 : clamp(h / 466, .5, 1)).toFixed(3));
   if (hooks[s.dataset.name] && hooks[s.dataset.name].layout) hooks[s.dataset.name].layout(h);
 }
 addEventListener('resize', layout);
