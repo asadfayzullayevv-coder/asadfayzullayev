@@ -14,7 +14,7 @@ def _poly(m, pts, rnd=0):
     p = (np.array(pts, np.float64) * UP).round().astype(np.int32)
     t = np.zeros_like(m); cv2.fillPoly(t, [p], 1)
     if rnd:
-        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * rnd * UP + 1,) * 2)
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(round(2 * rnd * UP)) + 1,) * 2)
         t = cv2.morphologyEx(t, cv2.MORPH_OPEN, k)
     return t
 
@@ -242,4 +242,15 @@ SHAPES['prime'] = [
     ('ticks', 'still', [('+', 'line', [(195.7, 398), (195.7, 423)], 2.2), ('+', 'line', [(195.7, 603), (195.7, 628)], 2.2),
                         ('+', 'line', [(88, 504.6), (113, 504.6)], 2.2), ('+', 'line', [(288, 504.6), (313, 504.6)], 2.2)]),
     ('face', 'float', [('+', 'poly', [(72.1, 400), (332.1, 365), (318.6, 643.6), (72.1, 642.9)], 1)]),
+]
+
+# days: the Anorbank pomegranate (logo shape with a crown) in front of the brand heart
+def _anor(cx, cy, r, ri):
+    return [('+', 'ellipse', cx, cy, r, r), ('+', 'rrect', cx, cy, r, r, 0),
+            ('+', 'poly', [(125.4, 500), (125.4, 443), (152.5, 463.75), (165, 450), (181.7, 465), (206.7, 443.75), (208, 500)], 1.5),
+            ('-', 'ellipse', cx + .5, cy - 1, ri, ri), ('-', 'rrect', cx + .5, cy - 1, ri, ri, 0)]
+_dh = fit_xform(dict(lobe=(165, 355.4), notch=(230.8, 385.8), peak=(295, 323.3), corner=(337, 491.7)))
+SHAPES['days'] = [
+    ('anor', 'float', _anor(166, 580, 102.5, 46.5)),
+    ('heart', 'beat', [('+', 'path', xform(HEART, *_dh))]),
 ]

@@ -1,0 +1,321 @@
+{
+ "story": "streak",
+ "duration": 7000,
+ "bg": {
+  "seed": 5,
+  "pivotY": 1400,
+  "on": {
+   "at": 0,
+   "spread": 500,
+   "dur": 1200,
+   "sy": 0.85
+  },
+  "sway": {
+   "amp": 2.2,
+   "period": [
+    5000,
+    9000
+   ]
+  },
+  "breathe": {
+   "min": 0.75,
+   "period": [
+    2500,
+    5000
+   ]
+  }
+ },
+ "tracks": [
+  {
+   "name": "camera: slow push on the art",
+   "el": "art",
+   "at": 0,
+   "dur": 7000,
+   "ease": "linear",
+   "origin": [
+    195,
+    560
+   ],
+   "from": {
+    "scale": 1.0
+   },
+   "to": {
+    "scale": 1.04
+   }
+  },
+  {
+   "name": "camera: background drifts the other way",
+   "el": "bg",
+   "at": 0,
+   "dur": 7000,
+   "ease": "linear",
+   "origin": [
+    195,
+    600
+   ],
+   "from": {
+    "scale": 1.08
+   },
+   "to": {
+    "scale": 1.0
+   }
+  },
+  {
+   "name": "flameL: ignites",
+   "el": "o-flameL",
+   "at": 910,
+   "dur": 1200,
+   "ease": "spring(0.5)",
+   "origin": [
+    55.2,
+    651
+   ],
+   "from": {
+    "sx": 0.6,
+    "sy": 0.05,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "flameL: flame dance",
+   "el": "o-flameL",
+   "at": 2210,
+   "dur": 1203,
+   "ease": "sine",
+   "loop": true,
+   "phase": 0.53,
+   "origin": [
+    55.2,
+    651
+   ],
+   "keys": [
+    {
+     "sx": 1,
+     "sy": 1,
+     "rotate": 0
+    },
+    {
+     "t": 0.3,
+     "sx": 0.97,
+     "sy": 1.05,
+     "rotate": 1.6
+    },
+    {
+     "t": 0.65,
+     "sx": 1.025,
+     "sy": 0.97,
+     "rotate": -1.2
+    },
+    {
+     "sx": 1,
+     "sy": 1,
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "name": "flameR: ignites",
+   "el": "o-flameR",
+   "at": 1170,
+   "dur": 1200,
+   "ease": "spring(0.5)",
+   "origin": [
+    298.1,
+    670
+   ],
+   "from": {
+    "sx": 0.6,
+    "sy": 0.05,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "flameR: flame dance",
+   "el": "o-flameR",
+   "at": 2470,
+   "dur": 1507,
+   "ease": "sine",
+   "loop": true,
+   "phase": 0.36,
+   "origin": [
+    298.1,
+    670
+   ],
+   "keys": [
+    {
+     "sx": 1,
+     "sy": 1,
+     "rotate": 0
+    },
+    {
+     "t": 0.3,
+     "sx": 0.97,
+     "sy": 1.05,
+     "rotate": 1.6
+    },
+    {
+     "t": 0.65,
+     "sx": 1.025,
+     "sy": 0.97,
+     "rotate": -1.2
+    },
+    {
+     "sx": 1,
+     "sy": 1,
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "name": "flameC: ignites",
+   "el": "o-flameC",
+   "at": 650,
+   "dur": 1200,
+   "ease": "spring(0.5)",
+   "origin": [
+    190.8,
+    694
+   ],
+   "from": {
+    "sx": 0.6,
+    "sy": 0.05,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "flameC: flame dance",
+   "el": "o-flameC",
+   "at": 2070,
+   "dur": 1166,
+   "ease": "sine",
+   "loop": true,
+   "phase": 0.88,
+   "origin": [
+    190.8,
+    694
+   ],
+   "keys": [
+    {
+     "sx": 1,
+     "sy": 1,
+     "rotate": 0
+    },
+    {
+     "t": 0.3,
+     "sx": 0.97,
+     "sy": 1.05,
+     "rotate": 1.6
+    },
+    {
+     "t": 0.65,
+     "sx": 1.025,
+     "sy": 0.97,
+     "rotate": -1.2
+    },
+    {
+     "sx": 1,
+     "sy": 1,
+     "rotate": 0
+    }
+   ]
+  },
+  {
+   "name": "flameC: glint",
+   "el": "gl-flameC",
+   "at": 2481,
+   "dur": 1100,
+   "ease": "inOut",
+   "fill": "none",
+   "keys": [
+    {
+     "x": 0,
+     "opacity": 0
+    },
+    {
+     "t": 0.5,
+     "x": 235,
+     "opacity": 0.7
+    },
+    {
+     "x": 470,
+     "opacity": 0
+    }
+   ]
+  },
+  {
+   "name": "line t0: fades up",
+   "el": "t0",
+   "at": 400,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t1: words rise one by one",
+   "el": "t1 .w",
+   "at": 150,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 90,
+   "from": {
+    "y": 65
+   },
+   "to": {}
+  },
+  {
+   "name": "line t2: words rise one by one",
+   "el": "t2 .w",
+   "at": 260,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 90,
+   "from": {
+    "y": 58
+   },
+   "to": {}
+  },
+  {
+   "name": "line t3: fades up",
+   "el": "t3",
+   "at": 710,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t4: fades up",
+   "el": "t4",
+   "at": 800,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t5: fades up",
+   "el": "t5",
+   "at": 890,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  }
+ ]
+}

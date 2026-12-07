@@ -1,0 +1,283 @@
+{
+ "story": "top",
+ "duration": 7000,
+ "bg": {
+  "seed": 5,
+  "pivotY": 1400,
+  "on": {
+   "at": 0,
+   "spread": 500,
+   "dur": 1200,
+   "sy": 0.85
+  },
+  "sway": {
+   "amp": 2.2,
+   "period": [
+    5000,
+    9000
+   ]
+  },
+  "breathe": {
+   "min": 0.75,
+   "period": [
+    2500,
+    5000
+   ]
+  }
+ },
+ "tracks": [
+  {
+   "name": "camera: slow push on the art",
+   "el": "art",
+   "at": 0,
+   "dur": 7000,
+   "ease": "linear",
+   "origin": [
+    195,
+    560
+   ],
+   "from": {
+    "scale": 1.0
+   },
+   "to": {
+    "scale": 1.04
+   }
+  },
+  {
+   "name": "camera: background drifts the other way",
+   "el": "bg",
+   "at": 0,
+   "dur": 7000,
+   "ease": "linear",
+   "origin": [
+    195,
+    600
+   ],
+   "from": {
+    "scale": 1.08
+   },
+   "to": {
+    "scale": 1.0
+   }
+  },
+  {
+   "name": "s4: pops",
+   "el": "o-s4",
+   "at": 1150,
+   "dur": 900,
+   "ease": "spring(0.4)",
+   "from": {
+    "scale": 0,
+    "rotate": -90
+   },
+   "to": {}
+  },
+  {
+   "name": "s4: twinkle",
+   "el": "o-s4",
+   "at": 2450,
+   "dur": 1794,
+   "ease": "sine",
+   "loop": true,
+   "alternate": true,
+   "phase": 0.43,
+   "from": {
+    "scale": 1,
+    "rotate": 0
+   },
+   "to": {
+    "scale": 0.82,
+    "rotate": 14
+   }
+  },
+  {
+   "name": "s3: pops",
+   "el": "o-s3",
+   "at": 1270,
+   "dur": 900,
+   "ease": "spring(0.4)",
+   "from": {
+    "scale": 0,
+    "rotate": -90
+   },
+   "to": {}
+  },
+  {
+   "name": "s3: twinkle",
+   "el": "o-s3",
+   "at": 2570,
+   "dur": 1495,
+   "ease": "sine",
+   "loop": true,
+   "alternate": true,
+   "phase": 0.03,
+   "from": {
+    "scale": 1,
+    "rotate": 0
+   },
+   "to": {
+    "scale": 0.82,
+    "rotate": 14
+   }
+  },
+  {
+   "name": "s2: pops",
+   "el": "o-s2",
+   "at": 1030,
+   "dur": 900,
+   "ease": "spring(0.4)",
+   "from": {
+    "scale": 0,
+    "rotate": -90
+   },
+   "to": {}
+  },
+  {
+   "name": "s2: twinkle",
+   "el": "o-s2",
+   "at": 2330,
+   "dur": 1656,
+   "ease": "sine",
+   "loop": true,
+   "alternate": true,
+   "phase": 0.14,
+   "from": {
+    "scale": 1,
+    "rotate": 0
+   },
+   "to": {
+    "scale": 0.82,
+    "rotate": 14
+   }
+  },
+  {
+   "name": "s1: pops",
+   "el": "o-s1",
+   "at": 910,
+   "dur": 900,
+   "ease": "spring(0.4)",
+   "from": {
+    "scale": 0,
+    "rotate": -90
+   },
+   "to": {}
+  },
+  {
+   "name": "s1: twinkle",
+   "el": "o-s1",
+   "at": 2210,
+   "dur": 1533,
+   "ease": "sine",
+   "loop": true,
+   "alternate": true,
+   "phase": 0.91,
+   "from": {
+    "scale": 1,
+    "rotate": 0
+   },
+   "to": {
+    "scale": 0.82,
+    "rotate": 14
+   }
+  },
+  {
+   "name": "star: spins in",
+   "el": "o-star",
+   "at": 650,
+   "dur": 1500,
+   "ease": "spring(0.42)",
+   "from": {
+    "scale": 0.15,
+    "rotate": -150,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "star: idle glow pulse",
+   "el": "o-star",
+   "at": 2170,
+   "dur": 1900,
+   "ease": "sine",
+   "loop": true,
+   "alternate": true,
+   "from": {
+    "scale": 1
+   },
+   "to": {
+    "scale": 1.04
+   }
+  },
+  {
+   "name": "star: glint",
+   "el": "gl-star",
+   "at": 2683,
+   "dur": 1100,
+   "ease": "inOut",
+   "fill": "none",
+   "keys": [
+    {
+     "x": 0,
+     "opacity": 0
+    },
+    {
+     "t": 0.5,
+     "x": 258,
+     "opacity": 0.7
+    },
+    {
+     "x": 517,
+     "opacity": 0
+    }
+   ]
+  },
+  {
+   "name": "line t0: words rise one by one",
+   "el": "t0 .w",
+   "at": 150,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 90,
+   "from": {
+    "y": 136
+   },
+   "to": {}
+  },
+  {
+   "name": "line t1: words rise one by one",
+   "el": "t1 .w",
+   "at": 260,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 90,
+   "from": {
+    "y": 77
+   },
+   "to": {}
+  },
+  {
+   "name": "line t2: fades up",
+   "el": "t2",
+   "at": 620,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t3: fades up",
+   "el": "t3",
+   "at": 710,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  }
+ ]
+}
