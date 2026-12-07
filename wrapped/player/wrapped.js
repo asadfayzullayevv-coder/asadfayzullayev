@@ -6,6 +6,7 @@
  *
  *    const s = new WrappedStory(hostElement, scene, timeline);
  *    s.play(); s.pause(); s.seek(ms); s.duration; s.destroy();
+ *    s.tilt(x, y)   device tilt or pointer, -1..1: the art and the background light shift in depth
  *
  *  Track fields (times in ms):
  *    el       element id in the scene without the story prefix ("o-star"), then an optional
@@ -19,6 +20,7 @@
  *    phase    0..1 start offset inside a loop (desynchronises similar loops)
  *    fill     'both' (default: holds the first keyframe before and the last one after the track)
  *             or 'none' (no effect outside the track; used for glints that run more than once)
+ *    count    instead of el: a line id whose number counts up (from → the number in the scene)
  *  Every track on the same element gets its own nested layer, so tracks never override each other.
  */
 (function (G) {
@@ -44,6 +46,15 @@
     return m ? spring(+m[1]) : EASE[name] || name;
   }
 
+  function easeFn(name) {                    // the same curves as plain functions, for counters
+    const m = /^spring\(([\d.]+)\)$/.exec(name || '');
+    if (m) { const z = +m[1], w = 6.9 / z, wd = w * Math.sqrt(Math.max(1 - z * z, 1e-4));
+      return t => 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); }
+    if (name === 'linear') return t => t;
+    if (name === 'inOut') return t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    return t => 1 - Math.pow(1 - t, 4);         // out
+  }
+
   const TF = ['x', 'y', 'rotate', 'scale', 'sx', 'sy'];
   function frames(tr) {
     const ks = tr.keys ? tr.keys.slice() : [tr.from || {}, tr.to || {}];
@@ -51,6 +62,7 @@
     return ks.map((k, i) => {
       const f = {};
       if (k.t != null) f.offset = k.t;
+      if (k.ease) f.easing = ease(k.ease);
       if (hasT) {
         const s = k.scale ?? 1;
         f.transform = `translate(${k.x || 0}px,${k.y || 0}px) rotate(${k.rotate || 0}deg) scale(${k.sx ?? s},${k.sy ?? s})`;
@@ -80,8 +92,16 @@
       this.layers = new Map();
       this.anims = [];
       this.duration = timeline.duration;
-      (timeline.tracks || []).forEach(tr => this.track(tr));
+      this.counters = [];
+      (timeline.tracks || []).forEach(tr => (tr.count ? this.counter(tr) : this.track(tr)));
       if (timeline.bg) this.bgMotion(timeline.bg);
+      // depth layers for tilt parallax: art moves with the device, the light moves against it
+      this.depth = [['art', 9], ['bg', -5]].map(([id, k]) => {
+        const el = this.svg.getElementById(this.pre + id), g = document.createElementNS(NS, 'g');
+        if (!el) return null;
+        while (el.firstChild) g.appendChild(el.firstChild);
+        el.appendChild(g); return [g, k];
+      }).filter(Boolean);
       this.seek(0);
     }
     $(sel) {
@@ -134,11 +154,53 @@
           loop: true, alternate: true, ease: 'sine', phase: R(), from: { opacity: b.breathe.min }, to: { opacity: 1 } });
       });
     }
-    seek(ms) { this.t = ms; this.anims.forEach(a => (a.currentTime = ms)); }
-    play() { this.anims.forEach(a => a.play()); }
-    pause() { this.anims.forEach(a => a.pause()); if (this.anims[0]) this.t = this.anims[0].currentTime; }
+    // numbers that count up: brand-font digit slots (.num) or live text (tspan.n)
+    counter(tr) {
+      this.$(tr.count).forEach(root => {
+        const els = root.matches('.num, tspan.n') ? [root] : [...root.querySelectorAll('.num, tspan.n')];
+        els.forEach(el => {
+          const to = String(el.dataset.to), from = +(tr.from ?? el.dataset.from ?? 0), E = easeFn(tr.ease);
+          const c = { el, to, from, at: tr.at || 0, dur: tr.dur, E };
+          if (el.classList.contains('num')) {
+            c.slots = [...el.querySelectorAll('.dg')]; c.wrap = el.querySelector('.numwrap');
+            c.xs = c.slots.map(u => +u.getAttribute('x'));
+            const have = new Set([...this.svg.querySelectorAll('[id^="' + this.pre + 'dg-"]')].map(e => e.id.slice(-1)));
+            const near = { 3: '8', 5: '9', 6: '0', 7: '1' };
+            c.glyph = d => '#' + this.pre + 'dg-' + (have.has(d) ? d : near[d] || '0');
+          }
+          this.counters.push(c);
+        });
+      });
+    }
+    tick(ms) {
+      for (const c of this.counters) {
+        const p = Math.min(Math.max((ms - c.at) / c.dur, 0), 1);
+        const v = Math.round(c.from + (+c.to - c.from) * c.E(p));
+        const str = p >= 1 ? c.to : String(v);
+        if (!c.slots) { if (c.el.textContent !== str) c.el.textContent = str; continue; }
+        const n = c.slots.length, off = n - str.length;
+        c.slots.forEach((u, i) => {
+          const d = str[i - off];
+          u.style.visibility = d == null ? 'hidden' : '';
+          if (d != null) u.setAttribute('href', c.glyph(d));
+        });
+        const vis = c.xs.slice(Math.max(off, 0));
+        const shift = (c.xs[0] + c.xs[n - 1]) / 2 - (vis[0] + vis[vis.length - 1]) / 2;
+        c.wrap.setAttribute('transform', `translate(${shift.toFixed(2)} 0)`);
+      }
+    }
+    seek(ms) { this.t = ms; this.anims.forEach(a => (a.currentTime = ms)); this.tick(ms); }
+    play() {
+      this.anims.forEach(a => a.play()); this.playing = true;
+      const loop = () => { if (!this.playing) return; this.tick(this.time); this.raf = requestAnimationFrame(loop); };
+      loop();
+    }
+    pause() { this.playing = false; this.anims.forEach(a => a.pause()); if (this.anims[0]) this.t = this.anims[0].currentTime; }
+    tilt(x, y) {                                // x, y in -1..1
+      this.depth.forEach(([g, k]) => g.setAttribute('transform', `translate(${(x * k).toFixed(2)} ${(y * k * .6).toFixed(2)})`));
+    }
     get time() { return this.anims.length ? this.anims[0].currentTime : 0; }
-    destroy() { this.anims.forEach(a => a.cancel()); this.host.innerHTML = ''; }
+    destroy() { this.playing = false; this.anims.forEach(a => a.cancel()); this.host.innerHTML = ''; }
   }
   // '#' selectors from bgMotion are already absolute
   const _$ = WrappedStory.prototype.$;

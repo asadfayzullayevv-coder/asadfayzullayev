@@ -1,14 +1,20 @@
 """Writes stories/<id>/timeline.json from the scene meta and a short choreography per story.
 The JSON is what the player reads; designers and developers can edit it directly
 (re-running this script overwrites it, pass ids to regenerate only some stories).
-Hand-made timelines listed in KEEP are never overwritten.
+Every card plays as teaser → reveal → punchline:
+  0 … REVEAL   dark, grainy background, the hook rises word by word, then the beat line
+  REVEAL       the teaser lifts away, the light comes up, the key line snaps in (a number counts up)
+  then         headline words, the illustration, the punchline; shareAt = when the share button appears
+Hand-made choreography lives in tools/hand/<id>.json (reveal-relative times); it is shifted and wrapped here.
 
     python3 tools/timelines.py [id,id,...]
 """
 import os, sys, json, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import texts as CP
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-KEEP = {'yaraslav'}
+REVEAL = 2500                  # ms: end of the teaser
 
 # per story: object entrance order (ms), background motion, duration, extras
 STORY = {
@@ -23,6 +29,7 @@ STORY = {
     'days':     dict(dur=7000, order=['anor', 'heart'], bg='drift'),
     'itogi':    dict(dur=7500, order=[], bg='drift'),
     'pays':     dict(dur=6500, order=[], bg='drift'),
+    'yaraslav': dict(dur=7000, order=[], bg='beams'),
     'gold':     dict(dur=9000, order=[], bg='drift'),
 }
 
@@ -53,7 +60,7 @@ def objects(sid, meta, st, R):
         t += step.get(ob[name]['motion'], 260)
     for name, o in ob.items():
         if name not in at: at[name] = t0
-    end = max(at.values()) + 900
+    end = max(at.values(), default=t0) + 900
     for name, o in ob.items():
         m, a, el = o['motion'], at[name], o['id']
         cx, cy, (x0, y0, x1, y1) = o['cx'], o['cy'], o['box']
@@ -123,33 +130,84 @@ def objects(sid, meta, st, R):
     return tr
 
 
-def text(meta):
-    tr, t, k = [], 150, 0
+def teaser():
+    """step 1: dark grainy ambient, hook words rise, the beat line, then it all lifts away"""
+    R = REVEAL
+    return [
+        T('teaser: background dimmed, then the light comes up', 'dim', 0, R + 500, 'linear',
+          keys=[{"opacity": 0.8}, {"t": (R - 300) / (R + 500), "opacity": 0.8, "ease": "inOut"}, {"opacity": 0}]),
+        T('grain: stronger on the teaser', 'grainfx', 0, R + 500, 'linear',
+          keys=[{"opacity": 0.6}, {"t": (R - 300) / (R + 500), "opacity": 0.6, "ease": "inOut"}, {"opacity": 0.26}]),
+        T('grain: film jitter', 'grainfx', 0, 480, 'linear', loop=True, origin=[195, 426],
+          keys=[{"x": 0, "y": 0, "ease": "steps(1)"}, {"t": 0.25, "x": -23, "y": 11, "ease": "steps(1)"},
+                {"t": 0.5, "x": 17, "y": -29, "ease": "steps(1)"}, {"t": 0.75, "x": -9, "y": 31, "ease": "steps(1)"}, {"x": 0, "y": 0}]),
+        T('teaser: hook words rise one by one', 'hook .tw', 250, 900, 'spring(0.62)', stagger=70,
+          **{"from": {"y": 24, "opacity": 0}, "to": {}}),
+        T('teaser: hook slowly leans in', 'hook', 0, R, 'linear', origin=[195, 420], **{"from": {"scale": 0.98}, "to": {"scale": 1.03}}),
+        T('teaser: beat line', 'beat', 1250, 700, 'out', **{"from": {"y": 10, "opacity": 0}, "to": {}}),
+        T('teaser: lifts away', 'teaser', R - 350, 500, 'in', origin=[195, 420],
+          **{"from": {}, "to": {"y": -46, "opacity": 0, "scale": 0.96}}),
+    ]
+
+
+def text(sid, meta, t):
+    """step 2 + 3 from time t: the key line snaps in (or counts up), headline words rise, punchline fades up"""
+    cnt = CP.COPY.get(sid, {}).get('count')
+    num = meta['lines'][cnt[0]]['id'] if cnt else None
+    tr, subs = [], []
     for l in meta['lines']:
-        if l['kind'] in ('acc', 'h') and l.get('words'):
+        x, y, w, h = l['box']
+        o = [round(x + w / 2, 1), round(y + h / 2, 1)]
+        if l['kind'] == 'acc':
+            tr.append(T(f'line {l["id"]}: snaps in', l['id'], t, 1000, 'spring(0.45)', origin=o, **{"from": {"scale": 1.7}, "to": {}}))
+            tr.append(T(f'line {l["id"]}: fades in', l['id'], t, 260, 'out', **{"from": {"opacity": 0}, "to": {}}))
+            if l['id'] == num:
+                tr.append(dict(name=f'line {l["id"]}: number counts up', count=l['id'], at=t + 120, dur=1500, ease='out'))
+                tr.append(T(f'line {l["id"]}: number lands with a click', l['id'], t + 1620, 520, 'out', fill='none', origin=o,
+                            keys=[{"scale": 1}, {"t": 0.3, "scale": 1.1}, {"scale": 1}]))
+                t += 1150
+            else:
+                t += 420
+        elif l['kind'] == 'h' and l.get('words'):
             tr.append(T(f'line {l["id"]}: words rise one by one', f'{l["id"]} .w', t, 900, 'spring(0.62)', stagger=90,
-                        **{"from": {"y": l['box'][3] + 10}, "to": {}}))
+                        **{"from": {"y": h + 10}, "to": {}}))
             t += 110 + 60 * (l['words'] - 1)
         elif l['kind'] in ('sub', 'pre'):
-            tr.append(T(f'line {l["id"]}: fades up', l['id'], t + 250 + 90 * k, 700, 'out', **{"from": {"y": 12, "opacity": 0}, "to": {}}))
-            k += 1
-    return tr
+            subs.append(l)
+    t += 450
+    for k, l in enumerate(subs):
+        a = t + 110 * k
+        tr.append(T(f'line {l["id"]}: punchline fades up', l['id'], a, 700, 'out', **{"from": {"y": 12, "opacity": 0}, "to": {}}))
+        if '{n}' in l.get('text', ''):
+            tr.append(dict(name=f'line {l["id"]}: number counts up', count=l['id'], at=a + 150, dur=1100, ease='out'))
+    share = t + 110 * max(len(subs) - 1, 0) + 1100
+    return tr, share
 
 
 def build(sid):
     meta = json.load(open(os.path.join(ROOT, 'stories', sid, 'scene.json')))
     st = STORY[sid]; R = random.Random(sid)
-    tl = dict(story=sid, duration=st['dur'], bg=BG[st['bg']], tracks=[
-        T('camera: slow push on the art', 'art', 0, st['dur'], 'linear', origin=[195, 560], **{"from": {"scale": 1.0}, "to": {"scale": 1.04}}),
-        T('camera: background drifts the other way', 'bg', 0, st['dur'], 'linear', origin=[195, 600], **{"from": {"scale": 1.08}, "to": {"scale": 1.0}}),
-    ] + objects(sid, meta, st, R) + text(meta))
+    hand = os.path.join(ROOT, 'tools', 'hand', sid + '.json')
+    if os.path.exists(hand):                           # hand-made objects choreography, reveal-relative
+        h = json.load(open(hand))
+        bg, body = h['bg'], [t for t in h['tracks'] if t['el'] not in ('art', 'bg') and not t['el'].startswith('t')]
+        for t in body: t['at'] = t.get('at', 0) + REVEAL
+    else:
+        bg, body = BG[st['bg']], objects(sid, meta, st, R)
+        for t in body: t['at'] += REVEAL - 350
+    words, share = text(sid, meta, REVEAL)
+    dur = REVEAL + st['dur']
+    tl = dict(story=sid, duration=dur, reveal=REVEAL, shareAt=share, bg=bg, tracks=[
+        T('camera: slow push on the art', 'art', 0, dur, 'linear', origin=[195, 560], **{"from": {"scale": 1.0}, "to": {"scale": 1.045}}),
+        T('camera: background drifts the other way', 'bg', 0, dur, 'linear', origin=[195, 600], **{"from": {"scale": 1.1}, "to": {"scale": 1.0}}),
+    ] + teaser() + body + words)
     s = json.dumps(tl, ensure_ascii=False, indent=1)
     open(os.path.join(ROOT, 'stories', sid, 'timeline.json'), 'w').write(s + '\n')
-    print(sid, len(tl['tracks']), 'tracks')
+    print(sid, len(tl['tracks']), 'tracks', dur, 'ms, share at', share)
 
 
 if __name__ == '__main__':
     ids = sys.argv[1].split(',') if len(sys.argv) > 1 else [s for s in STORY if os.path.exists(os.path.join(ROOT, 'stories', s, 'scene.json'))]
     for sid in ids:
-        if sid in KEEP: continue
         build(sid)
+    import scene; scene.bundle()                      # refresh stories/bundle.js

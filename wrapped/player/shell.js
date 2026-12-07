@@ -55,7 +55,27 @@
   addEventListener('resize', fit); fit();
 
   // --- stories -------------------------------------------------------------------------
-  let cur = -1, story = null, host = null, raf = 0, t0 = 0, paused = false, held = false;
+  let cur = -1, story = null, host = null, raf = 0, t0 = 0, paused = false, held = false, shareAt = 0;
+
+  // the share button comes in only after the punchline (driven by the story clock, so renders match)
+  function shareFx(t) {
+    const p = Math.min(Math.max((t - shareAt) / 450, 0), 1), e = 1 - Math.pow(1 - p, 3);
+    share.style.opacity = e;
+    share.style.transform = `translateY(${(1 - e) * 14}px) scale(${.94 + .06 * e})`;
+    share.style.pointerEvents = p > .5 ? '' : 'none';
+  }
+
+  // tilt the phone (or move the mouse on desktop): the art and the light shift a little, in depth
+  let tilt = { x: 0, y: 0 }, tiltTo = { x: 0, y: 0 };
+  addEventListener('deviceorientation', e => {
+    if (e.gamma == null) return;
+    tiltTo = { x: Math.max(-1, Math.min(1, e.gamma / 25)), y: Math.max(-1, Math.min(1, (e.beta - 45) / 25)) };
+  });
+  phone.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const r = phone.getBoundingClientRect();
+    tiltTo = { x: ((e.clientX - r.left) / r.width - .5) * 2, y: ((e.clientY - r.top) / r.height - .5) * 2 };
+  });
 
   function mount(i) {
     const id = ORDER[i], d = DATA[id];
@@ -70,6 +90,7 @@
     const m = mount(i);
     cur = i; story = m.s; host = m.h;
     share.style.display = (m.d.content && m.d.content.share === false) ? 'none' : '';
+    shareAt = (m.d.timeline && m.d.timeline.shareAt) || 0;
     fills.forEach((f, k) => (f.style.transform = `scaleX(${k < i ? 1 : 0})`));
     if (prev && !RENDER) {
       host.classList.add(dir > 0 ? 'in-r' : 'in-l');
@@ -80,7 +101,7 @@
   }
   function start() {
     cancelAnimationFrame(raf);
-    story.seek(0);
+    story.seek(0); shareFx(0);
     if (RENDER) return;
     t0 = performance.now(); paused = false; story.play(); loop();
   }
@@ -88,6 +109,9 @@
     raf = requestAnimationFrame(loop);
     if (paused) return;
     const t = story.time;
+    shareFx(t);
+    tilt.x += (tiltTo.x - tilt.x) * .08; tilt.y += (tiltTo.y - tilt.y) * .08;
+    story.tilt(tilt.x, tilt.y);
     fills[cur].style.transform = `scaleX(${Math.min(t / story.duration, 1)})`;
     if (t >= story.duration) { if (cur < ORDER.length - 1) show(cur + 1, 1); else { paused = true; story.pause(); } }
   }
@@ -128,6 +152,6 @@
     order: ORDER,
     get duration() { return story.duration; },
     open(id) { show(ORDER.indexOf(id), 1); },
-    seek(ms) { story.seek(ms); fills[cur].style.transform = `scaleX(${Math.min(ms / story.duration, 1)})`; },
+    seek(ms) { story.seek(ms); shareFx(ms); fills[cur].style.transform = `scaleX(${Math.min(ms / story.duration, 1)})`; },
   };
 })();

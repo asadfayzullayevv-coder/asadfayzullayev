@@ -178,6 +178,108 @@ def instance(defs, name, full, path, st):
     return svg, box, float(xs.mean()), float(ys.mean()), st['err']
 
 
+def baseline(a):
+    """baseline row of a text line image: the last row that most letters reach (descenders are sparse)"""
+    p = (a > .5).sum(1); rows = np.where(p > .35 * p.max())[0]
+    return float(rows.max() + 1)
+
+_DIG = {}
+def _glyph_groups(a, n):
+    """the first n glyphs of a line image, left to right: [(x0, x1, y0, y1, mask)]"""
+    m = (a > .3).astype(np.uint8)
+    cnt, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    comps = sorted([(st[i, 0], st[i, 0] + st[i, 2], i) for i in range(1, cnt) if st[i, 4] > 8])
+    groups = []
+    for x0, x1, i in comps:
+        if groups and x0 < groups[-1][1] - .5 * (x1 - x0): groups[-1][1] = max(groups[-1][1], x1); groups[-1][2].append(i)
+        else: groups.append([x0, x1, [i]])
+    out = []
+    for x0, x1, ids in groups[:n]:
+        mk = np.isin(lab, ids); ys = np.where(mk.any(1))[0]
+        out.append((x0, x1, ys.min(), ys.max() + 1, mk))
+    return out
+
+def _split_italic(g, n):
+    """cut one blob of n touching italic glyphs: deslant (x + s·(y − bottom)), then cut at ink minima"""
+    X0, X1, Y0, Y1, mk = g
+    ys, xs = np.nonzero(mk)
+    best = None
+    for sl in np.linspace(0, .5, 51):
+        u = xs + sl * (ys - Y1)
+        lo = u.min(); P = np.bincount((u - lo).astype(int)); Wd = len(P)
+        cuts, cost = [], 0
+        for i in range(1, n):
+            a0, a1 = int((i / n - .2) * Wd), int((i / n + .2) * Wd)
+            c = a0 + int(np.argmin(P[a0:a1])); cuts.append(c + lo + .5); cost += P[c]
+        if best is None or cost < best[0]: best = (cost, sl, cuts)
+    _, sl, cuts = best
+    seg = np.searchsorted(np.array(cuts), xs + sl * (ys - Y1))
+    out = []
+    for i in range(n):
+        m = np.zeros_like(mk); m[ys[seg == i], xs[seg == i]] = True
+        yy, xx = np.nonzero(m)
+        out.append((xx.min(), xx.max() + 1, yy.min(), yy.max() + 1, m))
+    return out
+
+def digit_lib():
+    """brand-font digits cut from every mockup that shows them: char → (alpha crop, digit height)"""
+    if _DIG: return _DIG
+    for ssid, k, chars in CP.DIGIT_SOURCES:
+        l = MAN[ssid]['lines'][k]
+        a = cv2.imread(os.path.join(ROOT, l['src']), cv2.IMREAD_UNCHANGED)[:, :, 3].astype(np.float32) / 255
+        gs = _glyph_groups(a, len(chars))
+        if len(chars) > 1 and (gs[0][1] - gs[0][0]) > .85 * (gs[0][3] - gs[0][2]):
+            gs = _split_italic(gs[0], len(chars))       # italic digits touch: one blob for the whole number
+        hd = np.median([g[3] - g[2] for g in gs])
+        for ch, (x0, x1, y0, y1, mk) in zip(chars, gs):
+            if ch.isdigit() and ch not in _DIG:
+                _DIG[ch] = ((a * mk)[y0:y1, x0:x1], hd, y1)
+    return _DIG
+
+def counter(defs, sid, a, L0, R0, l, count):
+    """a number in the headline as glyph slots; the player swaps the digits while it counts up"""
+    k, chars, frm = count
+    gs = _glyph_groups(a[:, L0:R0], len(chars))
+    hd = float(np.median([g[3] - g[2] for g in gs])); base = max(g[3] for g in gs)
+    lib = digit_lib()
+    for ch in '0123456789':
+        src = lib.get(ch)
+        if src is None: continue
+        crop, sh, _ = src
+        sc = hd / sh
+        g = cv2.resize(crop, None, fx=sc, fy=sc, interpolation=cv2.INTER_CUBIC) if abs(sc - 1) > .01 else crop
+        d = V.trace(np.pad(g, 4), up=6, smooth=.55, alphamax=.9, turd=2)
+        defs.append(f'<g id="dg-{ch}"><path transform="translate({-4 - g.shape[1] / 2:.2f} {-4 - g.shape[0]:.2f})" d="{d}"/></g>')
+    slots = ''
+    for i, (ch, (x0, x1, y0, y1, mk)) in enumerate(zip(chars, gs)):
+        cx = l['x'] + L0 + (x0 + x1) / 2; by = l['y'] + y1
+        slots += f'<use class="dg" href="#{sid}-dg-{ch}" x="{cx:.2f}" y="{by:.2f}"/>'
+    return (f'<g class="w num" data-to="{chars}" data-from="{frm}" data-cx="{l["x"] + L0 + (gs[0][0] + gs[-1][1]) / 2:.2f}">'
+            f'<g class="numwrap">{slots}</g></g>')
+
+def teaser_svg(tz, col):
+    """step 1 text: the hook (large, accent colour) and the beat line (small), word by word"""
+    from PIL import ImageFont
+    hook, beat = tz; f = CP.TEASER
+    font = ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf', f['size'])
+    sp = font.getlength(' ')
+    c = np.clip(col * .35 + 255 * .65, 0, 255) if col.mean() < 140 else col     # lift dark accents for the dark room
+    n = len(hook); y0 = 420 - (n - 1) * f['lh'] / 2
+    out, words = [], 0
+    for i, line in enumerate(hook):
+        ws = line.split(' '); wl = [font.getlength(w) for w in ws]
+        x = W / 2 - (sum(wl) + sp * (len(ws) - 1)) / 2
+        g = []
+        for w, L in zip(ws, wl):
+            g.append(f'<text class="tw" x="{x:.1f}" y="{y0 + i * f["lh"]:.1f}">{w}</text>'); x += L + sp; words += 1
+        out.append(f'<g class="tl">{"".join(g)}</g>')
+    yb = y0 + (n - 1) * f['lh'] + 32
+    svg = (f'<g id="teaser" font-family="{f["family"]}" font-weight="{f["weight"]}" letter-spacing="-.4">'
+           f'<g id="hook" fill="{hexc(c)}" font-size="{f["size"]}">{"".join(out)}</g>'
+           f'<text id="beat" x="{W / 2}" y="{yb:.1f}" text-anchor="middle" fill="#fff" fill-opacity=".72" font-size="{f["beat"]}" font-weight="500" letter-spacing="0">{beat}</text></g>')
+    return svg, dict(lines=n, words=words)
+
+
 def build(sid):
     st, man = STORIES[sid], MAN[sid]
     I = cv2.imread(os.path.join(ROOT, f'source/{st["src"]}.png'))[:, :, ::-1].astype(np.float32)
@@ -190,6 +292,7 @@ def build(sid):
         defs.append(bdefs); body.append(f'<g id="bg">{bbody}</g>')
     else:
         body.append(f'<g id="bg"><image href="{b64(os.path.join(ROOT, man["plate"]), "image/jpeg")}" x="0" y="0" width="{W}" height="{H}"/></g>')
+    body.append(f'<rect id="dim" width="{W}" height="{H}" fill="#060408" opacity="0"/>')   # teaser: the room is dark
     objs_svg = []
     if sid in SH.SHAPES:                                              # measured geometry
         Ia = I
@@ -261,11 +364,14 @@ def build(sid):
     layers.reverse()
     # headlines: vector letters traced from the mockup, one path per word
     lines = []
-    first_sub = next((k for k, l in enumerate(man['lines']) if l['kind'] == 'sub'), 0)
+    cp = CP.COPY.get(sid, {})
+    subs = [k for k, l in enumerate(man['lines']) if l['kind'] == 'sub']
+    acc_col = None
     for k, l in enumerate(man['lines']):
         im = cv2.imread(os.path.join(ROOT, l['src']), cv2.IMREAD_UNCHANGED).astype(np.float32)
         a = im[:, :, 3] / 255.
         col = im[:, :, :3][a > .9].mean(0)[::-1] if (a > .9).any() else np.array([255, 255, 255.])
+        if l['kind'] == 'acc' and acc_col is None: acc_col = col
         if l['kind'] in ('acc', 'h'):
             ws = l.get('words') or [[0, l['w']]]
             words = []
@@ -273,20 +379,33 @@ def build(sid):
                 L0 = 0 if j == 0 else (ws[j - 1][1] + w0) // 2
                 R0 = l['w'] if j == len(ws) - 1 else (w1 + ws[j + 1][0]) // 2
                 sub = np.zeros_like(a); sub[:, L0:R0] = a[:, L0:R0]
+                if cp.get('count') and cp['count'][0] == k and j == 0:          # a number that counts up
+                    words.append(counter(defs, sid, a, L0, R0, l, cp['count']))
+                    continue
                 d = V.trace(np.pad(sub, 4), up=6, smooth=.55, alphamax=.9, turd=2)
                 words.append(f'<g transform="translate({l["x"] - 4} {l["y"] - 4})"><path class="w" d="{d}"/></g>')
             defs.append(f'<clipPath id="cl{k}"><rect x="{l["x"] - 6}" y="{l["y"] - 3}" width="{l["w"] + 12}" height="{l["h"] + 6}"/></clipPath>')
-            body.append(f'<g id="t{k}" class="tx {l["kind"]}" clip-path="url(#cl{k})" fill="{hexc(col)}">{"".join(words)}</g>')
+            clip = '' if l['kind'] == 'acc' else f' clip-path="url(#cl{k})"'      # the accent line snaps in scaled, unclipped
+            body.append(f'<g id="t{k}" class="tx {l["kind"]}"{clip} fill="{hexc(col)}">{"".join(words)}</g>')
             lines.append(dict(id=f't{k}', kind=l['kind'], box=[l['x'], l['y'], l['w'], l['h']], words=len(words)))
-        elif sid in CP.COPY and l['kind'] == 'sub' and k - first_sub < len(CP.COPY[sid]['sub']):
-            y, txt = CP.COPY[sid]['sub'][k - first_sub]
+        elif cp.get('sub') and l['kind'] == 'sub' and subs.index(k) < len(cp['sub']):
+            txt = cp['sub'][subs.index(k)]
+            y = l['y'] + baseline(a)
             f = CP.SUB
-            body.append(f'<g id="t{k}" class="tx sub"><text x="{W / 2}" y="{y}" text-anchor="middle" fill="#fff" '
+            if '{n}' in txt:
+                txt = txt.replace('{n}', f'<tspan class="n" data-to="{cp["n"]}">{cp["n"]}</tspan>')
+            body.append(f'<g id="t{k}" class="tx sub"><text x="{W / 2}" y="{y:.1f}" text-anchor="middle" fill="#fff" style="font-variant-numeric:tabular-nums" '
                         f'font-family="{f["family"]}" font-size="{f["size"]}" font-weight="{f["weight"]}" letter-spacing="{f["spacing"]}">{txt}</text></g>')
-            lines.append(dict(id=f't{k}', kind='sub', box=[l['x'], l['y'], l['w'], l['h']], text=txt))
+            lines.append(dict(id=f't{k}', kind='sub', box=[l['x'], l['y'], l['w'], l['h']], text=cp['sub'][subs.index(k)]))
         else:
             body.append(f'<g id="t{k}" class="tx {l["kind"]}"><image href="{b64(os.path.join(ROOT, l["src"]), "image/png")}" x="{l["x"]}" y="{l["y"]}" width="{l["w"]}" height="{l["h"]}"/></g>')
             lines.append(dict(id=f't{k}', kind=l['kind'], box=[l['x'], l['y'], l['w'], l['h']]))
+    teaser = None
+    if cp.get('teaser'):
+        tsvg, teaser = teaser_svg(cp['teaser'], acc_col if acc_col is not None else np.array([255, 255, 255.]))
+        body.append(tsvg)
+    # film grain over everything (it jitters, so even a still frame is alive)
+    body.append(f'<rect id="grainfx" x="-80" y="-80" width="{W + 160}" height="{H + 160}" fill="url(#grain)" opacity=".3" style="mix-blend-mode:overlay;pointer-events:none"/>')
     rng = np.random.default_rng(3)
     tile = np.clip(128 + rng.standard_normal((160, 160)) * 60, 0, 255).astype(np.uint8)
     tmp = os.path.join(ROOT, 'tools', '_grain.png'); cv2.imwrite(tmp, tile)
@@ -298,7 +417,7 @@ def build(sid):
     svg = svg.replace('id="', f'id="{sid}-').replace('url(#', f'url(#{sid}-')   # ids stay unique when scenes share a page
     od = os.path.join(OUTD, sid); os.makedirs(od, exist_ok=True)
     open(os.path.join(od, 'scene.svg'), 'w').write(svg)
-    meta = dict(id=sid, objects=layers, lines=lines)
+    meta = dict(id=sid, objects=layers, lines=lines, teaser=teaser)
     json.dump(meta, open(os.path.join(od, 'scene.json'), 'w'), indent=1, ensure_ascii=False)
     print(sid, [(l['name'], l['err']) for l in layers])
     return svg, meta

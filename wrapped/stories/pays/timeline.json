@@ -1,0 +1,311 @@
+{
+ "story": "pays",
+ "duration": 9000,
+ "reveal": 2500,
+ "shareAt": 5530,
+ "bg": {
+  "seed": 5,
+  "pivotY": 1400,
+  "on": {
+   "at": 0,
+   "spread": 500,
+   "dur": 1200,
+   "sy": 0.85
+  },
+  "sway": {
+   "amp": 2.2,
+   "period": [
+    5000,
+    9000
+   ]
+  },
+  "breathe": {
+   "min": 0.75,
+   "period": [
+    2500,
+    5000
+   ]
+  }
+ },
+ "tracks": [
+  {
+   "name": "camera: slow push on the art",
+   "el": "art",
+   "at": 0,
+   "dur": 9000,
+   "ease": "linear",
+   "origin": [
+    195,
+    560
+   ],
+   "from": {
+    "scale": 1.0
+   },
+   "to": {
+    "scale": 1.045
+   }
+  },
+  {
+   "name": "camera: background drifts the other way",
+   "el": "bg",
+   "at": 0,
+   "dur": 9000,
+   "ease": "linear",
+   "origin": [
+    195,
+    600
+   ],
+   "from": {
+    "scale": 1.1
+   },
+   "to": {
+    "scale": 1.0
+   }
+  },
+  {
+   "name": "teaser: background dimmed, then the light comes up",
+   "el": "dim",
+   "at": 0,
+   "dur": 3000,
+   "ease": "linear",
+   "keys": [
+    {
+     "opacity": 0.8
+    },
+    {
+     "t": 0.7333333333333333,
+     "opacity": 0.8,
+     "ease": "inOut"
+    },
+    {
+     "opacity": 0
+    }
+   ]
+  },
+  {
+   "name": "grain: stronger on the teaser",
+   "el": "grainfx",
+   "at": 0,
+   "dur": 3000,
+   "ease": "linear",
+   "keys": [
+    {
+     "opacity": 0.6
+    },
+    {
+     "t": 0.7333333333333333,
+     "opacity": 0.6,
+     "ease": "inOut"
+    },
+    {
+     "opacity": 0.26
+    }
+   ]
+  },
+  {
+   "name": "grain: film jitter",
+   "el": "grainfx",
+   "at": 0,
+   "dur": 480,
+   "ease": "linear",
+   "loop": true,
+   "origin": [
+    195,
+    426
+   ],
+   "keys": [
+    {
+     "x": 0,
+     "y": 0,
+     "ease": "steps(1)"
+    },
+    {
+     "t": 0.25,
+     "x": -23,
+     "y": 11,
+     "ease": "steps(1)"
+    },
+    {
+     "t": 0.5,
+     "x": 17,
+     "y": -29,
+     "ease": "steps(1)"
+    },
+    {
+     "t": 0.75,
+     "x": -9,
+     "y": 31,
+     "ease": "steps(1)"
+    },
+    {
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "name": "teaser: hook words rise one by one",
+   "el": "hook .tw",
+   "at": 250,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 70,
+   "from": {
+    "y": 24,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "teaser: hook slowly leans in",
+   "el": "hook",
+   "at": 0,
+   "dur": 2500,
+   "ease": "linear",
+   "origin": [
+    195,
+    420
+   ],
+   "from": {
+    "scale": 0.98
+   },
+   "to": {
+    "scale": 1.03
+   }
+  },
+  {
+   "name": "teaser: beat line",
+   "el": "beat",
+   "at": 1250,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 10,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "teaser: lifts away",
+   "el": "teaser",
+   "at": 2150,
+   "dur": 500,
+   "ease": "in",
+   "origin": [
+    195,
+    420
+   ],
+   "from": {},
+   "to": {
+    "y": -46,
+    "opacity": 0,
+    "scale": 0.96
+   }
+  },
+  {
+   "name": "line t0: snaps in",
+   "el": "t0",
+   "at": 2500,
+   "dur": 1000,
+   "ease": "spring(0.45)",
+   "origin": [
+    251.5,
+    363.0
+   ],
+   "from": {
+    "scale": 1.7
+   },
+   "to": {}
+  },
+  {
+   "name": "line t0: fades in",
+   "el": "t0",
+   "at": 2500,
+   "dur": 260,
+   "ease": "out",
+   "from": {
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t0: number counts up",
+   "count": "t0",
+   "at": 2620,
+   "dur": 1500,
+   "ease": "out"
+  },
+  {
+   "name": "line t0: number lands with a click",
+   "el": "t0",
+   "at": 4120,
+   "dur": 520,
+   "ease": "out",
+   "fill": "none",
+   "origin": [
+    251.5,
+    363.0
+   ],
+   "keys": [
+    {
+     "scale": 1
+    },
+    {
+     "t": 0.3,
+     "scale": 1.1
+    },
+    {
+     "scale": 1
+    }
+   ]
+  },
+  {
+   "name": "line t1: words rise one by one",
+   "el": "t1 .w",
+   "at": 3650,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 90,
+   "from": {
+    "y": 91
+   },
+   "to": {}
+  },
+  {
+   "name": "line t2: punchline fades up",
+   "el": "t2",
+   "at": 4210,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t3: punchline fades up",
+   "el": "t3",
+   "at": 4320,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t4: punchline fades up",
+   "el": "t4",
+   "at": 4430,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  }
+ ]
+}
