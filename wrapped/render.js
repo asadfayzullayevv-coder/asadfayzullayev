@@ -7,20 +7,18 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
 
 const FPS = 30;
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, 'preview.mp4'));
-// preview timing per story (ms); the receipt story needs longer to scroll through 5 merchants
-const DUR = [4600, 4200, 4200, 4200, 4400, 4400, 11000, 4200, 4400, 4600, 4200, 4200, 4600];
-const END_HOLD = 1800;
+const END_HOLD = 1200;   // ms to keep the last frame
 
 (async () => {
   const browser = await playwright.chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 390, height: 852 }, deviceScaleFactor: 2 });
   page.on('pageerror', e => console.error('page error:', e.message));
   await page.goto('file://' + path.join(__dirname, 'index.html') + '?render=1');
-  await page.waitForFunction(() => window.__wrapped && document.querySelector('.slide.on'));
-  await page.evaluate(d => d.forEach((ms, i) => __wrapped.setDur(i, ms)), DUR);
+  await page.waitForFunction(() => window.__wrapped && __wrapped.started);
 
   const ff = spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
-    '-vf', 'scale=600:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-vf', 'scale=780:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT],
+    { stdio: ['pipe', 'inherit', 'inherit'] });
 
   const dt = 1000 / FPS;
   let f = 0, endFrames = -1;
