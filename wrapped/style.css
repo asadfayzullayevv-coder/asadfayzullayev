@@ -31,11 +31,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 .slide img{position:absolute;display:block}
 .bgw{position:absolute;inset:0;transform-origin:50% 58%;will-change:transform}
 .plate,.blur{left:0;top:0;width:390px;height:852px}
+.slide canvas.flow{position:absolute;visibility:hidden}
 .blur{will-change:opacity}
-.art{will-change:transform,opacity,filter}
+.ob,.grp{will-change:transform,opacity}
+.grp{position:absolute;left:0;top:0;width:390px;height:852px}
+.ob.add{mix-blend-mode:screen}           /* neon light of «2026» adds on top of the dark plate */
+@supports (mix-blend-mode:plus-lighter){.ob.add{mix-blend-mode:plus-lighter}}
 .ln{position:absolute}
-.ln.rise{overflow:hidden}
-.ln img{left:0;top:0;width:100%;height:100%;will-change:transform}
+.ln .wd{position:absolute;overflow:hidden;will-change:transform,opacity}
+.ln img{will-change:transform}
 .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 
 /* receipt (Золотой состав) */

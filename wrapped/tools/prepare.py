@@ -16,6 +16,8 @@ Usage: python3 tools/prepare.py [folder with 1.png … 18.png]   (default: sourc
 """
 import json, sys, os
 import numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import objects as OB
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = (sys.argv[1] if len(sys.argv) > 1 else os.path.join(OUT, 'source')).rstrip('/') + '/'
@@ -24,7 +26,7 @@ os.makedirs(IMG, exist_ok=True)
 
 # (y0, y1, kind) bands; a glyph belongs to the band that holds its centre
 STORIES = [
-    dict(id='itogi', src=18, acc='b5214f', lines=[(126, 198, 'acc'), (198, 280, 'h'), (281, 302, 'sub'), (303, 324, 'sub')], art=(326, 752)),
+    dict(id='itogi', src=18, acc='b5214f', lines=[(126, 198, 'acc'), (198, 280, 'h'), (281, 302, 'sub'), (303, 324, 'sub')], art=(326, 828)),
     dict(id='dinara', src=16, acc='e8a800', lines=[(124, 172, 'acc'), (176, 226, 'h'), (226, 270, 'h'), (281, 302, 'sub'), (303, 323, 'sub')], art=(330, 752)),
     dict(id='pays', src=17, acc='e8a800', lines=[(318, 402, 'acc'), (402, 480, 'h'), (488, 509, 'sub'), (509, 529, 'sub'), (529, 550, 'sub')], art=None),
     dict(id='friday', src=14, acc='7828f8', lines=[(124, 174, 'acc'), (174, 226, 'h'), (226, 273, 'h'), (281, 302, 'sub'), (302, 323, 'sub')], art=(330, 752)),
@@ -214,7 +216,18 @@ for st in STORIES:
         x0, x1, y0, y1 = max(xs.min() - 2, 0), min(xs.max() + 3, W), max(ys.min() - 2, 0), min(ys.max() + 3, H)
         rgb = np.broadcast_to(F, (y1 - y0, x1 - x0, 3))
         save_rgba(os.path.join(d, f'l{k}.png'), rgb, a[y0:y1, x0:x1])
-        out_lines.append(dict(src=f'img/s/{st["id"]}/l{k}.png', x=int(x0), y=int(y0), w=int(x1 - x0), h=int(y1 - y0), kind=kind))
+        line = dict(src=f'img/s/{st["id"]}/l{k}.png', x=int(x0), y=int(y0), w=int(x1 - x0), h=int(y1 - y0), kind=kind)
+        if kind in ('acc', 'h'):                     # word boxes for the word-by-word animation
+            col = (a[y0:y1, x0:x1] > .12).any(0)
+            gap = 4                                  # word spaces are 5–6 px, letter gaps ≤ 3 px
+            words, start, last = [], None, None
+            for xx in np.where(col)[0]:
+                if start is None: start = last = xx
+                elif xx - last > gap: words.append([int(start), int(last + 1)]); start = xx
+                last = xx
+            words.append([int(start), int(last + 1)])
+            line['words'] = words
+        out_lines.append(line)
 
     ui = []
     Fw = np.array([255, 255, 255], np.float32)
@@ -229,22 +242,50 @@ for st in STORIES:
         save_rgba(os.path.join(d, name + '.png'), np.broadcast_to(Fw, (y1 - y0, x1 - x0, 3)), ua[y0:y1, x0:x1])
         ui.append(dict(src=f'img/s/{st["id"]}/{name}.png', x=int(x0), y=int(y0), w=int(x1 - x0), h=int(y1 - y0)))
 
-    art = None
+    objects = []
     if st['art']:
-        y0, y1 = st['art']
-        fe = 26
-        ramp = np.ones(H, np.float32)
-        ramp[:y0] = 0; ramp[y1:] = 0
-        ramp[y0:y0 + fe] = np.linspace(0, 1, fe)
-        ramp[y1 - fe:y1] = np.linspace(1, 0, fe)
-        al = np.repeat(ramp[:, None], W, 1)
-        save_rgba(os.path.join(d, 'art.png'), I[y0:y1], al[y0:y1])
-        soft = cv2.GaussianBlur(plate, (0, 0), 16)
-        plate = plate * (1 - al[:, :, None]) + soft * al[:, :, None]
-        art = dict(src=f'img/s/{st["id"]}/art.png', x=0, y=int(y0), w=W, h=int(y1 - y0))
+        ay0, ay1 = st['art']
+        if st['id'] == 'itogi':
+            plate, parts = OB.neon(I, plate, ay0, ay1, inpaint)
+            for name, motion, kind, L in parts:
+                if kind == 'add':                          # light: stored opaque, added in the player
+                    lum = L.max(2)
+                    ys, xs = np.where(lum > 1.5)
+                    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+                    cv2.imwrite(os.path.join(d, f'o_{name}.png'), np.clip(L[y0:y1, x0:x1], 0, 255).astype(np.uint8)[:, :, ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 9])
+                    wy, wx = np.where(lum > 30)
+                else:                                      # icon disc: plain RGBA
+                    rgb, al = L
+                    ys, xs = np.where(al > 0)
+                    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+                    save_rgba(os.path.join(d, f'o_{name}.png'), rgb[y0:y1, x0:x1], al[y0:y1, x0:x1])
+                    wy, wx = ys, xs
+                o = dict(name=name, motion=motion, src=f'img/s/{st["id"]}/o_{name}.png', x=int(x0), y=int(y0), w=int(x1 - x0), h=int(y1 - y0),
+                         cx=float(wx.mean()), cy=float(wy.mean()))
+                if kind == 'add': o['add'] = True
+                objects.append(o)
+        elif st['id'] in OB.OBJECTS:
+            cfg = OB.OBJECTS[st['id']]
+            Ia, extra = OB.hands(I, cfg, inpaint) if 'hands' in cfg else (I, [])
+            objs = OB.segment(Ia, ay0, ay1, cfg)
+            plate, parts = OB.layers(Ia, plate, objs, inpaint, cfg.get('nohull', ()))
+            parts = extra + parts
+            masks = [al > .3 for (_, _, _, al) in extra] + [m for (_, _, m) in objs]
+            for (name, motion, rgb, al), m in zip(parts, masks):
+                ys, xs = np.where(al > .01)
+                y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+                save_rgba(os.path.join(d, f'o_{name}.png'), rgb[y0:y1, x0:x1], al[y0:y1, x0:x1])
+                my, mx = np.where(m)
+                objects.append(dict(name=name, motion=motion, src=f'img/s/{st["id"]}/o_{name}.png', x=int(x0), y=int(y0), w=int(x1 - x0), h=int(y1 - y0),
+                                    cx=float(mx.mean()), cy=float(my.mean()), bx=[int(mx.min()), int(my.min()), int(mx.max()), int(my.max())]))
+            objects.reverse()                                   # back→front for painting
+        if st['id'] == 'prime':
+            for o in objects:
+                if o['name'] in ('handM', 'handH', 'hub'):
+                    o['cx'], o['cy'] = OB.OBJECTS['prime']['hands']['center']
     save_rgb(os.path.join(d, 'plate.jpg'), plate)
     save_rgb(os.path.join(d, 'blur.jpg'), cv2.GaussianBlur(plate, (0, 0), 14, borderType=cv2.BORDER_REFLECT), 82)
-    manifest['stories'].append(dict(id=st['id'], plate=f'img/s/{st["id"]}/plate.jpg', blur=f'img/s/{st["id"]}/blur.jpg', ui=ui, lines=out_lines, art=art, share=has_share))
+    manifest['stories'].append(dict(id=st['id'], plate=f'img/s/{st["id"]}/plate.jpg', blur=f'img/s/{st["id"]}/blur.jpg', ui=ui, lines=out_lines, objects=objects, share=has_share))
     print(st['id'], 'lines:', [(l['kind'], l['y'], l['h']) for l in out_lines])
 
 # ---- receipt strip for "Золотой состав" ----
@@ -285,4 +326,13 @@ print('receipt', strip_rgb.shape[1], snaps)
 
 with open(os.path.join(OUT, 'stories.js'), 'w') as f:
     f.write('// generated by tools/prepare.py\nwindow.STORIES = ' + json.dumps(manifest, ensure_ascii=False) + ';\n')
+# The backgrounds are also inlined as data URLs: WebGL may read them even when index.html is opened
+# straight from disk (file://), where reading img/*.jpg into a texture is blocked by the browser.
+import base64
+with open(os.path.join(OUT, 'plates.js'), 'w') as f:
+    f.write('// generated by tools/prepare.py\nwindow.PLATES = {\n')
+    for st in manifest['stories']:
+        b = base64.b64encode(open(os.path.join(OUT, st['plate']), 'rb').read()).decode()
+        f.write(f"  {st['id']}: 'data:image/jpeg;base64,{b}',\n")
+    f.write('};\n')
 print('ok')
