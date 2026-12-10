@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Итоги 2026 — Золотой состав: чек приложения поверх видео</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; }
+  .stage { position: relative; width: 390px; height: 852px; margin: 0 auto; overflow: hidden; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .2s; }
+  .finger { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(255,255,255,.55);
+            box-shadow: 0 0 0 6px rgba(255,255,255,.18); pointer-events: none; opacity: 0; }
+  html.render, html.render body { background: transparent; }
+  @font-face { font-family: 'Anor Display Italic'; font-weight: 900; src: url(fonts/AnorDisplay-Italic.otf); }
+  @font-face { font-family: 'Anor Display Upright'; font-weight: 900; src: url(fonts/AnorDisplay-Upright.otf); }
+</style></head>
+<body>
+<!-- live: video.mp4 loops (text.json loop), pull the receipt with the mouse / finger → money.mp4, swipe = next merchant
+     &render=1 — transparent page, a recorded finger path, window.__ov.seek(ms) (tools/render.js --demo gold) -->
+<div class="stage" id="stage">
+  <video id="v" playsinline muted></video><video id="m" playsinline muted style="opacity:0"></video>
+  <div class="finger" id="f"></div>
+</div>
+<script src="stories/text.js"></script>
+<script src="player/wrapped.js"></script>
+<script src="player/overlay.js"></script>
+<script src="player/receipt.js"></script>
+<script>
+  const Q = new URLSearchParams(location.search), spec = window.WRAPPED_TEXT.gold, R = spec.receipt;
+  const RENDER = Q.get('render') === '1', stage = document.getElementById('stage'), v = document.getElementById('v'), m = document.getElementById('m');
+  // the finger path of the demo: [ms, x | null], [ms, 'next']
+  const SCRIPT = [[5400, 352], [5500, 350], [6050, 196], [6150, 190], [6160, null], [8700, 'next']];
+  Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
+    const text = new WrappedText(stage, spec, {});
+    const money = () => { m.currentTime = 0; m.play(); m.style.opacity = 1; v.style.opacity = 0; m.onended = () => { v.currentTime = spec.loop.start / 1000; v.play(); v.style.opacity = 1; m.style.opacity = 0; }; };
+    const rc = new WrappedReceipt(stage, R, R.merchants.example, { render: RENDER, onOpen: () => !RENDER && money() });
+    if (RENDER) {
+      document.documentElement.classList.add('render'); v.remove(); m.remove();
+      const f = document.getElementById('f');
+      window.__ov = { duration: 11500, openAt: 6160, seek(ms) {
+        text.seek(Math.min(ms, spec.duration)); rc.seek(ms, SCRIPT);
+        const i = SCRIPT.findIndex((s, k) => typeof s[1] === 'number' && SCRIPT[k + 1] && ms >= s[0] && ms < SCRIPT[k + 1][0]);
+        if (i >= 0) { const [t0, x0] = SCRIPT[i], [t1, x1] = SCRIPT[i + 1], q = (ms - t0) / (t1 - t0);
+          f.style.left = (typeof x1 === 'number' ? x0 + (x1 - x0) * q * q * (3 - 2 * q) : x0) + 'px'; f.style.top = '520px'; f.style.opacity = .9; }
+        else f.style.opacity = 0;
+      } };
+      return;
+    }
+    v.src = 'stories/gold/video.mp4'; m.src = 'stories/gold/money.mp4';
+    v.ontimeupdate = () => { if (v.currentTime * 1000 >= spec.loop.end - 60) { v.currentTime = spec.loop.start / 1000; v.play(); } };
+    v.play().catch(() => (document.body.onclick = () => v.play()));
+    let tt = 0;                                              // the text plays once; the background loops
+    (function loop() { tt = Math.max(tt, v.currentTime * 1000); text.seek(Math.min(spec.duration, tt)); requestAnimationFrame(loop); })();
+  });
+</script>
+</body></html>

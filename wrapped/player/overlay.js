@@ -13,6 +13,7 @@
 (function (G) {
   const { ease, easeFn, frames } = G.WrappedEase;
   const NS = 'http://www.w3.org/2000/svg';
+  const fmt = v => (/^\d{5,}$/.test(String(v)) ? String(v).replace(/\B(?=(\d{3})+$)/g, '\u00a0') : String(v));  // 12 000 982, 1904
   const el = (tag, parent) => { const e = document.createElementNS(NS, tag); parent.appendChild(e); return e; };
 
   class WrappedText {
@@ -27,7 +28,8 @@
       spec.elements.forEach((e, n) => {
         const ft = e.font, p = e.position;
         let text = e.text;
-        if (e.key) text = text.replace(`{${e.key}}`, data[e.key] ?? e.example);
+        const val = k => data[k] ?? (e.data || {})[k];                  // personal data, example from the mockup
+        if (e.data) text = text.replace(/\{(\w+)\}/g, (m, k) => (e.count && k === e.count.key ? m : val(k)));
         if (ft.uppercase) text = text.toUpperCase();
         const style = ft.family === 'Anor Display'
           ? `font-family:'Anor Display ${ft.style}';font-weight:900`
@@ -40,14 +42,14 @@
           t.style.cssText = style + `;font-size:${size}px;white-space:pre`; t.textContent = s; return t;
         };
         // fit: one measuring pass, then shrink the font if the line is too wide
-        const probe = make(svg, text, 0), full = probe.getComputedTextLength(); probe.remove();
+        const probe = make(svg, e.count ? text.replace(`{${e.count.key}}`, fmt(val(e.count.key))) : text, 0), full = probe.getComputedTextLength(); probe.remove();
         if (full > p.maxWidth) size *= p.maxWidth / full;
         const lineT = e.animation.filter(t => !t.per), wordT = e.animation.filter(t => t.per === 'word');
         let parent = svg;
         lineT.forEach(tr => (parent = this.track(parent, tr, p)));     // one nested layer per line track
         if (!wordT.length || e.count) {
           const t = make(parent, text, p.x); t.setAttribute('text-anchor', 'middle');
-          if (e.count) this.counts.push({ t, e, text, v: +(data[e.key] ?? e.example), E: easeFn(e.count.ease) });
+          if (e.count) this.counts.push({ t, e, text, v: +String(val(e.count.key)).replace(/\s/g, ''), E: easeFn(e.count.ease) });
           return;
         }
         // words: measured, laid out centred, each with its own layers
@@ -86,7 +88,7 @@
       for (const c of this.counts) {
         const k = c.e.count, q = Math.min(Math.max((ms - k.at) / k.dur, 0), 1);
         const v = q >= 1 ? c.v : Math.round(k.from + (c.v - k.from) * c.E(q));
-        c.t.textContent = c.e.text.replace(`{${c.e.key}}`, v);
+        c.t.textContent = c.text.replace(`{${k.key}}`, fmt(v));
       }
     }
     destroy() { this.anims.forEach(a => a.cancel()); this.svg.remove(); }

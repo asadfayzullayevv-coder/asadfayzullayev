@@ -1,23 +1,23 @@
 {
- "story": "kfc",
+ "story": "taxi",
  "stage": [
   390,
   852
  ],
  "duration": 9500,
  "reveal": 2500,
- "shareAt": 5210,
+ "shareAt": 5650,
  "video": "video.mp4",
  "elements": [
   {
    "role": "teaser",
-   "text": "Есть место, где вас",
+   "text": "Сколько раз вы",
    "font": {
     "family": "Inter Display",
     "weight": 700,
     "size": 27,
     "letterSpacing": -0.4,
-    "color": "#fdcead"
+    "color": "#fadf9e"
    },
    "position": {
     "x": 195,
@@ -30,13 +30,13 @@
      "dur": 900,
      "ease": "spring(0.62)",
      "stagger": 70,
+     "per": "word",
+     "first": 0,
      "from": {
       "y": 24,
       "opacity": 0
      },
-     "to": {},
-     "per": "word",
-     "first": 0
+     "to": {}
     },
     {
      "at": 0,
@@ -72,13 +72,13 @@
   },
   {
    "role": "teaser",
-   "text": "знают в лицо…",
+   "text": "вызывали такси?",
    "font": {
     "family": "Inter Display",
     "weight": 700,
     "size": 27,
     "letterSpacing": -0.4,
-    "color": "#fdcead"
+    "color": "#fadf9e"
    },
    "position": {
     "x": 195,
@@ -91,13 +91,13 @@
      "dur": 900,
      "ease": "spring(0.62)",
      "stagger": 70,
+     "per": "word",
+     "first": 3,
      "from": {
       "y": 24,
       "opacity": 0
      },
-     "to": {},
-     "per": "word",
-     "first": 4
+     "to": {}
     },
     {
      "at": 0,
@@ -133,7 +133,7 @@
   },
   {
    "role": "beat",
-   "text": "И это не офис.",
+   "text": "Пристегнитесь.",
    "font": {
     "family": "Inter Display",
     "weight": 500,
@@ -176,19 +176,22 @@
   },
   {
    "role": "headline",
-   "text": "{top_merchant} —",
+   "text": "{taxi_rides} ПОЕЗДОК",
    "font": {
     "family": "Anor Display",
     "style": "Italic",
     "file": "fonts/AnorDisplay-Italic.otf",
     "capHeight": 37,
-    "color": "#f97316",
+    "color": "#f2ad00",
     "uppercase": true
    },
    "position": {
     "x": 195,
     "baseline": 167,
     "maxWidth": 358
+   },
+   "data": {
+    "taxi_rides": 194
    },
    "animation": [
     {
@@ -212,14 +215,41 @@
       "opacity": 0
      },
      "to": {}
+    },
+    {
+     "at": 4120,
+     "dur": 520,
+     "ease": "out",
+     "fill": "none",
+     "origin": [
+      195,
+      148.5
+     ],
+     "keys": [
+      {
+       "scale": 1
+      },
+      {
+       "t": 0.3,
+       "scale": 1.1
+      },
+      {
+       "scale": 1
+      }
+     ]
     }
    ],
-   "key": "top_merchant",
-   "example": "KFC"
+   "count": {
+    "key": "taxi_rides",
+    "from": 0,
+    "at": 2620,
+    "dur": 1500,
+    "ease": "out"
+   }
   },
   {
    "role": "headline",
-   "text": "МЕСТО ГДЕ ВАМ",
+   "text": "ПЕШКОМ? НЕ, НЕ",
    "font": {
     "family": "Anor Display",
     "style": "Upright",
@@ -235,27 +265,27 @@
    },
    "animation": [
     {
-     "at": 2920,
+     "at": 3650,
      "dur": 900,
      "ease": "spring(0.62)",
      "stagger": 90,
-     "from": {
-      "y": 58
-     },
-     "to": {},
      "per": "word",
      "clip": [
-      45,
+      18,
       150,
-      300,
-      78
-     ]
+      355,
+      73
+     ],
+     "from": {
+      "y": 53
+     },
+     "to": {}
     }
    ]
   },
   {
    "role": "headline",
-   "text": "РАДЫ БОЛЬШЕ ЧЕМ",
+   "text": "СЛЫШАЛИ",
    "font": {
     "family": "Anor Display",
     "style": "Upright",
@@ -271,63 +301,27 @@
    },
    "animation": [
     {
-     "at": 3150,
+     "at": 3880,
      "dur": 900,
      "ease": "spring(0.62)",
      "stagger": 90,
-     "from": {
-      "y": 61
-     },
-     "to": {},
      "per": "word",
      "clip": [
-      9,
+      64,
       195,
-      373,
-      81
-     ]
-    }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "ВАШЕЙ ЗАРПЛАТЕ",
-   "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 310,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 3380,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
+      262,
+      73
+     ],
      "from": {
       "y": 53
      },
-     "to": {},
-     "per": "word",
-     "clip": [
-      24,
-      240,
-      343,
-      73
-     ]
+     "to": {}
     }
    ]
   },
   {
    "role": "punchline",
-   "text": "Кажется кассиры знают ваш заказ лучше чем",
+   "text": "Кажется, в этом году вы прошли 0 шагов",
    "font": {
     "family": "Inter",
     "weight": 400,
@@ -337,13 +331,13 @@
     "tabularNumbers": true
    },
    "position": {
-    "x": 195.0,
-    "baseline": 341.0,
+    "x": 195,
+    "baseline": 296.0,
     "maxWidth": 374
    },
    "animation": [
     {
-     "at": 4000,
+     "at": 4440,
      "dur": 700,
      "ease": "out",
      "from": {
@@ -356,7 +350,7 @@
   },
   {
    "role": "punchline",
-   "text": "вы свои пароли",
+   "text": "пешком, зато объехали весь город с ветерком!",
    "font": {
     "family": "Inter",
     "weight": 400,
@@ -366,13 +360,13 @@
     "tabularNumbers": true
    },
    "position": {
-    "x": 195.0,
-    "baseline": 361.0,
+    "x": 195,
+    "baseline": 316.0,
     "maxWidth": 374
    },
    "animation": [
     {
-     "at": 4110,
+     "at": 4550,
      "dur": 700,
      "ease": "out",
      "from": {

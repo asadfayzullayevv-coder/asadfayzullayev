@@ -1,0 +1,357 @@
+{
+ "story": "top",
+ "stage": [
+  390,
+  852
+ ],
+ "duration": 9500,
+ "reveal": 2500,
+ "shareAt": 5110,
+ "video": "video.mp4",
+ "elements": [
+  {
+   "role": "teaser",
+   "text": "Насколько вы",
+   "font": {
+    "family": "Inter Display",
+    "weight": 700,
+    "size": 27,
+    "letterSpacing": -0.4,
+    "color": "#f2b3b0"
+   },
+   "position": {
+    "x": 195,
+    "baseline": 403.5,
+    "maxWidth": 358
+   },
+   "animation": [
+    {
+     "at": 250,
+     "dur": 900,
+     "ease": "spring(0.62)",
+     "stagger": 70,
+     "per": "word",
+     "first": 0,
+     "from": {
+      "y": 24,
+      "opacity": 0
+     },
+     "to": {}
+    },
+    {
+     "at": 0,
+     "dur": 2500,
+     "ease": "linear",
+     "origin": [
+      195,
+      420
+     ],
+     "from": {
+      "scale": 0.98
+     },
+     "to": {
+      "scale": 1.03
+     }
+    },
+    {
+     "at": 2150,
+     "dur": 500,
+     "ease": "in",
+     "origin": [
+      195,
+      420
+     ],
+     "from": {},
+     "to": {
+      "y": -46,
+      "opacity": 0,
+      "scale": 0.96
+     }
+    }
+   ]
+  },
+  {
+   "role": "teaser",
+   "text": "активный клиент?",
+   "font": {
+    "family": "Inter Display",
+    "weight": 700,
+    "size": 27,
+    "letterSpacing": -0.4,
+    "color": "#f2b3b0"
+   },
+   "position": {
+    "x": 195,
+    "baseline": 436.5,
+    "maxWidth": 358
+   },
+   "animation": [
+    {
+     "at": 250,
+     "dur": 900,
+     "ease": "spring(0.62)",
+     "stagger": 70,
+     "per": "word",
+     "first": 2,
+     "from": {
+      "y": 24,
+      "opacity": 0
+     },
+     "to": {}
+    },
+    {
+     "at": 0,
+     "dur": 2500,
+     "ease": "linear",
+     "origin": [
+      195,
+      420
+     ],
+     "from": {
+      "scale": 0.98
+     },
+     "to": {
+      "scale": 1.03
+     }
+    },
+    {
+     "at": 2150,
+     "dur": 500,
+     "ease": "in",
+     "origin": [
+      195,
+      420
+     ],
+     "from": {},
+     "to": {
+      "y": -46,
+      "opacity": 0,
+      "scale": 0.96
+     }
+    }
+   ]
+  },
+  {
+   "role": "beat",
+   "text": "Сейчас сравним.",
+   "font": {
+    "family": "Inter Display",
+    "weight": 500,
+    "size": 15,
+    "color": "#ffffff",
+    "opacity": 0.72
+   },
+   "position": {
+    "x": 195,
+    "baseline": 468.5,
+    "maxWidth": 358
+   },
+   "animation": [
+    {
+     "at": 1250,
+     "dur": 700,
+     "ease": "out",
+     "from": {
+      "y": 10,
+      "opacity": 0
+     },
+     "to": {}
+    },
+    {
+     "at": 2150,
+     "dur": 500,
+     "ease": "in",
+     "origin": [
+      195,
+      420
+     ],
+     "from": {},
+     "to": {
+      "y": -46,
+      "opacity": 0,
+      "scale": 0.96
+     }
+    }
+   ]
+  },
+  {
+   "role": "headline",
+   "text": "ТОП {top_percent}%",
+   "font": {
+    "family": "Anor Display",
+    "style": "Italic",
+    "file": "fonts/AnorDisplay-Italic.otf",
+    "capHeight": 58,
+    "color": "#dd3730",
+    "uppercase": true
+   },
+   "position": {
+    "x": 195,
+    "baseline": 188,
+    "maxWidth": 358
+   },
+   "data": {
+    "top_percent": 10
+   },
+   "animation": [
+    {
+     "at": 2500,
+     "dur": 1000,
+     "ease": "spring(0.45)",
+     "origin": [
+      195,
+      157.5
+     ],
+     "from": {
+      "scale": 1.7
+     },
+     "to": {}
+    },
+    {
+     "at": 2500,
+     "dur": 260,
+     "ease": "out",
+     "from": {
+      "opacity": 0
+     },
+     "to": {}
+    }
+   ]
+  },
+  {
+   "role": "headline",
+   "text": "АКТИВНЫХ",
+   "font": {
+    "family": "Anor Display",
+    "style": "Italic",
+    "file": "fonts/AnorDisplay-Italic.otf",
+    "capHeight": 61,
+    "color": "#dd3730",
+    "uppercase": true
+   },
+   "position": {
+    "x": 195,
+    "baseline": 249,
+    "maxWidth": 358
+   },
+   "animation": [
+    {
+     "at": 2920,
+     "dur": 1000,
+     "ease": "spring(0.45)",
+     "origin": [
+      195,
+      220.5
+     ],
+     "from": {
+      "scale": 1.7
+     },
+     "to": {}
+    },
+    {
+     "at": 2920,
+     "dur": 260,
+     "ease": "out",
+     "from": {
+      "opacity": 0
+     },
+     "to": {}
+    }
+   ]
+  },
+  {
+   "role": "headline",
+   "text": "КЛИЕНТОВ",
+   "font": {
+    "family": "Anor Display",
+    "style": "Italic",
+    "file": "fonts/AnorDisplay-Italic.otf",
+    "capHeight": 60,
+    "color": "#ffffff",
+    "uppercase": true
+   },
+   "position": {
+    "x": 195,
+    "baseline": 309,
+    "maxWidth": 358
+   },
+   "animation": [
+    {
+     "at": 3340,
+     "dur": 900,
+     "ease": "spring(0.62)",
+     "stagger": 90,
+     "per": "word",
+     "clip": [
+      33,
+      215,
+      333,
+      97
+     ],
+     "from": {
+      "y": 77
+     },
+     "to": {}
+    }
+   ]
+  },
+  {
+   "role": "punchline",
+   "text": "В кофейнях вам уже пора забирать процент от",
+   "font": {
+    "family": "Inter",
+    "weight": 400,
+    "size": 15,
+    "letterSpacing": -0.08,
+    "color": "#ffffff",
+    "tabularNumbers": true
+   },
+   "position": {
+    "x": 195,
+    "baseline": 340.0,
+    "maxWidth": 374
+   },
+   "animation": [
+    {
+     "at": 3900,
+     "dur": 700,
+     "ease": "out",
+     "from": {
+      "y": 12,
+      "opacity": 0
+     },
+     "to": {}
+    }
+   ]
+  },
+  {
+   "role": "punchline",
+   "text": "их выручки",
+   "font": {
+    "family": "Inter",
+    "weight": 400,
+    "size": 15,
+    "letterSpacing": -0.08,
+    "color": "#ffffff",
+    "tabularNumbers": true
+   },
+   "position": {
+    "x": 195,
+    "baseline": 360.0,
+    "maxWidth": 374
+   },
+   "animation": [
+    {
+     "at": 4010,
+     "dur": 700,
+     "ease": "out",
+     "from": {
+      "y": 12,
+      "opacity": 0
+     },
+     "to": {}
+    }
+   ]
+  }
+ ]
+}

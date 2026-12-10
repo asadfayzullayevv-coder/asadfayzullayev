@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Итоги 2026 — video.mp4 (только фон и 3D, без текста)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  @font-face { font-family: 'Anor Display Upright'; font-weight: 900; src: url(fonts/AnorDisplay-Upright.otf); }
+</style></head>
+<body>
+<!-- ?story=yaraslav            what goes into stories/<id>/video.mp4 (tools/render.js), plays in real time
+     &money=1 (gold)           the banknotes after the receipt is pulled out → money.mp4
+     &render=1                 no clock: window.__v.seek(ms) -->
+<canvas id="c"></canvas>
+<script src="stories/text.js"></script>
+<script src="player/scene3d.js"></script>
+<script>
+  const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav', money = Q.get('money') === '1';
+  const spec = window.WRAPPED_TEXT[id];
+  document.fonts.load("900 40px 'Anor Display Upright'").catch(() => {}).then(() => {
+    const from = money ? spec.loop.start : 0;
+    const s = Scene3D.create(document.getElementById('c'), id, { reveal: spec.reveal, money, from });
+    const duration = money ? spec.loop.end - spec.loop.start : spec.duration;
+    window.__v = { duration, seek: ms => s.seek(from + ms) };
+    if (Q.get('render') === '1') return;
+    const t0 = performance.now();
+    (function loop() { __v.seek((performance.now() - t0) % duration); requestAnimationFrame(loop); })();
+  });
+</script>
+</body></html>

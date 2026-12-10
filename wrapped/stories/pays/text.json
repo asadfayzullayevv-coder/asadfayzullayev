@@ -4,7 +4,7 @@
   390,
   852
  ],
- "duration": 9000,
+ "duration": 9500,
  "reveal": 2500,
  "shareAt": 5530,
  "video": "video.mp4",
@@ -17,7 +17,7 @@
     "weight": 700,
     "size": 27,
     "letterSpacing": -0.4,
-    "color": "#f8e3a6"
+    "color": "#f7e09e"
    },
    "position": {
     "x": 195,
@@ -30,13 +30,13 @@
      "dur": 900,
      "ease": "spring(0.62)",
      "stagger": 70,
+     "per": "word",
+     "first": 0,
      "from": {
       "y": 24,
       "opacity": 0
      },
-     "to": {},
-     "per": "word",
-     "first": 0
+     "to": {}
     },
     {
      "at": 0,
@@ -78,7 +78,7 @@
     "weight": 700,
     "size": 27,
     "letterSpacing": -0.4,
-    "color": "#f8e3a6"
+    "color": "#f7e09e"
    },
    "position": {
     "x": 195,
@@ -91,13 +91,13 @@
      "dur": 900,
      "ease": "spring(0.62)",
      "stagger": 70,
+     "per": "word",
+     "first": 4,
      "from": {
       "y": 24,
       "opacity": 0
      },
-     "to": {},
-     "per": "word",
-     "first": 4
+     "to": {}
     },
     {
      "at": 0,
@@ -190,6 +190,9 @@
     "baseline": 401,
     "maxWidth": 358
    },
+   "data": {
+    "payments_count": 1904
+   },
    "animation": [
     {
      "at": 2500,
@@ -236,9 +239,8 @@
      ]
     }
    ],
-   "key": "payments_count",
-   "example": 1904,
    "count": {
+    "key": "payments_count",
     "from": 0,
     "at": 2620,
     "dur": 1500,
@@ -267,17 +269,17 @@
      "dur": 900,
      "ease": "spring(0.62)",
      "stagger": 90,
-     "from": {
-      "y": 91
-     },
-     "to": {},
      "per": "word",
      "clip": [
       64,
       366,
       269,
       111
-     ]
+     ],
+     "from": {
+      "y": 91
+     },
+     "to": {}
     }
    ]
   },
@@ -293,7 +295,7 @@
     "tabularNumbers": true
    },
    "position": {
-    "x": 195.0,
+    "x": 195,
     "baseline": 505.0,
     "maxWidth": 374
    },
@@ -322,7 +324,7 @@
     "tabularNumbers": true
    },
    "position": {
-    "x": 195.0,
+    "x": 195,
     "baseline": 525.0,
     "maxWidth": 374
    },
@@ -351,7 +353,7 @@
     "tabularNumbers": true
    },
    "position": {
-    "x": 195.0,
+    "x": 195,
     "baseline": 545.0,
     "maxWidth": 374
    },
