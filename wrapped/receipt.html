@@ -13,11 +13,11 @@
 </style></head>
 <body>
 <!-- ?lang=ru|en|uz   the app's language (the teaser, the words on the receipt; the videos have no words)
-     video.mp4 loops; the receipt tab slides in; tap (or swipe left) on it → money.mp4, the receipt springs open;
+     teaser.mp4 → result.mp4 (it loops); the receipt tab slides in; tap (or swipe left) on it → money.mp4, the receipt springs open;
      then like stories: swipe, or tap on the right / left half → next / previous merchant
      &render=1        transparent page with only what the app draws + a finger, window.__ov.seek(ms) (tools/render.js --demo) -->
 <div class="stage" id="stage">
-  <video id="v" playsinline muted></video><video id="m" playsinline muted style="opacity:0"></video>
+  <video id="v" playsinline muted preload="auto"></video><video id="t" playsinline muted></video><video id="m" playsinline muted style="opacity:0"></video>
   <div class="finger" id="f"></div>
 </div>
 <script src="stories/text.js"></script>
@@ -34,7 +34,7 @@
     stage.insertBefore(layer, document.getElementById('f'));
     const rc = new WrappedReceipt(layer, R, R.merchants.example, lang);
     if (RENDER) {
-      document.documentElement.classList.add('render'); v.remove(); m.remove();
+      document.documentElement.classList.add('render'); v.remove(); m.remove(); document.getElementById('t').remove();
       const f = document.getElementById('f'), done = {};
       window.__ov = { duration: TAP + 10000, tap: TAP, seek(ms) {
         text.seek(Math.min(ms, spec.duration));
@@ -48,25 +48,29 @@
     }
     // live: what the app does
     let open = false, t0 = 0, sx = null;
-    v.src = `stories/gold/${spec.video}`; m.src = `stories/gold/${R.money.video}`;
-    const loop = (el, L) => el.addEventListener('timeupdate', () => { if (el.currentTime * 1000 >= L.end - 60) { el.currentTime = L.start / 1000; el.play(); } });
-    loop(v, spec.loop); loop(m, R.money.loop);
-    v.play().catch(() => (document.body.onclick = () => v.play()));
+    // v: result.mp4 — its time + clips.result.from is the story's; t: teaser.mp4 first, then the result goes on at once
+    const C = spec.clips, t = document.getElementById('t'); let res = false;
+    v.src = `stories/gold/${C.result.file}`; t.src = `stories/gold/${C.teaser.file}`; m.src = `stories/gold/${R.money.video}`;
+    const loop = (el, L, off = 0) => el.addEventListener('timeupdate', () => { if (el.currentTime * 1000 >= L.end - off - 60) { el.currentTime = (L.start - off) / 1000; el.play(); } });
+    loop(v, spec.loop, C.result.from); loop(m, R.money.loop);
+    t.addEventListener('ended', () => { res = true; v.play(); t.style.display = 'none'; });
+    t.play().catch(() => (document.body.onclick = () => t.play()));
+    const now = () => (res ? C.result.from + v.currentTime * 1000 : t.currentTime * 1000);      // story time
     const at = e => { const b = stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const inTab = (x, y) => x >= R.tab.x - 20 && y >= R.tab.y && y <= R.tab.y + R.tab.h;
     stage.addEventListener('pointerdown', e => (sx = at(e)[0]));
     stage.addEventListener('pointerup', e => {
       const [x, y] = at(e), dx = sx == null ? 0 : x - sx;
       if (!open && inTab(x, y)) {                      // the tab → money.mp4 from the start, haptic, the receipt opens
-        open = true; m.currentTime = 0; m.play(); m.style.opacity = 1; v.style.opacity = 0; t0 = performance.now();
+        open = true; m.currentTime = 0; m.play(); m.style.opacity = 1; v.style.opacity = 0; t.style.display = 'none'; t0 = performance.now();
         if (navigator.vibrate) navigator.vibrate(12);
       } else if (open && y >= R.paper.y && y <= R.paper.y + R.paper.h)       // like stories: swipe, or tap on a half
         rc.go(Math.abs(dx) > 30 ? (dx < 0 ? 1 : -1) : x > 195 ? 1 : -1, performance.now() - t0);
     });
     let tt = 0;                     // the headline plays once; the background loops; the receipt has its own clock after the tap
     (function tick() {
-      tt = Math.max(tt, v.currentTime * 1000); text.seek(Math.min(spec.duration, tt));
-      open ? rc.seek(performance.now() - t0, { money: true }) : rc.seek(v.currentTime * 1000);
+      tt = Math.max(tt, now()); text.seek(Math.min(spec.duration, tt));
+      open ? rc.seek(performance.now() - t0, { money: true }) : rc.seek(now());
       requestAnimationFrame(tick);
     })();
   });

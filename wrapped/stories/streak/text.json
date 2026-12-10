@@ -7,7 +7,18 @@
  "duration": 9500,
  "reveal": 2500,
  "shareAt": 6040,
- "video": "video.mp4",
+ "clips": {
+  "teaser": {
+   "file": "teaser.mp4",
+   "from": 0,
+   "to": 2500
+  },
+  "result": {
+   "file": "result.mp4",
+   "from": 2500,
+   "to": 9500
+  }
+ },
  "teasers": {
   "ru": [
    {

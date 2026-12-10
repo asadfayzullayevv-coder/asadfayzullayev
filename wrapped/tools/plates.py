@@ -79,6 +79,7 @@ def icon(kind, S, cx, cy, r, ang, hole):
     return m, cut
 
 
+COIN_OVAL = dict(bBag=1.2)          # the bag's coin is nearly round; the stroke of its colour that runs on from it is not
 ICON = dict(bHeart=('heart', -12), bBasket=('basket', 0), bCard=('house', -18), bBag=('bag', 0))
 
 
@@ -104,27 +105,55 @@ def itogi_badges():
             sel = m & (dist < rad); ys, xs = np.nonzero(sel); ex, ey = xs.mean(), ys.mean()
         disc = (np.hypot(xx - ex, yy - ey) < rad - 1.5)
         col = np.median(a[..., :3][disc & (dh < 9) & (hsv[..., 1] > 110)], 0).astype(np.float32)
-        rad *= 1.12                                                                  # the mockup disc is a little oval: cover all of it
-        ea = eb = 2 * rad; ang = 0
-        rd = rad + 1                                                                 # over all of the hole
+        # the coin of the mockup is seen a little from the side: an ellipse. Strokes of its colour touch it, so they are
+        # opened away (they are thinner than the kernel), then the ellipse is fitted to its outline, outliers dropped
+        solid = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        ff = np.pad(solid, 1).copy(); cv2.floodFill(ff, None, (0, 0), 2); solid = (ff[1:-1, 1:-1] != 2).astype(np.uint8)  # holes filled
+        thick = cv2.morphologyEx(solid, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21)))
+        num, lab, st, cen = cv2.connectedComponentsWithStats(thick)
+        k = 1 + int(np.argmin(np.hypot(cen[1:, 0] - ex, cen[1:, 1] - ey) - .02 * st[1:, cv2.CC_STAT_AREA]))  # the coin
+        comp = (lab == k).astype(np.uint8)
+        cs, _ = cv2.findContours(comp, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        pts = max(cs, key=cv2.contourArea)[:, 0].astype(np.float32) + .5
+        def resid(e, q):                                                          # 1 on the ellipse
+            (x_, y_), (A_, B_), t_ = e; c1, s1 = np.cos(np.deg2rad(t_)), np.sin(np.deg2rad(t_)); u, v = q[:, 0] - x_, q[:, 1] - y_
+            return np.hypot((u * c1 + v * s1) / (A_ / 2), (-u * s1 + v * c1) / (B_ / 2))
+        rng, best = np.random.default_rng(7), (0, None)                          # RANSAC: the stroke's outline is not the coin's
+        for _ in range(600):
+            e = cv2.fitEllipse(pts[rng.choice(len(pts), 6, replace=False)])
+            if not (np.hypot(e[0][0] - ex, e[0][1] - ey) < 9 and 1.2 * rad < min(e[1]) and max(e[1]) < 3.2 * rad
+                    and max(e[1]) < COIN_OVAL.get(n, 1.6) * min(e[1])): continue
+            n_in = (abs(resid(e, pts) - 1) < .04).sum()
+            if n_in > best[0]: best = (n_in, e)
+        e = best[1]
+        for _ in range(3):
+            f = cv2.fitEllipse(pts[abs(resid(e, pts) - 1) < .05])
+            if max(f[1]) > COIN_OVAL.get(n, 1.6) * min(f[1]): break
+            e = f
+        (cx, cy), (ea, eb), ang = e; c_, s_ = np.cos(np.deg2rad(ang)), np.sin(np.deg2rad(ang))
+        a_, b_ = ea / 2 + .5, eb / 2 + .5                                            # semi-axes, a hair over its edge
         Q, G = 4, 16
-        R = rd + G; X0, Y0 = bx + ex - R, by + ey - R; S = int(round(2 * R * Q))
+        R = max(a_, b_) + 1 + G
+        X0, Y0 = bx + cx - R, by + cy - R; S = int(round(2 * R * Q))
         Y, X = (np.mgrid[0:S, 0:S].astype(np.float32) + .5) / Q
-        d = np.hypot(X - R, Y - R) / rd                                             # 1 at the rim
-        inside = np.clip((1 - d) * rd * Q / 1.5 + .5, 0, 1)
-        ny = (Y - R) / rd
-        shade = col * (1.08 - .2 * (ny + .3))[..., None] + 255 * .16 * np.clip(1 - np.hypot(X - R + .32 * rd, Y - R + .42 * rd) / (.55 * rd), 0, 1)[..., None]
+        U, V = (X - R) * c_ + (Y - R) * s_, -(X - R) * s_ + (Y - R) * c_
+        d = np.hypot(U / a_, V / b_)                                                 # 1 at the rim
+        mr = min(a_, b_); rf = (a_ + b_) / 2
+        inside = np.clip((1 - d) * mr * Q / 1.5 + .5, 0, 1)
+        ny = (Y - R) / max(a_, b_)
+        shade = col * (1.08 - .2 * (ny + .3))[..., None] + 255 * .16 * np.clip(1 - np.hypot(X - R + .32 * rf, Y - R + .42 * rf) / (.55 * rf), 0, 1)[..., None]
         shade *= (1 - .18 * np.clip((d - .82) / .18, 0, 1))[..., None]               # a darker rim: a coin
         kind, ia = ICON[n]
-        ic, cut = icon(kind, S, R * Q, R * Q, rd * Q * .5, ia, True)
+        ic, cut = icon(kind, S, R * Q, R * Q, mr * Q * .58, ia, True)
         ic = ic * (1 - cut)
         rgb = shade * (1 - ic[..., None]) + 255 * ic[..., None]
-        glow = .5 * np.exp(-np.maximum(d - 1, 0) * rd / 5) * (1 - inside) * np.clip((R - .5 - np.hypot(X - R, Y - R)) / 4, 0, 1)
+        glow = .5 * np.exp(-np.maximum(d - 1, 0) * mr / 5) * (1 - inside) * np.clip((R - .5 - np.hypot(X - R, Y - R)) / 4, 0, 1)
         glowc = np.minimum(col * 1.25 + 30, 255)
         alpha = inside + glow
         rgb = (rgb * inside[..., None] + glowc * glow[..., None]) / np.maximum(alpha, 1e-4)[..., None]
         img = np.dstack([np.clip(rgb, 0, 255), np.clip(alpha * 255, 0, 255)]).astype(np.uint8)
-        out[n] = (img, [round(X0, 2), round(Y0, 2), round(2 * R, 2), round(2 * R, 2)], ((bx + ex, by + ey), (ea, eb), ang))
+        # what the mended neon under it must cover: the coin's ellipse (in mockup pixels)
+        out[n] = (img, [round(X0, 2), round(Y0, 2), round(2 * R, 2), round(2 * R, 2)], ((bx + cx, by + cy), (2 * a_, 2 * b_), ang))
     return out
 
 
@@ -134,8 +163,9 @@ def itogi_split():
     M = cv2.imread(os.path.join(ROOT, 'source', '18.png')).astype(np.float32)
     yy = np.arange(H, dtype=np.float32)[:, None]
     badge = np.zeros((H, W), np.uint8)
-    for _, _, ((cx, cy), (ea, eb), ang) in itogi_badges().values():       # the clean badge covers this, and 1 px more
+    for _, _, ((cx, cy), (ea, eb), ang) in itogi_badges().values():       # the clean coin covers this, and 1 px more
         cv2.ellipse(badge, ((cx, cy), (ea, eb), ang), 255, -1)
+    badge = cv2.dilate(badge, np.ones((3, 3), np.uint8))
     B = cv2.GaussianBlur(cv2.erode(M, np.ones((17, 17), np.uint8)), (0, 0), 9)          # what lies under the strokes
     L = enc(np.clip(lin(M / 255) - lin(B / 255), 0, 1)) * 255
     # nothing from the text block: the strokes (bright) start below it anyway; the dim light shafts behind them were

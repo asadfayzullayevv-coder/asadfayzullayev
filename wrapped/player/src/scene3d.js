@@ -345,8 +345,11 @@ const STORIES = {
       const far = [[-150, 200, -1400, [[1, .3, .35], [1, .75, .3], [1, 1, 1]]], [150, 170, -1800, [[.4, 1, .45], [.6, .4, 1], [1, .9, .5]]],
         [-20, 260, -2200, [[1, .5, .2], [.9, .3, 1], [.4, .8, 1]]]]
         .map(([x, y, z, pal]) => fireworks(root, ctx, [], new THREE.Vector3(x, y, z), { EMB: 420, palette: pal, size: 1.6, rocket: false, flash: .35 }));
-      const badges = [['bHeart', 0], ['bBasket', 1], ['bCard', 3], ['bBag', 2]]
-        .map(([n, d], i) => { const b = badge(ctx, 'itogi', n, A(n + '_r'), 80 + i * 10); b.renderOrder = 10 + i; root.add(b); return { b, d }; });
+      // each icon badge rides on its digit (a child of its neon, just in front): it always covers the mended stroke under it
+      const zs = Object.values(Z), badges = [['bHeart', 0], ['bBasket', 1], ['bCard', 3], ['bBag', 2]].map(([n, d], i) => {
+        const b = badge(ctx, 'itogi', n, A(n + '_r'), zs[d] + 1), t = digits[d].tube;
+        b.position.sub(t.position); b.userData.base.p.copy(b.position); b.renderOrder = 10 + i; t.add(b); return { b, d };
+      });
       return { digits, badges, fw, far, px: ctx.px };
     },
     animate(o, ms, R) {
@@ -366,7 +369,10 @@ const STORIES = {
           m.rotation.set(.05 * Math.sin(t * .7 + i) * id, .1 * Math.sin(t * .8 + i * 2) * id, .012 * Math.sin(t * .6 + i) * id);
         });
       });
-      o.badges.forEach(({ b, d }, i) => pose(b, ms, at(d) + 280, { dur: 900, z: -60, spin: 0, tilt: 0, roll: .5, s0: .35, zeta: .42, amp: 5, seed: i + 3 }));
+      o.badges.forEach(({ b, d }) => {                                            // pops in place as its digit lights up
+        const a = spring(.42)(prog(ms, at(d) + 60, 700)), s = .6 + .4 * a;
+        b.visible = ms >= at(d) + 60; b.scale.set(s, s, 1); b.rotation.z = .5 * (1 - a);
+      });
     },
   },
 

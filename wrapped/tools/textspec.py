@@ -1,7 +1,8 @@
-"""stories/<id>/text.json — every text of a story, for the app to set over video.mp4.
+"""stories/<id>/text.json — every text of a story, for the app to set over its two videos.
 
-The video holds only the picture: background, art and the bank logo — no words, so one file serves every client
-and every language. The app draws every text itself from this layout: `teasers` (step 1, the same for every client:
+A story is two clips played back to back (gapless: AVQueuePlayer / ExoPlayer playlist): `clips.teaser` (0 … reveal) and
+`clips.result` (reveal … end). They hold only the picture: background, art and the bank logo — no words, so one file
+serves every client and every language. Times in text.json run over the whole story: t = clip.from + clip time. The app draws every text itself from this layout: `teasers` (step 1, the same for every client:
 {ru, en, uz} — take the app's language) and `elements` (headline, punchline, personal data). Coordinates are
 points of the 390×852 stage, times are ms from the start of the video.
 
@@ -29,7 +30,7 @@ import texts as CP
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 REVEAL = 2500
 DUR = dict(gold=10000)                           # default 9500
-LOOP = dict(gold=dict(start=3000, end=10000))    # the app loops this part while it waits for the pull
+LOOP = dict(gold=dict(start=3000, end=10000))    # the app loops this part while it waits for the pull (story time: in result.mp4 − reveal)
 MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
 
 
@@ -135,7 +136,7 @@ def build(sid, geo):
         if cnt: e['count'] = dict(key=cnt[0], **{'from': 0}, at=a + 150, dur=1100, ease='out')
         els.append(e)
     share = t + 110 * (len(cp['sub']) - 1) + 1100
-    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, video='video.mp4', teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=els)
+    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, clips=dict(teaser=dict(file='teaser.mp4', **{'from': 0}, to=R), result=dict(file='result.mp4', **{'from': R}, to=DUR.get(sid, 9500))), teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=els)
     if sid in LOOP: spec['loop'] = LOOP[sid]
     if sid == 'gold':
         spec['receipt'] = receipt()
@@ -147,7 +148,7 @@ def build(sid, geo):
 
 
 def receipt():
-    """Золотой состав: the receipt is drawn by the app over the videos — in video.mp4 a tab at the right edge, after the
+    """Золотой состав: the receipt is drawn by the app over the videos — in result.mp4 a tab at the right edge, after the
     tap money.mp4 (banknotes fall behind it) and the receipt opens: one long paper, a page per merchant, paged like stories.
     Points of the 390×852 stage; on every page its coordinates are the screen's."""
     r = CP.RECEIPT
@@ -155,7 +156,7 @@ def receipt():
     lab = dict(family='Inter', size=15, color='#6b6b6b')
     return dict(
         about='Чек рисует приложение поверх видео (в видео его нет: он листается). Одна длинная бумага, на ней страница на '
-              'каждого мерчанта (merchants, до 5). 1) video.mp4: с `tab.slideIn` справа выезжает язычок бумаги с подсказкой '
+              'каждого мерчанта (merchants, до 5). 1) result.mp4 (время сторис, `clips`): с `tab.slideIn` справа выезжает язычок бумаги с подсказкой '
               '`text[lang].hint`, иногда подёргивается (`tab.nudge`). 2) Тап или свайп влево по `tab` → money.mp4 с начала '
               '(кроссфейд `money.crossfade`), haptic; бумага пружиной раскрывается до `paper.x` (`open`), подсказка гаснет, '
               'с `dataIn.at` появляются данные первого мерчанта, цифры набегают. 3) Дальше — как сторис: свайп (бумага '
@@ -168,7 +169,7 @@ def receipt():
                    shadow=dict(color='#000000', opacity=.18, blur=24, y=8),
                    divider=dict(y=593, x0=34, dash=[3, 3], color='#cfcfcf', width=1, to='end of the paper'),
                    asset='receipt-paper.svg'),
-        # closed, in video.mp4: the paper's left edge at tab.x; tap area = tab
+        # closed, over result.mp4: the paper's left edge at tab.x; tap area = tab
         tab=dict(x=318, y=312, w=72, h=378,
                  slideIn=dict(fromX=420, at=REVEAL, dur=450, ease='outCubic'),
                  nudge=dict(every=3500, at=1000, dur=700, dx=-16, curve='dx·sin²(π·p/dur), p = (t − at) mod every, after the slide-in'),
