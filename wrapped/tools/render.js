@@ -1,6 +1,6 @@
 // The videos for the app and the previews, frame-exact (deterministic seek).
 //   node tools/render.js [id,id,...]            stories/<id>/teaser.mp4 + result.mp4 (cut at the reveal, played back to
-//                                               back) — 1080×2360 HEVC (hvc1), both together under 1 MB: background, 3D art and
+//                                               back) — 1080×2360 HEVC Main10 (hvc1), both together under 1 MB: background, 3D art and
 //                                               the bank logo; no words, no UI (one file for every language: the app sets
 //                                               every text, the teaser too, from text.json). gold: + money.mp4 (banknotes
 //                                               fall; the app's receipt lies over them)
@@ -75,7 +75,7 @@ async function encode(src, over, dest, sec, tag, key = []) {
 }
 async function encodeTo(src, over, out, sec, tag, key) {
   const graph = over ? ['-framerate', String(FPS), '-i', path.join(over, '%04d.png'), '-filter_complex',
-    `[1]scale=${W}:${H}[t];[0][t]overlay=eof_action=pass:format=yuv444,format=yuv420p`] : ['-vf', 'format=yuv420p'];
+    `[1]scale=${W}:${H}[t];[0][t]overlay=eof_action=pass:format=yuv444,format=yuv420p10le`] : ['-vf', 'format=yuv420p10le'];   // HEVC Main10: cleaner at the same size, no banding
   const log = path.join(TMP, `x265-${tag}`);
   const x265 = p => ['-c:v', 'libx265', '-preset', 'slow', '-b:v', `${kbps}k`, '-x265-params',
     `pass=${p}:stats=${log}.log:aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error`];
