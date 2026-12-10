@@ -546,19 +546,24 @@ const STORIES = {
 
   sheikh: {
     bg: { amp: .1, sway: .03, pivot: [.5, 0] }, rim: '#ffa040',
-    build(root) {
+    build(root, opt, ctx) {
       const S = new THREE.Shape(); S.absarc(0, 0, 150, 0, Math.PI * 2, false);
       const m = new THREE.Path(); m.moveTo(-104, -12); m.lineTo(104, -12); m.absarc(0, -12, 104, 0, -Math.PI, true); S.holes.push(m);
       const face = place(glass(S, 12, 6, frosted({ color: '#a4a4b4', att: '#2a2a36', glow: '#14141c', gi: .2, tr: .62, rough: .45, sheen: '#d8d8ff' })), 195, 560, 0, 0);
       root.add(face);
-      const yellow = (c, g) => new THREE.MeshPhysicalMaterial({ color: c, emissive: new THREE.Color(g), emissiveIntensity: .4, roughness: .35,
-        transmission: .3, thickness: 6, clearcoat: 1, clearcoatRoughness: .15, envMapIntensity: 1.1 });
+      // the eyes: a fan of real 100 000 so'm notes (the gold story's note), paper bent a little
+      const note = new THREE.MeshPhysicalMaterial({ map: ctx.tex(ART('gold', 'bill')), roughness: .62, clearcoat: .12, clearcoatRoughness: .4,
+        side: THREE.DoubleSide, envMapIntensity: .55, emissive: new THREE.Color('#ffffff'), emissiveIntensity: .1 });
+      note.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+        'totalEmissiveRadiance *= texture2D(map, vMapUv).rgb;'); };                  // a little self light, in the note's own colours
+      const paper = (() => { const g = new THREE.PlaneGeometry(112, 60.5, 16, 2), q = g.attributes.position;
+        for (let i = 0; i < q.count; i++) q.setZ(i, -((q.getX(i) / 56) ** 2) * 3.5 + .8 * Math.sin(q.getY(i) / 9));
+        g.computeVertexNormals(); return g; })();
       const eye = (x, y, rz) => {
         const e = place(new THREE.Group(), x, y, 34, rz); root.add(e);
-        const back = new THREE.Mesh(extrude(rrect(104, 50, 6), 4, 2), yellow('#e2a400', '#a06a00')); back.position.set(4, 7, -8); e.add(back);
-        e.add(new THREE.Mesh(extrude(rrect(108, 54, 6), 5, 2.5), yellow('#ffd44a', '#d89400')));
-        const coin = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 2, 40), yellow('#ffb400', '#ff9a00')); coin.rotation.x = Math.PI / 2; coin.position.z = 6.2; e.add(coin);   // on the face of the note, whole
-        [-35, 35].forEach(dx => { const d = new THREE.Mesh(extrude(rrect(18, 6, 3), 1.5, .5), yellow('#ffb400', '#ff9a00')); d.position.set(dx, 0, 6.3); e.add(d); });
+        [[-.2, -9, 4, -6], [.16, 8, 2, -3], [0, 0, 0, 0]].forEach(([r, dx, dy, z]) => {
+          const n = new THREE.Mesh(paper, note); n.rotation.z = r; n.position.set(dx, dy, z); e.add(n);
+        });
         return e;
       };
       return { face, eyes: [eye(126, 494, .06), eye(264, 494, -.05)] };       // inside the face
@@ -624,9 +629,12 @@ const STORIES = {
         specularIntensity: .35, envMapIntensity: .3 });
       [151, 249].forEach(cx => glasses.add(new THREE.Mesh(extrude(lens(cx), 6, 3.5), gl)));
       const barM = new THREE.Mesh(extrude(rrect(195, 9, 4, new THREE.Shape(), 198.5 - G0[0], -4.5), 6, 2.5), frame); barM.position.z = 4; glasses.add(barM);
-      [[[106, 456], [141, 409], [155, 427]], [[293, 456], [256, 409], [243, 427]]].forEach(pts => {
-        const path = new THREE.CatmullRomCurve3(pts.map((p, i) => new THREE.Vector3(p[0] - G0[0], -(p[1] - G0[1]), 4 - i * 14)), false, 'catmullrom', .1);
-        glasses.add(new THREE.Mesh(new THREE.TubeGeometry(path, 40, 4.8, 16), frame));
+      // the temples: from the hinge back past the star (as on a head) and up, the ends hooked down and rounded
+      [[[104, 456, 2], [121, 432, -26], [139, 410, -52], [147, 412, -62], [152, 424, -68]],
+       [[295, 456, 2], [278, 432, -26], [260, 410, -52], [252, 412, -62], [247, 424, -68]]].forEach(pts => {
+        const v = pts.map(([x, y, z]) => new THREE.Vector3(x - G0[0], -(y - G0[1]), z)), r = 3.6;
+        glasses.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v, false, 'centripetal'), 48, r, 14), frame));
+        [v[0], v[v.length - 1]].forEach(q => { const c = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), frame); c.position.copy(q); glasses.add(c); });
       });
       return { star: st, glasses, base: st.position.clone(), gbase: glasses.position.clone() };
     },
