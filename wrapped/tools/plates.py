@@ -162,7 +162,12 @@ def itogi_badges():
 def itogi_split():
     """the mockup (source/18.png) → a dark background and the neon on its own, light that adds up exactly to the mockup
     (in linear light, as the 3D page adds it); the strokes under the icon badges are filled in"""
-    M = cv2.imread(os.path.join(ROOT, 'source', '18.png')).astype(np.float32)
+    M = cv2.imread(os.path.join(ROOT, 'source', '18.png'))
+    # the phone's home bar (a white pill at the bottom) is painted out with what lies around it — only the pill, so no
+    # straight edge is left anywhere (a cut-out rectangle showed as a box when the digits sway)
+    hsv = cv2.cvtColor(M, cv2.COLOR_BGR2HSV); bar = np.zeros((H, W), np.uint8)
+    bar[830:, 100:290] = ((hsv[830:, 100:290, 2] > 120) & (hsv[830:, 100:290, 1] < 90)).astype(np.uint8)
+    M = cv2.inpaint(M, cv2.dilate(bar, np.ones((5, 5), np.uint8)), 7, cv2.INPAINT_TELEA).astype(np.float32)
     yy = np.arange(H, dtype=np.float32)[:, None]
     badge = np.zeros((H, W), np.uint8)
     for _, _, ((cx, cy), (ea, eb), ang) in itogi_badges().values():       # the clean coin covers this, and 1 px more
@@ -177,7 +182,6 @@ def itogi_split():
     st = cv2.GaussianBlur(st.astype(np.float32), (0, 0), 2)                              # (no digit up there is violet)
     sh, lo = np.clip((yy - 333) / 12, 0, 1), np.clip((yy - 333) / 90, 0, 1)
     L *= (st[..., None] * sh[..., None] + (1 - st[..., None]) * (lo * lo * (3 - 2 * lo))[..., None])
-    L[835:, 95:295] = 0                                                                  # nor the home bar
     # the mockup's coins glow in their colour: that haze is not neon (its digit's glow would blow it up into a blot over
     # the clean coin) — around each coin keep only the strokes, thinner than the 13 px kernel; the haze is wider
     ring = np.zeros((H, W), np.float32)
