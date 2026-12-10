@@ -38,14 +38,19 @@ function background(S, tex) {                     // the mockup's own background
   return new THREE.ShaderMaterial({
     depthWrite: false,
     uniforms: { uTex: { value: tex }, uP: { value: 0 }, uScrim: { value: new THREE.Vector3(...(B.scrim || [100, 345, .14])) }, uLight: { value: 1 }, uSoft: { value: 0 },
-      uAmp: { value: B.amp ?? .1 }, uSway: { value: B.sway ?? 0 }, uPivot: { value: new THREE.Vector2(...(B.pivot || [.5, .5])) } },
+      uAmp: { value: B.amp ?? .1 }, uFlow: { value: B.flow ?? 1.7 }, uTz: { value: 0 }, uSway: { value: B.sway ?? 0 }, uPivot: { value: new THREE.Vector2(...(B.pivot || [.5, .5])) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec2 vUv; uniform vec3 uScrim; uniform sampler2D uTex; uniform float uP, uLight, uSoft, uAmp, uSway; uniform vec2 uPivot; ${NOISE}
+    fragmentShader: `varying vec2 vUv; uniform vec3 uScrim; uniform sampler2D uTex; uniform float uP, uLight, uSoft, uAmp, uSway, uFlow, uTz; uniform vec2 uPivot; ${NOISE}
       void main(){
         vec2 s = (vUv - 0.5)/1.15 + 0.5;                                              // the plane is 15% larger than the view
         vec2 cs = vec2(cos(uP), sin(uP)), cs2 = vec2(cos(2.0*uP), sin(2.0*uP));
         float a = uSway*(sin(uP) + 0.4*sin(2.0*uP + 1.0));                              // stage lights sway around a pivot
         vec2 q = (s - uPivot)*vec2(1.0, 2.185); q = mat2(cos(a), sin(a), -sin(a), cos(a))*q; s = q/vec2(1.0, 2.185) + uPivot;
+        vec2 c0 = (s - 0.5)*vec2(1.0, 2.185);                                            // the whole gradient turns and breathes
+        float r = 0.08*sin(uP + 0.5), z = 1.04 + 0.05*sin(uP + 2.2);
+        c0 = mat2(cos(r), sin(r), -sin(r), cos(r))*c0/z; s = c0/vec2(1.0, 2.185) + 0.5;
+        s += uFlow*vec2(0.10*sin(uP + s.y*2.4 + 0.6) + 0.05*sin(2.0*uP - s.y*4.0 + s.x*2.3 + 2.0),   // and its colours travel
+                        0.045*cos(uP + s.x*2.8 + 1.3) + 0.025*cos(2.0*uP + s.x*1.9 - s.y*3.1));
         vec2 p = s*vec2(1.6, 3.2);                                                       // liquid flow of the picture
         vec2 d1 = vec2(fbm(p + 0.35*cs), fbm(p + vec2(4.1, 2.3) + 0.35*vec2(cs.y, -cs.x)));
         vec2 d2 = vec2(fbm(p*1.7 + 0.3*cs2 + 9.0), fbm(p*1.7 + vec2(1.7, 6.2) - 0.3*cs2));
@@ -53,10 +58,13 @@ function background(S, tex) {                     // the mockup's own background
         vec3 c1 = texture2D(uTex, s + k*d1).rgb, c2 = texture2D(uTex, s + k*1.2*d2).rgb;
         vec3 col = mix(c1, c2, 0.5 + 0.35*sin(uP + s.y*3.0));
         float l = dot(col, vec3(0.3, 0.5, 0.2));                                         // the light breathes
-        col *= 1.0 + 0.12*sin(2.0*uP + s.y*4.0 + s.x*2.0)*smoothstep(0.05, 0.5, l);
+        col *= 1.0 + 0.2*sin(2.0*uP + s.y*4.0 + s.x*2.0)*smoothstep(0.05, 0.5, l);
+        col *= 1.0 + 0.24*sin(6.2832*(0.35*s.x + 0.8*s.y) - uP)*smoothstep(0.03, 0.4, l);        // a wave of light sweeps across
         col = mix(col, texture2D(uTex, s, 5.0).rgb, uSoft);
         float y = (1.0 - vUv.y)*852.0*1.15 - 852.0*0.075;                                // the headline stays readable over light parts
         col *= 1.0 - uScrim.z*smoothstep(0.25, 0.8, l)*smoothstep(uScrim.x - 60.0, uScrim.x, y)*smoothstep(uScrim.y + 60.0, uScrim.y, y);
+        float x = (vUv.x*1.15 - 0.075)*390.0;                                           // and the teaser lines too
+        col *= 1.0 - 0.42*uTz*exp(-pow((x - 195.0)/215.0, 2.0) - pow((y - 425.0)/105.0, 2.0));
         gl_FragColor = vec4(col*uLight, 1.0);
       }`,
   });
@@ -180,25 +188,33 @@ function moneyRain(root, ctx, n = 30) {
   };
 }
 
-// ---- mockup art drawn in 3D (Итоги года: the neon digits write themselves) ----------------------------
+// ---- mockup art in 3D (Итоги года: the neon digits light up like real tubes) ----------------------------
 const ART = (id, n) => ((window.WRAPPED_ART || {})[id] || {})[n];
-function neonPlane(ctx, id, n, [x, y, w, h], z) {
+function litPlane(ctx, url, [x, y, w, h], z) {             // light added onto the scene (the mockup neon, or its glow)
   const k = 1 - z / DIST;                                  // keep the mockup size at this depth
   const m = new THREE.ShaderMaterial({
-    uniforms: { map: { value: ctx.tex(ART(id, n)) }, ord: { value: ctx.tex(ART(id, n + '_t')) }, uP: { value: 0 }, uS: { value: -1 } },
+    uniforms: { map: { value: ctx.tex(url) }, uB: { value: 0 }, uS: { value: -999 }, uR: { value: new THREE.Vector4(x, y, w, h) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec2 vUv; uniform sampler2D map, ord; uniform float uP, uS;
+    fragmentShader: `varying vec2 vUv; uniform sampler2D map; uniform float uB, uS; uniform vec4 uR;
       void main(){
-        vec3 c = texture2D(map, vUv).rgb; float t = texture2D(ord, vUv).r;
-        float a = 1.0 - smoothstep(uP - 0.06, uP, t);                             // drawn up to uP
-        float pen = exp(-pow((t - uP)/0.035, 2.0))*step(uP, 1.0);                 // the glowing pen tip
-        float sw = exp(-pow((t - uS)/0.07, 2.0));                                 // a light runs along the stroke
-        gl_FragColor = vec4(c*(a*(1.0 + 0.7*sw) + 1.6*pen*smoothstep(0.02, 0.25, dot(c, vec3(0.33)))), 1.0);
+        vec3 c = texture2D(map, vUv).rgb;
+        vec2 p = uR.xy + vec2(vUv.x, 1.0 - vUv.y)*uR.zw;                         // mockup pixels
+        float sw = exp(-pow((p.y + 0.5*p.x - uS)/34.0, 2.0));                     // a glint runs over the glass
+        gl_FragColor = vec4(c*uB*(1.0 + 1.4*sw), 1.0);
       }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
   });
   const g = place(new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k), m), x + w / 2, y + h / 2, z, 0);
   g.position.x *= k; g.position.y *= k; g.userData.base.p.copy(g.position); return g;
+}
+// a neon tube starting up: it catches, drops out, catches again, then holds with a short over-bright flash
+const FLICK = [[0, 0], [30, .75], [70, .08], [120, .02], [150, .9], [210, .25], [250, .35], [290, 1]];
+function ignite(u) {
+  if (u <= 0) return 0;
+  if (u >= 290) return 1 + .45 * Math.exp(-(u - 290) / 220);
+  let i = 1; while (FLICK[i][0] < u) i++;
+  const [t0, v0] = FLICK[i - 1], [t1, v1] = FLICK[i], f = Math.min((u - t0) / 18, 1);
+  return v0 + (v1 - v0) * f * (t1 - t0 > 0 ? 1 : 0);
 }
 function badge(ctx, id, n, [x, y, w, h], z) {
   const k = 1 - z / DIST;
@@ -209,29 +225,39 @@ function badge(ctx, id, n, [x, y, w, h], z) {
 
 // ---- stories -----------------------------------------------------------------------------
 const STORIES = {
-  itogi: {                                         // the mockup's own neon digits and badges, written in 3D depth
-    bg: { amp: .12 }, rim: '#ff4ad0',
+  itogi: {                                         // the mockup's own neon digits, lit one by one, and its icon badges
+    bg: { amp: .12, scrim: [100, 330, .1] }, rim: '#ff4ad0',
     build(root, opt, ctx) {
-      const digits = [['d2a', [0, 326, 208, 502], 30], ['d0', [165, 326, 225, 325], -30], ['d2b', [3, 535, 387, 293], 50], ['d6', [198, 457, 192, 325], 0]]
-        .map(([n, b, z]) => neonPlane(ctx, 'itogi', n, b, z));
-      const badges = [['bHeart', [96, 366, 69, 69]], ['bBasket', [224, 444, 65, 65]], ['bCard', [268, 628, 81, 81]], ['bBag', [94, 708, 69, 69]]]
-        .map(([n, b], i) => badge(ctx, 'itogi', n, b, 80 + i * 10));
-      digits.forEach((d, i) => { d.renderOrder = i; root.add(d); }); badges.forEach((b, i) => { b.renderOrder = 10 + i; root.add(b); });
+      const A = n => ART('itogi', n);
+      const digits = [['d2a', 30], ['d0', -30], ['d2b', 50], ['d6', 0]].map(([n, z]) => {
+        const glow = litPlane(ctx, A(n + '_g'), A(n + '_gr'), z - 4), tube = litPlane(ctx, A(n), A(n + '_r'), z);
+        root.add(glow); root.add(tube); return { tube, glow };
+      });
+      const badges = [['bHeart', 0], ['bBasket', 1], ['bCard', 3], ['bBag', 2]]
+        .map(([n, d], i) => { const b = badge(ctx, 'itogi', n, A(n + '_r'), 80 + i * 10); b.renderOrder = 10 + i; root.add(b); return { b, d }; });
       return { digits, badges };
     },
     animate(o, ms, R) {
-      const t = ms / 1000;
-      o.digits.forEach((d, i) => {
-        const at = R + 150 + i * 300, u = d.material.uniforms, id = clamp01((ms - at - 900) / 900);
-        u.uP.value = 1.08 * (1 - Math.pow(1 - prog(ms, at, 1100), 2.2));
-        u.uS.value = ms > at + 1300 ? ((ms - at - 1300) / 2600 + i * .3) % 1.6 - .2 : -1;
-        const b = d.userData.base; d.visible = ms > at;
-        d.position.set(b.p.x, b.p.y + 6 * Math.sin(t * 1.3 + i * 1.7) * id, b.p.z + 25 * Math.sin(t * .9 + i) * id);
-        d.rotation.set(.07 * Math.sin(t * .7 + i) * id, .16 * Math.sin(t * .8 + i * 2) * id, .015 * Math.sin(t * .6 + i));
+      const t = ms / 1000, at = i => R + 150 + i * 330;
+      o.digits.forEach(({ tube, glow }, i) => {
+        const u = ms - at(i), b = ignite(u), id = clamp01((u - 300) / 900);
+        const breathe = 1 + .06 * Math.sin(t * 2.1 + i * 1.9) * id;
+        tube.material.uniforms.uB.value = b * breathe;
+        glow.material.uniforms.uB.value = (.1 + 1.2 * Math.max(b - 1, 0)) * b * breathe;
+        const sw = ms - R - 1700;                                                   // glints every 3.5 s
+        tube.material.uniforms.uS.value = sw > 0 ? 200 + ((sw % 3500) / 1600) * 900 : -999;
+        const a = spring(.55)(prog(ms, at(i), 1100));
+        [tube, glow].forEach(m => {
+          const p = m.userData.base.p; m.visible = u > 0;
+          m.position.set(p.x, p.y + 5 * Math.sin(t * 1.3 + i * 1.7) * id, p.z - 90 * (1 - a) + 20 * Math.sin(t * .9 + i) * id);
+          m.rotation.set(.05 * Math.sin(t * .7 + i) * id, .1 * Math.sin(t * .8 + i * 2) * id, .012 * Math.sin(t * .6 + i));
+          m.scale.setScalar(.96 + .04 * a);
+        });
       });
-      o.badges.forEach((b, i) => pose(b, ms, R + 1500 + i * 170, { dur: 900, z: 0, spin: 0, tilt: 0, roll: .5, s0: 0, zeta: .38, amp: 6, seed: i + 3 }));
+      o.badges.forEach(({ b, d }, i) => pose(b, ms, at(d) + 160, { dur: 900, z: -60, spin: 0, tilt: 0, roll: .5, s0: .35, zeta: .42, amp: 5, seed: i + 3 }));
     },
   },
+
 
   dinara: {
     bg: { amp: .12 }, rim: '#ff6a9a',
@@ -541,9 +567,10 @@ export function create(canvas, id, opt = {}) {
   function seek(ms) {
     const t = ms / 1000;
     bgMat.uniforms.uP.value = 2 * Math.PI * ms / PERIOD;
-    const on = clamp01((ms - (R - 300)) / 800);
-    bgMat.uniforms.uLight.value = 0.22 + 0.78 * outCubic(on);
-    bgMat.uniforms.uSoft.value = 1 - outCubic(on);
+    const on = clamp01((ms - (R - 150)) / 800);
+    bgMat.uniforms.uTz.value = 1 - outCubic(on);
+    bgMat.uniforms.uLight.value = (opt.teaserLight ?? 0.5) + (1 - (opt.teaserLight ?? 0.5)) * outCubic(on);   // the teaser text sits on it
+    bgMat.uniforms.uSoft.value = 0.6 * (1 - outCubic(on));
     pp.uniforms.uGrain.value = 0.07 - 0.035 * on;
     S.animate(o, ms, R, opt);
     // camera: slow drift (periodic, so a looping story loops cleanly)
@@ -554,7 +581,7 @@ export function create(canvas, id, opt = {}) {
   }
   const ready = new Promise(res => {                // the background picture (data URL from stories/bg.js)
     const im = new Image(); im.onload = () => { tex.image = im; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true;
-      tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true; res(); };
+      tex.minFilter = THREE.LinearMipmapLinearFilter; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; tex.needsUpdate = true; res(); };
     im.src = (window.WRAPPED_BG || {})[id] || opt.bg;
   }).then(() => Promise.all(wait));
   return { seek, resize, ready, dispose() { renderer.dispose(); } };

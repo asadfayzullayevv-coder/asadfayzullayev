@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Итоги 2026 — video.mp4 (фон, 3D и логотип, без текста)</title>
+<title>Итоги 2026 — video.mp4 (фон, 3D, логотип и текст тизера)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
+  #teaser { position: absolute; inset: 0; }
   #logo { position: absolute; left: calc(111 / 390 * 100vw); top: calc(74 / 852 * 100vh); width: calc(172 / 390 * 100vw); }
   #logo svg { width: 100%; height: auto; display: block; }
   @font-face { font-family: 'Anor Display Upright'; font-weight: 900; src: url(fonts/AnorDisplay-Upright.otf); }
@@ -13,21 +14,25 @@
      &money=1 (gold)           the banknotes after the receipt is pulled out → money.mp4
      &render=1                 no clock: window.__v.seek(ms) -->
 <canvas id="c"></canvas>
-<div id="logo"></div>  <!-- the only thing on top of the art: the bank logo, as in the mockups -->
+<div id="teaser"></div>  <!-- the teaser (step 1) is the same for every client: it is part of the video -->
+<div id="logo"></div>    <!-- and the bank logo, as in the mockups; everything else the app sets itself -->
 <script src="stories/text.js"></script>
 <script src="stories/bg.js"></script>
 <script src="stories/art.js"></script>
 <script src="player/logo.js"></script>
 <script src="player/scene3d.js"></script>
+<script src="player/wrapped.js"></script>
+<script src="player/overlay.js"></script>
 <script>
   const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav', money = Q.get('money') === '1';
-  const spec = window.WRAPPED_TEXT[id];
+  const spec = window.WRAPPED_TEXT[id], TEASER = ['teaser', 'beat'];
   document.getElementById('logo').innerHTML = window.WRAPPED_LOGO;
-  document.fonts.load("900 40px 'Anor Display Upright'").catch(() => {}).then(() => {
+  Promise.all(["900 40px 'Anor Display Upright'", "700 27px 'Inter Display'", "500 17px 'Inter Display'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
     const from = money ? spec.loop.start : 0;
     const s = Scene3D.create(document.getElementById('c'), id, { reveal: spec.reveal, money, from });
+    const tz = new WrappedText(document.getElementById('teaser'), { ...spec, elements: spec.elements.filter(e => TEASER.includes(e.role)) });
     const duration = money ? spec.loop.end - spec.loop.start : spec.duration;
-    return s.ready.then(() => { window.__v = { duration, seek: ms => s.seek(from + ms) }; return s; });
+    return s.ready.then(() => { window.__v = { duration, seek: ms => { s.seek(from + ms); tz.seek(from + ms); } }; return s; });
   }).then(s => {
     if (Q.get('render') === '1') return;
     const duration = __v.duration, t0 = performance.now();

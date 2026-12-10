@@ -1,11 +1,11 @@
 """stories/<id>/text.json — every text of a story, for the app to set over video.mp4.
 
-The video holds only the background and the art (no text, no UI). The app draws every text itself
-(teaser, headline, punchline, personal data), in any language, from this layout. Coordinates are
+The video holds the background, the art, the bank logo and the teaser (step 1: the same words for every
+client). The app draws every other text itself (headline, punchline, personal data) from this layout. Coordinates are
 points of the 390×852 stage, times are ms from the start of the video.
 
 Each element:
-  role       teaser | beat | pre | headline | punchline
+  role       pre | headline | punchline  (the teaser and beat lines are in the video)
   text       the text; {key} is a field from the API, `data` holds the example value from the mockup
   font       family, style, capHeight (brand font: size it so capital letters are this tall) or size
   position   x (centre), baseline, maxWidth: shrink the font to fit
@@ -27,6 +27,7 @@ import texts as CP
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 REVEAL = 2500
+IN_VIDEO = ('teaser', 'beat')                   # the teaser is the same for every client: it is in video.mp4
 DUR = dict(gold=10000)                           # default 9500
 LOOP = dict(gold=dict(start=3000, end=10000))    # the app loops this part while it waits for the pull
 MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
@@ -72,7 +73,7 @@ def build(sid, geo):
     acc = next(l['color'] for l in heads if l['kind'] == 'acc') if 'colors' not in cp else cp['colors'][0]
     # step 1: teaser — hook words rise, the beat line, everything lifts away at the reveal
     hook, beat = cp['teaser']
-    hc = hexc(np.array([int(acc[i:i + 2], 16) for i in (1, 3, 5)]) * .38 + 255 * .62)
+    hc = '#ffffff'
     exit_ = [T(R - 350, 500, 'in', origin=[195, 420], **{'from': {}, 'to': {'y': -46, 'opacity': 0, 'scale': .96}})]
     first = 0
     for k, line in enumerate(hook):
@@ -82,7 +83,7 @@ def build(sid, geo):
                         animation=[T(250, 900, 'spring(0.62)', stagger=70, per='word', first=first, **{'from': {'y': 24, 'opacity': 0}, 'to': {}}),
                                    T(0, R, 'linear', origin=[195, 420], **{'from': {'scale': .98}, 'to': {'scale': 1.03}})] + exit_))
         first += len(line.split())
-    els.append(dict(role='beat', text=beat, font=dict(family='Inter Display', weight=500, size=CP.TEASER['beat'], color='#ffffff', opacity=.72),
+    els.append(dict(role='beat', text=beat, font=dict(family='Inter Display', weight=500, size=CP.TEASER['beat'], color='#ffffff', opacity=.82),
                     position=dict(x=195, baseline=403.5 + 33 * len(hook) - 1, maxWidth=358),
                     animation=[T(1250, 700, 'out', **{'from': {'y': 10, 'opacity': 0}, 'to': {}})] + exit_))
     # step 2: headline — the key line snaps in (a number counts up), the other words rise one by one
@@ -134,8 +135,10 @@ def build(sid, geo):
     if sid in LOOP: spec['loop'] = LOOP[sid]
     if sid == 'gold': spec['receipt'] = receipt()
     d = os.path.join(ROOT, 'stories', sid); os.makedirs(d, exist_ok=True)
-    json.dump(spec, open(os.path.join(d, 'text.json'), 'w'), ensure_ascii=False, indent=1)
-    print(sid, len(els), 'texts, share at', share)
+    app = dict(spec, elements=[e for e in els if e['role'] not in IN_VIDEO], teaserInVideo=True)
+    json.dump(app, open(os.path.join(d, 'text.json'), 'w'), ensure_ascii=False, indent=1)
+    print(sid, len(app['elements']), 'texts for the app, share at', share)
+    return spec
 
 
 def receipt():
@@ -169,9 +172,6 @@ if __name__ == '__main__':
     for sid in CP.ORDER:
         src = CP.COPY[sid].get('like', sid)
         if src not in geo: geo[src] = measure(src)
-    for sid in ids: build(sid, geo)
-    every = {}                                    # stories/text.js for overlay.html (file:// cannot fetch JSON)
-    for sid in CP.ORDER:
-        f = os.path.join(ROOT, 'stories', sid, 'text.json')
-        if os.path.exists(f): every[sid] = json.load(open(f))
+    # stories/text.js (file:// cannot fetch JSON): every text, the teaser too — video.html bakes it into the video
+    every = {sid: build(sid, geo) for sid in CP.ORDER}
     open(os.path.join(ROOT, 'stories', 'text.js'), 'w').write('window.WRAPPED_TEXT = ' + json.dumps(every, ensure_ascii=False) + ';\n')

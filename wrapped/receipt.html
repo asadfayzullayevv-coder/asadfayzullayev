@@ -28,7 +28,7 @@
   // the finger path of the demo: [ms, x | null], [ms, 'next']
   const SCRIPT = [[5400, 352], [5500, 350], [6050, 196], [6150, 190], [6160, null], [8700, 'next']];
   Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
-    const text = new WrappedText(stage, spec, {});
+    const text = new WrappedText(stage, { ...spec, elements: spec.elements.filter(e => !['teaser', 'beat'].includes(e.role)) }, {});  // the teaser is in the video
     const money = () => { m.currentTime = 0; m.play(); m.style.opacity = 1; v.style.opacity = 0; m.onended = () => { v.currentTime = spec.loop.start / 1000; v.play(); v.style.opacity = 1; m.style.opacity = 0; }; };
     const rc = new WrappedReceipt(stage, R, R.merchants.example, { render: RENDER, onOpen: () => !RENDER && money() });
     if (RENDER) {

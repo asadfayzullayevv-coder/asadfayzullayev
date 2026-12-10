@@ -4,7 +4,7 @@
 //   node tools/render.js [id,...] --preview     stories/<id>/preview.mp4 + poster.png — video.mp4 with the text layer of
 //                                               overlay.html on top (what the app shows), H.264 540×1180, to look at
 //   node tools/render.js --demo                 stories/gold/demo.mp4 — the receipt pulled out by a finger, money.mp4 after it opens
-//   node tools/render.js --reel                 stories/reel.mp4 — every preview in story order
+//   node tools/render.js --reel                 stories/reel.mp4 — every video.mp4 in story order (what the app plays)
 // Size: still grain, x265 slow + aq-mode 3, crf 28 → about 1–2 MB for 9.5 s.
 // Needs Playwright (Chromium) and ffmpeg.
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -86,7 +86,7 @@ async function demo(browser) {
   if (DEMO) { const b = await playwright.chromium.launch(); await demo(b); return b.close(); }
   if (REEL) {
     const list = path.join(os.tmpdir(), 'wrapped-reel.txt');
-    fs.writeFileSync(list, ORDER.map(id => `file '${path.join(ROOT, 'stories', id, 'preview.mp4')}'`).join('\n'));
+    fs.writeFileSync(list, ORDER.map(id => `file '${path.join(ROOT, 'stories', id, 'video.mp4')}'`).join('\n'));
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart',
       path.join(ROOT, 'stories', 'reel.mp4')]);
     return console.log('saved stories/reel.mp4');

@@ -38,43 +38,81 @@ def paint(base, blobs):
     return cv2.GaussianBlur(img, (0, 0), 18)
 
 
-def itogi_bg():
-    """the mockup's glows: its neon digits blurred far, over the cleaned plate"""
-    src = cv2.imread(os.path.join(ROOT, 'source', '18.png')).astype(np.float32)
-    plate = cv2.GaussianBlur(cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', 'plate.jpg')).astype(np.float32), (0, 0), 12)
-    y = np.arange(H, dtype=np.float32)[:, None, None]
-    art = src * np.clip((y - 330) / 60, 0, 1)                    # below the text block only
-    glow = cv2.GaussianBlur(art, (0, 0), 38) * .45 + cv2.GaussianBlur(art, (0, 0), 90) * .35
-    return np.maximum(plate * .9, glow)
+ITOGI_BADGES = dict(bHeart=(96, 366, 69, 69), bBasket=(224, 444, 65, 65), bCard=(268, 628, 81, 81), bBag=(94, 708, 69, 69))
+# digit: (hue of its neon in degrees, where it sits in the mockup x0, y0, x1, y1)
+ITOGI_DIGITS = [('d2a', 12, (10, 330, 212, 645)), ('d0', 95, (188, 330, 385, 610)), ('d2b', 285, (10, 478, 215, 805)), ('d6', 34, (198, 460, 385, 805))]
+UP = 3                                                          # the digits are stored at 3× (the video is 2.77×)
+lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+enc = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0), 1 / 2.4) - .055)
 
 
-def reveal(rgb, kind):
-    """draw-on order of a neon digit (→ alpha channel): 2 top-down ending with the base stroke left → right,
-    0 round from the top anticlockwise, 6 its tail first, then the loop"""
-    h, w = rgb.shape[:2]; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    m = rgb.max(2) > 60; ys, xs = np.nonzero(m)
-    y0, y1 = np.percentile(ys, 2), np.percentile(ys, 98)
-    yr = np.clip((yy - y0) / (y1 - y0), 0, 1); xr = xx / w
-    ang = lambda cx, cy, a0=0: np.mod(np.arctan2(-(xx - cx), -(yy - cy)) - a0, 2 * np.pi) / (2 * np.pi)
-    if kind == '2': t = .85 * yr + .15 * xr
-    elif kind == '0': t = ang(xs.mean(), ys.mean())
-    else:
-        lo = ys > y0 + .45 * (y1 - y0)
-        cy = ys[lo].mean(); cx = xs[lo].mean()
-        t = np.where(yy < cy - .5 * (y1 - cy), .4 * yr / .45, .4 + .6 * ang(cx, cy, np.pi / 2))
-    return np.clip(t * 250, 0, 250).astype(np.uint8)
+def itogi_split():
+    """the mockup (source/18.png) → a dark background and the neon on its own, light that adds up exactly to the mockup
+    (in linear light, as the 3D page adds it); the strokes under the icon badges are filled in"""
+    M = cv2.imread(os.path.join(ROOT, 'source', '18.png')).astype(np.float32)
+    yy = np.arange(H, dtype=np.float32)[:, None]
+    badge = np.zeros((H, W), np.uint8)
+    for n, (x, y, w, h) in ITOGI_BADGES.items():
+        a = cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', f'o_{n}.png'), cv2.IMREAD_UNCHANGED)[..., 3]
+        badge[y:y + h, x:x + w] = np.maximum(badge[y:y + h, x:x + w], (a > 40).astype(np.uint8) * 255)
+    badge = cv2.dilate(badge, np.ones((7, 7), np.uint8))
+    B = cv2.GaussianBlur(cv2.erode(M, np.ones((17, 17), np.uint8)), (0, 0), 9)          # what lies under the strokes
+    L = enc(np.clip(lin(M / 255) - lin(B / 255), 0, 1)) * 255
+    L *= np.clip((yy - 333) / 12, 0, 1)[..., None]                                       # nothing from the text block
+    L[835:, 95:295] = 0                                                                  # nor the home bar
+    L = cv2.inpaint(np.clip(L, 0, 255).astype(np.uint8), badge, 6, cv2.INPAINT_TELEA).astype(np.float32)
+    # background: badge glows and the text block painted out, then smoothed
+    Bs = cv2.inpaint(np.clip(cv2.GaussianBlur(B, (0, 0), 14), 0, 255).astype(np.uint8), cv2.dilate(badge, np.ones((31, 31), np.uint8)), 12, cv2.INPAINT_TELEA)
+    lum = M.max(2); txt = ((lum > 40) & (yy < 340)).astype(np.uint8) * 255
+    q = 4; small = cv2.resize(M.astype(np.uint8), (W // q, H // q), interpolation=cv2.INTER_AREA)
+    tm = (cv2.resize(cv2.dilate(txt, np.ones((9, 9), np.uint8)), (W // q, H // q), interpolation=cv2.INTER_AREA) > 0).astype(np.uint8) * 255
+    top = cv2.resize(cv2.inpaint(small, tm, 6, cv2.INPAINT_TELEA), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    top = cv2.GaussianBlur(top, (0, 0), 10)
+    r = np.clip((yy - 330) / 25, 0, 1)[..., None]
+    bg = cv2.GaussianBlur(top * (1 - r) + Bs.astype(np.float32) * r, (0, 0), 3)
+    # the faint haze between the strokes stays in the background; the neon proper lights up on its own
+    k = np.clip((L.max(2) - 5) / 14, 0, 1)[..., None]; k = k * k * (3 - 2 * k)
+    Ll = lin(L / 255)
+    bg = enc(np.clip(lin(bg / 255) + cv2.GaussianBlur(Ll * (1 - k), (0, 0), 12), 0, 1)) * 255
+    return bg, enc(Ll * k) * 255
+
+
+def itogi_digits(L):
+    """the neon split into its four digits by colour and place (soft weights: the four add up to the whole)"""
+    hsv = cv2.cvtColor(np.clip(L / 255, 0, 1).astype(np.float32), cv2.COLOR_BGR2HSV)
+    hue, sat = hsv[..., 0], np.clip(hsv[..., 1] * 1.4, 0, 1)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    wts = []
+    for n, h0, (x0, y0, x1, y1) in ITOGI_DIGITS:
+        box = np.zeros((H, W), np.float32); box[y0:y1, x0:x1] = 1
+        box = cv2.GaussianBlur(box, (0, 0), 8) + 1e-4
+        dh = np.minimum(abs(hue - h0), 360 - abs(hue - h0))
+        wts.append(box * (sat * np.exp(-(dh / 40) ** 2) + (1 - sat) * .5 + .02))
+    tot = sum(wts)
+    out = {}
+    for (n, _, _), w in zip(ITOGI_DIGITS, wts):
+        d = L * (w / tot)[..., None]
+        ys, xs = np.nonzero(d.max(2) > 14)
+        x0, y0 = max(xs.min() - 8, 0), max(ys.min() - 8, 0); x1, y1 = min(xs.max() + 9, W), min(ys.max() + 9, H)
+        crop = d[y0:y1, x0:x1]
+        big = cv2.resize(crop, ((x1 - x0) * UP, (y1 - y0) * UP), interpolation=cv2.INTER_LANCZOS4)
+        big = big + .5 * (big - cv2.GaussianBlur(big, (0, 0), 2.2))                    # crisp lines after the upscale
+        g0, g1 = max(x0 - 50, 0), max(y0 - 50, 0); g2, g3 = min(x1 + 50, W), min(y1 + 50, H)
+        glow = cv2.GaussianBlur(d, (0, 0), 9) * .6 + cv2.GaussianBlur(d, (0, 0), 26) * .9
+        out[n] = (np.clip(big, 0, 255), [int(x0), int(y0), int(x1 - x0), int(y1 - y0)],
+                  np.clip(glow[g1:g3, g0:g2] * 1.6, 0, 255), [int(g0), int(g1), int(g2 - g0), int(g3 - g1)])
+    return out
 
 
 def art():
-    """the mockup art that the 3D page draws on: itogi digits (RGB + draw-on order in alpha) and icon badges"""
+    """the mockup art the 3D page lights up: itogi neon digits (each with its glow) and icon badges; the gold banknote"""
+    jpg = lambda img, q=92: 'data:image/jpeg;base64,' + base64.b64encode(cv2.imencode('.jpg', img.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, q])[1].tobytes()).decode()
+    png = lambda img: 'data:image/png;base64,' + base64.b64encode(cv2.imencode('.png', img, [cv2.IMWRITE_PNG_COMPRESSION, 9])[1].tobytes()).decode()
     out = {}
-    def url(img, ext='.png'):
-        ok, b = cv2.imencode(ext, img, [cv2.IMWRITE_PNG_COMPRESSION, 9]); return 'data:image/png;base64,' + base64.b64encode(b.tobytes()).decode()
-    for n, st in [('d2a', '2'), ('d0', '0'), ('d2b', '2'), ('d6', '6')]:
-        rgb = cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', f'o_{n}.png'))
-        out[n], out[n + '_t'] = url(rgb), url(reveal(rgb, st))        # colour, draw-on order (separate: alpha would eat the colour)
-    for n in ['bHeart', 'bBasket', 'bCard', 'bBag']:
-        out[n] = url(cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', f'o_{n}.png'), cv2.IMREAD_UNCHANGED))
+    for n, (img, r, glow, gr) in itogi_digits(itogi_split()[1]).items():
+        out[n], out[n + '_r'], out[n + '_g'], out[n + '_gr'] = jpg(img), r, jpg(glow, 85), gr
+    for n, r in ITOGI_BADGES.items():
+        out[n], out[n + '_r'] = png(cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', f'o_{n}.png'), cv2.IMREAD_UNCHANGED)), list(r)
     bill = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(ROOT, 'stories', 'gold', 'bill-100000.jpg'), 'rb').read()).decode()
     open(os.path.join(ROOT, 'stories', 'art.js'), 'w').write('window.WRAPPED_ART = ' + json.dumps({'itogi': out, 'gold': {'bill': bill}}) + ';\n')
 
@@ -82,7 +120,7 @@ def art():
 def build():
     out = {}
     for sid in ['itogi', 'dinara', 'pays', 'friday', 'purchase', 'taxi', 'gold', 'top', 'streak', 'prime', 'sheikh', 'valeriya', 'yaraslav']:
-        if sid == 'itogi': img = itogi_bg()
+        if sid == 'itogi': img = itogi_split()[0]
         elif sid in PAINT: img = paint(*PAINT[sid])
         else:
             src, sg = PLATE[sid]
