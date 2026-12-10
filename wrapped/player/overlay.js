@@ -44,7 +44,7 @@
           t.style.cssText = style + `;font-size:${size}px;white-space:pre`; t.textContent = s; return t;
         };
         // fit: one measuring pass, then shrink the font if the line is too wide
-        const probe = make(svg, e.count ? text.replace(`{${e.count.key}}`, fmt(val(e.count.key))) : text, 0), full = probe.getComputedTextLength(); probe.remove();
+        const probe = make(svg, e.count ? text.replace(new RegExp(`\\{${e.count.key}\\}`, 'i'), fmt(val(e.count.key))) : text, 0), full = probe.getComputedTextLength(); probe.remove();
         if (full > p.maxWidth) size *= p.maxWidth / full;
         const lineT = e.animation.filter(t => !t.per), wordT = e.animation.filter(t => t.per === 'word');
         let parent = svg;
