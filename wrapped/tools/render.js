@@ -16,6 +16,8 @@ let playwright;
 try { playwright = require('playwright'); } catch { playwright = require('/opt/node22/lib/node_modules/playwright'); }
 
 const ROOT = path.join(__dirname, '..'), FPS = 30, W = 1080, H = 2360, MAX = 1e6, AIM = 968e3;
+// itogi: thousands of firework sparks do not fit in 1 MB without blocks and grey sparks — encoded by quality instead
+const BY_QUALITY = { itogi: 26 };
 const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel'), DEMO = ARGS.includes('--demo');
 const KEEP = ARGS.includes('--keep'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
 const LANGS = opt('lang', 'ru,en,uz').split(','), TMP = process.env.WRAPPED_TMP || os.tmpdir();
@@ -67,12 +69,19 @@ async function teaser(browser, id, lang, dir) {
 }
 
 // x265 two-pass to a size: the bitrate that fills AIM bytes; again a little lower if the file came out over MAX
+// (BY_QUALITY stories: one pass at that crf, no size cap)
 function encode(src, over, out, sec, tag, key = []) {
   const graph = over ? ['-framerate', String(FPS), '-i', path.join(over, '%04d.png'), '-filter_complex',
     `[1]scale=${W}:${H}[t];[0][t]overlay=eof_action=pass:format=yuv444,format=yuv420p`] : ['-vf', 'format=yuv420p'];
   const log = path.join(TMP, `x265-${tag}`);
   const x265 = p => ['-c:v', 'libx265', '-preset', 'slow', '-b:v', `${kbps}k`, '-x265-params',
     `pass=${p}:stats=${log}.log:aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error`];
+  const crf = BY_QUALITY[tag.split('-')[0]];
+  if (crf) {
+    ff('-i', src, ...graph, ...key, '-c:v', 'libx265', '-preset', 'slow', '-crf', String(crf), '-x265-params',
+      'aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error', ...BT709, '-tag:v', 'hvc1', '-an', '-movflags', '+faststart', out);
+    return fs.statSync(out).size;
+  }
   let kbps = Math.floor(AIM * 8 / sec / 1000 * .985), size = Infinity;
   for (let tries = 0; size > MAX && tries < 4; tries++) {
     ff('-i', src, ...graph, ...key, ...x265(1), '-an', '-f', 'null', '-');
