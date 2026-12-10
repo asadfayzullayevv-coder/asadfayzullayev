@@ -6,7 +6,7 @@
 //                                               fall; the app's receipt lies over them)
 //       --keep                                  keep the masters (re-encode fast)       gold --money-only   only money.mp4
 //   node tools/render.js [id,...] --preview     stories/<id>/preview.mp4 + poster.png — teaser + result with the text layer
-//                                               of overlay.html on top (what the app shows, ru), H.264 540×1180, to look at
+//                                               of overlay.html on top (what the app shows, ru), full size, HEVC Main10, to look at
 //   node tools/render.js --demo                 stories/gold/demo.mp4 — what the app does over teaser + result → money.mp4: the receipt tab
 //                                               tapped, the receipt opens, the merchants paged like stories (receipt.html)
 //   node tools/render.js --reel                 stories/reel.mp4 — the demo with texts: every preview.mp4 in story order
@@ -30,6 +30,10 @@ const KEEP = ARGS.includes('--keep'), MONEY_ONLY = ARGS.includes('--money-only')
 const TMP = process.env.WRAPPED_TMP || os.tmpdir();
 const TEXT = JSON.parse(fs.readFileSync(path.join(ROOT, 'stories', 'text.js'), 'utf8').replace(/^window\.WRAPPED_TEXT = /, '').replace(/;\s*$/, ''));
 const ORDER = Object.keys(TEXT);
+// the previews, the demo and the reel (for people to look at, not shipped): full size, HEVC Main10 like the clips, encoded
+// once (headers in every keyframe, so the reel joins them as they are)
+const SHOW = ['-c:v', 'libx265', '-preset', 'medium', '-crf', '20', '-x265-params', 'log-level=error:repeat-headers=1', '-tag:v', 'hvc1',
+  '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart'];
 const BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 // async: two stories render side by side, and a blocking call would stall the other one's browser
 const ff = (...a) => new Promise((ok, no) => spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...a], { stdio: ['ignore', 'inherit', 'inherit'] })
@@ -123,14 +127,13 @@ async function video(browser, id) {
 
 async function preview(browser, id) {
   const dir = path.join(ROOT, 'stories', id), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wrapped-' + id + '-'));
-  await frames(browser, `overlay.html?story=${id}&render=1`, 540 / 390, 0, { type: 'png', omitBackground: true },
+  await frames(browser, `overlay.html?story=${id}&render=1`, W / 390, 0, { type: 'png', omitBackground: true },
     (b, f) => fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.png'), b));
   execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', path.join(dir, 'teaser.mp4'), '-i', path.join(dir, 'result.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
-    '-filter_complex', '[0][1]concat=n=2:v=1:a=0,scale=540:1180[v];[v][2]overlay=shortest=1', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p',
-    '-movflags', '+faststart', path.join(dir, 'preview.mp4')]);
+    '-filter_complex', `[0][1]concat=n=2:v=1:a=0[v];[2]scale=${W}:${H}[t];[v][t]overlay=shortest=1:format=yuv444,format=yuv420p10le`, ...SHOW, path.join(dir, 'preview.mp4')]);
   const spec = JSON.parse(fs.readFileSync(path.join(dir, 'text.json'), 'utf8'));
   execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', String(Math.min(spec.shareAt + 1500, spec.duration - 100) / 1000),
-    '-i', path.join(dir, 'preview.mp4'), '-frames:v', '1', path.join(dir, 'poster.png')]);
+    '-i', path.join(dir, 'preview.mp4'), '-frames:v', '1', '-vf', 'scale=540:-2', path.join(dir, 'poster.png')]);
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('saved', `stories/${id}/preview.mp4`, (fs.statSync(path.join(dir, 'preview.mp4')).size / 1e6).toFixed(2), 'MB');
 }
@@ -138,11 +141,11 @@ async function preview(browser, id) {
 async function demo(browser) {                  // what the app shows: the tab is tapped, the receipt opens, the words and data come in, swipes
   const dir = path.join(ROOT, 'stories', 'gold'), tmp = fs.mkdtempSync(path.join(TMP, 'wrapped-demo-'));
   const tap = 6.0;                                // receipt.html TAP
-  await frames(browser, 'receipt.html?render=1', 540 / 390, 0, { type: 'png', omitBackground: true },
+  await frames(browser, 'receipt.html?render=1', W / 390, 0, { type: 'png', omitBackground: true },
     (b, f) => fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.png'), b));
   await ff('-i', path.join(dir, 'teaser.mp4'), '-i', path.join(dir, 'result.mp4'), '-i', path.join(dir, 'money.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
-    '-filter_complex', `[0][1]concat=n=2:v=1:a=0,trim=0:${tap + .15},setpts=PTS-STARTPTS,settb=AVTB[a];[2]setpts=PTS-STARTPTS,settb=AVTB[b];[a][b]xfade=transition=fade:duration=0.15:offset=${tap},scale=540:1180[bg];[bg][3]overlay=shortest=1`,
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(dir, 'demo.mp4'));
+    '-filter_complex', `[0][1]concat=n=2:v=1:a=0,trim=0:${tap + .15},setpts=PTS-STARTPTS,settb=AVTB[a];[2]setpts=PTS-STARTPTS,settb=AVTB[b];[a][b]xfade=transition=fade:duration=0.15:offset=${tap}[bg];[3]scale=${W}:${H}[t];[bg][t]overlay=shortest=1:format=yuv444,format=yuv420p10le`,
+    ...SHOW, path.join(dir, 'demo.mp4'));
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('saved stories/gold/demo.mp4', (fs.statSync(path.join(dir, 'demo.mp4')).size / 1e6).toFixed(2), 'MB');
 }
@@ -151,9 +154,8 @@ async function demo(browser) {                  // what the app shows: the tab i
   if (DEMO) { const b = await playwright.chromium.launch(); await demo(b); return b.close(); }
   if (REEL) {                                   // the demo with texts: every preview.mp4 in order, gold — its demo.mp4
     const files = ORDER.map(id => path.join(ROOT, 'stories', id, id === 'gold' ? 'demo.mp4' : 'preview.mp4'));
-    await ff(...files.flatMap(f => ['-i', f]), '-filter_complex', files.map((f, i) => `[${i}:v]setsar=1,fps=${FPS}[v${i}]`).join(';') + ';' +
-      files.map((f, i) => `[v${i}]`).join('') + `concat=n=${files.length}:v=1:a=0[out]`, '-map', '[out]',
-      '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(ROOT, 'stories', 'reel.mp4'));
+    const list = path.join(TMP, 'reel.txt'); fs.writeFileSync(list, files.map(f => `file '${f}'\n`).join(''));
+    await ff('-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-tag:v', 'hvc1', '-movflags', '+faststart', path.join(ROOT, 'stories', 'reel.mp4'));
     return console.log('saved stories/reel.mp4', (fs.statSync(path.join(ROOT, 'stories', 'reel.mp4')).size / 1e6).toFixed(2), 'MB');
   }
   const arg = ARGS.find(a => !a.startsWith('--'));
