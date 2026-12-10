@@ -152,30 +152,16 @@ function pose(o, ms, at, { dur = 1300, z = -1100, spin = -2.2, tilt = .4, roll =
   return a;
 }
 
-// ---- banknotes (so'm) for the money rain --------------------------------------------------------
-function billTexture(v, c0, c1) {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 240; const g = cv.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 512, 240); gr.addColorStop(0, c0); gr.addColorStop(1, c1);
-  g.fillStyle = gr; g.beginPath(); g.roundRect(0, 0, 512, 240, 16); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4; g.beginPath(); g.roundRect(14, 14, 484, 212, 10); g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2;
-  for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(130, 120, 30 + i * 9, 26 + i * 8, 0, 0, Math.PI * 2); g.stroke(); }
-  g.fillStyle = 'rgba(255,255,255,.85)';                      // pomegranate (anor): fruit and crown
-  g.beginPath(); g.arc(130, 128, 30, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.moveTo(116, 100); g.lineTo(122, 84); g.lineTo(130, 96); g.lineTo(138, 84); g.lineTo(144, 100); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 5;               // no text on the notes: a seal and stripes
-  g.beginPath(); g.arc(390, 120, 52, 0, Math.PI * 2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(390, 120, 38, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.35)'; [0, 1, 2].forEach(i => { g.beginPath(); g.roundRect(250, 52 + i * 18, 70 - i * 14, 8, 4); g.fill(); });
-  g.beginPath(); g.roundRect(34, 196, 120, 10, 5); g.fill();
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
-function moneyRain(root, n = 30) {
-  const kinds = [['200 000', '#5c4fd6', '#b9b2ff'], ['100 000', '#1f9a74', '#9be6c3'], ['50 000', '#c9771f', '#ffd39a']]
-    .map(([v, a, b]) => new THREE.MeshPhysicalMaterial({ map: billTexture(v, a, b), roughness: .45, clearcoat: .6, clearcoatRoughness: .3,
-      side: THREE.DoubleSide, emissive: new THREE.Color('#ffffff'), emissiveMap: null, emissiveIntensity: 0, envMapIntensity: .9 }));
+// ---- banknotes: the 100 000 so'm note (stories/gold/bill-100000.jpg) for the money rain ----------------------
+function moneyRain(root, ctx, n = 30) {
+  const mat = new THREE.MeshPhysicalMaterial({ map: ctx.tex(ART('gold', 'bill')), roughness: .5, clearcoat: .35, clearcoatRoughness: .3,
+    side: THREE.DoubleSide, envMapIntensity: .8 });
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',     // the back is not mirrored
+    'vec2 muv = gl_FrontFacing ? vMapUv : vec2(1.0 - vMapUv.x, vMapUv.y); diffuseColor *= texture2D(map, muv);'); };
+  const kinds = [mat];
   const bills = [];
   for (let i = 0; i < n; i++) {
-    const g = new THREE.PlaneGeometry(150, 70, 14, 4), m = new THREE.Mesh(g, kinds[i % 3]);
+    const g = new THREE.PlaneGeometry(150, 81, 14, 4), m = new THREE.Mesh(g, kinds[0]);
     m.userData = { p0: g.attributes.position.array.slice(), x: 20 + 350 * hash(i + 1), at: i * 62 + 160 * hash(i + 9),
       v: 250 + 110 * hash(i + 3), z: -260 + 420 * hash(i + 5), w: 1.6 + 1.4 * hash(i + 7), ph: 6.3 * hash(i + 11), flip: hash(i + 13) > .5 ? 1 : -1 };
     root.add(m); bills.push(m);
@@ -334,7 +320,7 @@ const STORIES = {
 
   gold: {                                          // only the light; the receipt is drawn by the app, money.mp4 when it opens
     bg: { amp: .12 }, rim: '#5aa0ff',
-    build(root, opt) { return opt.money ? { rain: moneyRain(root) } : {}; },
+    build(root, opt, ctx) { return opt.money ? { rain: moneyRain(root, ctx) } : {}; },
     animate(o, ms, R, opt) { if (o.rain) o.rain(ms - opt.from); },
   },
 

@@ -75,7 +75,8 @@ def art():
         out[n], out[n + '_t'] = url(rgb), url(reveal(rgb, st))        # colour, draw-on order (separate: alpha would eat the colour)
     for n in ['bHeart', 'bBasket', 'bCard', 'bBag']:
         out[n] = url(cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', f'o_{n}.png'), cv2.IMREAD_UNCHANGED))
-    open(os.path.join(ROOT, 'stories', 'art.js'), 'w').write('window.WRAPPED_ART = ' + json.dumps({'itogi': out}) + ';\n')
+    bill = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(ROOT, 'stories', 'gold', 'bill-100000.jpg'), 'rb').read()).decode()
+    open(os.path.join(ROOT, 'stories', 'art.js'), 'w').write('window.WRAPPED_ART = ' + json.dumps({'itogi': out, 'gold': {'bill': bill}}) + ';\n')
 
 
 def build():
