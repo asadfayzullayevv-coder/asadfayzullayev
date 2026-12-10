@@ -8,7 +8,8 @@
 //                                               of overlay.html on top (what the app shows, ru), H.264 540×1180, to look at
 //   node tools/render.js --demo                 stories/gold/demo.mp4 — what the app does over video.mp4 → money.mp4: the receipt tab
 //                                               tapped, the receipt opens, the merchants paged like stories (receipt.html)
-//   node tools/render.js --reel                 stories/reel.mp4 — every preview.mp4 in story order
+//   node tools/render.js --reel                 stories/reel.mp4 — the demo with texts: every preview.mp4 in story order
+//                                               (gold: demo.mp4)
 // How: the picture is filmed into a near-lossless master, then x265 two-pass at the bitrate that lands each file just
 // under 1 MB (MAX), checked.
 // Needs Playwright (Chromium) and ffmpeg.
@@ -141,12 +142,12 @@ async function demo(browser) {                  // what the app shows: the tab i
 
 (async () => {
   if (DEMO) { const b = await playwright.chromium.launch(); await demo(b); return b.close(); }
-  if (REEL) {
-    const list = path.join(os.tmpdir(), 'wrapped-reel.txt');
-    fs.writeFileSync(list, ORDER.map(id => `file '${path.join(ROOT, 'stories', id, 'preview.mp4')}'`).join('\n'));
-    execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart',
-      path.join(ROOT, 'stories', 'reel.mp4')]);
-    return console.log('saved stories/reel.mp4');
+  if (REEL) {                                   // the demo with texts: every preview.mp4 in order, gold — its demo.mp4
+    const files = ORDER.map(id => path.join(ROOT, 'stories', id, id === 'gold' ? 'demo.mp4' : 'preview.mp4'));
+    await ff(...files.flatMap(f => ['-i', f]), '-filter_complex', files.map((f, i) => `[${i}:v]setsar=1,fps=${FPS}[v${i}]`).join(';') + ';' +
+      files.map((f, i) => `[v${i}]`).join('') + `concat=n=${files.length}:v=1:a=0[out]`, '-map', '[out]',
+      '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(ROOT, 'stories', 'reel.mp4'));
+    return console.log('saved stories/reel.mp4', (fs.statSync(path.join(ROOT, 'stories', 'reel.mp4')).size / 1e6).toFixed(2), 'MB');
   }
   const arg = ARGS.find(a => !a.startsWith('--'));
   const queue = (arg ? arg.split(',') : ORDER).slice(), work = PREVIEW ? preview : video;
