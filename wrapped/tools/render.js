@@ -17,7 +17,7 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
 
 const ROOT = path.join(__dirname, '..'), FPS = 30, W = 1080, H = 2360, MAX = 1e6, AIM = 968e3;
 // itogi: thousands of firework sparks do not fit in 1 MB without blocks and grey sparks — encoded by quality instead
-const BY_QUALITY = { itogi: 26 };
+const BY_QUALITY = { itogi: 28 };
 const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel'), DEMO = ARGS.includes('--demo');
 const KEEP = ARGS.includes('--keep'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
 const LANGS = opt('lang', 'ru,en,uz').split(','), TMP = process.env.WRAPPED_TMP || os.tmpdir();
