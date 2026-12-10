@@ -1,0 +1,83 @@
+{
+ "story": "pays",
+ "stage": [
+  390,
+  852
+ ],
+ "duration": 9000,
+ "shareAt": 5530,
+ "video": "video.mp4",
+ "fields": [
+  {
+   "key": "payments_count",
+   "line": "t0",
+   "template": "{payments_count}",
+   "example": 1904,
+   "font": {
+    "family": "brand-display",
+    "capHeight": 82,
+    "italic": true,
+    "color": "#ecae01",
+    "uppercase": true
+   },
+   "position": {
+    "x": 195,
+    "baseline": 404,
+    "align": "center",
+    "maxWidth": 358
+   },
+   "animation": [
+    {
+     "at": 2500,
+     "dur": 1000,
+     "ease": "spring(0.45)",
+     "origin": [
+      195,
+      363.0
+     ],
+     "from": {
+      "scale": 1.7
+     },
+     "to": {}
+    },
+    {
+     "at": 2500,
+     "dur": 260,
+     "ease": "out",
+     "from": {
+      "opacity": 0
+     },
+     "to": {}
+    },
+    {
+     "at": 4120,
+     "dur": 520,
+     "ease": "out",
+     "fill": "none",
+     "origin": [
+      195,
+      363.0
+     ],
+     "keys": [
+      {
+       "scale": 1
+      },
+      {
+       "t": 0.3,
+       "scale": 1.1
+      },
+      {
+       "scale": 1
+      }
+     ]
+    }
+   ],
+   "count": {
+    "from": 0,
+    "at": 2620,
+    "dur": 1500,
+    "ease": "out"
+   }
+  }
+ ]
+}

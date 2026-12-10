@@ -27,3 +27,16 @@ COPY = {
 
 # where the brand-font digits can be cut from: (story, line index, characters of its first word)
 DIGIT_SOURCES = [('pays', 0, '1904'), ('coffee', 0, '194'), ('streak', 1, '18'), ('days', 0, '212')]
+
+# Personal data: the app draws these lines over the video (they are left out of video.mp4).
+#   line      index of the line in the scene
+#   key       field name in the API answer;  template: what is drawn ({key} → value)
+#   example   the value from the mockup
+FIELDS = {
+    'pays': [dict(line=0, key='payments_count', template='{payments_count}', example=1904)],
+    'kfc': [dict(line=0, key='top_merchant', template='{top_merchant} —', example='KFC')],
+    'yaraslav': [
+        dict(line=0, key='top_sender', template='{top_sender}', example='YARASLAV.M'),
+        dict(line=3, key='topups_count', template='{topups_count} раз закинул(а) кэш! Перешлите человеку без', example=98),
+    ],
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Итоги 2026 — видео + данные клиента поверх</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; }
+  .stage { position: relative; width: 390px; height: 852px; margin: 0 auto; overflow: hidden; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  html.render, html.render body { background: transparent; }
+</style></head>
+<body>
+<!-- ?story=yaraslav&top_sender=AZIZA.K&topups_count=143   — any field from fields.json can be passed
+     &render=1 — no video, transparent page, window.__ov.seek(ms) (used to make the comparison video) -->
+<div class="stage" id="stage"><video id="v" playsinline muted></video></div>
+<script src="stories/fields.js"></script>
+<script src="player/wrapped.js"></script>
+<script src="player/overlay.js"></script>
+<script>
+  const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav';
+  const spec = window.WRAPPED_FIELDS[id], data = {};
+  for (const [k, v] of Q) if (!['story', 'render'].includes(k)) data[k] = v;
+  const v = document.getElementById('v');
+  document.fonts.ready.then(() => {
+    const ov = window.__ov = new WrappedOverlay(document.getElementById('stage'), spec, data);
+    if (Q.get('render') === '1') { document.documentElement.classList.add('render'); v.remove(); return; }
+    v.src = `stories/${id}/${spec.video}`;
+    v.play().catch(() => (document.body.onclick = () => v.play()));
+    (function loop() { ov.seek(v.currentTime * 1000); requestAnimationFrame(loop); })();
+  });
+</script>
+</body></html>

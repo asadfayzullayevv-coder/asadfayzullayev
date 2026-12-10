@@ -157,7 +157,7 @@ def text(sid, meta, t):
     tr, subs = [], []
     for l in meta['lines']:
         x, y, w, h = l['box']
-        o = [round(x + w / 2, 1), round(y + h / 2, 1)]
+        o = [195 if l['kind'] == 'acc' else round(x + w / 2, 1), round(y + h / 2, 1)]     # key lines are centred
         if l['kind'] == 'acc':
             tr.append(T(f'line {l["id"]}: snaps in', l['id'], t, 1000, 'spring(0.45)', origin=o, **{"from": {"scale": 1.7}, "to": {}}))
             tr.append(T(f'line {l["id"]}: fades in', l['id'], t, 260, 'out', **{"from": {"opacity": 0}, "to": {}}))

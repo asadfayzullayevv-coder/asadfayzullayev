@@ -20,6 +20,9 @@
 
   if (RENDER || Q.get('status') === '1' || matchMedia('(min-width: 600px)').matches) phone.classList.add('chrome');
   if (RENDER) document.documentElement.classList.add('render');
+  // &clean=1: video for the app — no player UI, and the personal lines (&hide=t0,t3) left out
+  const CLEAN = Q.get('clean') === '1', HIDE = (Q.get('hide') || '').split(',').filter(Boolean);
+  if (CLEAN) phone.classList.remove('chrome');
 
   // status bar + home indicator (OS chrome, only for previews)
   ui.insertAdjacentHTML('beforeend', `
@@ -77,6 +80,7 @@
     tiltTo = { x: ((e.clientX - r.left) / r.width - .5) * 2, y: ((e.clientY - r.top) / r.height - .5) * 2 };
   });
 
+  const id = l => ORDER[cur] + '-' + l;
   function mount(i) {
     const id = ORDER[i], d = DATA[id];
     const h = $('div', 'story', deck);
@@ -89,6 +93,7 @@
     const prev = story && { h: host, s: story };
     const m = mount(i);
     cur = i; story = m.s; host = m.h;
+    if (CLEAN) { ui.style.display = 'none'; HIDE.forEach(l => { const e = host.querySelector('#' + id(l)); if (e) e.style.visibility = 'hidden'; }); }
     share.style.display = (m.d.content && m.d.content.share === false) ? 'none' : '';
     shareAt = (m.d.timeline && m.d.timeline.shareAt) || 0;
     fills.forEach((f, k) => (f.style.transform = `scaleX(${k < i ? 1 : 0})`));

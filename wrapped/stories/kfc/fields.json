@@ -1,0 +1,55 @@
+{
+ "story": "kfc",
+ "stage": [
+  390,
+  852
+ ],
+ "duration": 9500,
+ "shareAt": 5210,
+ "video": "video.mp4",
+ "fields": [
+  {
+   "key": "top_merchant",
+   "line": "t0",
+   "template": "{top_merchant} —",
+   "example": "KFC",
+   "font": {
+    "family": "brand-display",
+    "capHeight": 43,
+    "italic": true,
+    "color": "#f97316",
+    "uppercase": true
+   },
+   "position": {
+    "x": 195,
+    "baseline": 170,
+    "align": "center",
+    "maxWidth": 358
+   },
+   "animation": [
+    {
+     "at": 2500,
+     "dur": 1000,
+     "ease": "spring(0.45)",
+     "origin": [
+      195,
+      148.5
+     ],
+     "from": {
+      "scale": 1.7
+     },
+     "to": {}
+    },
+    {
+     "at": 2500,
+     "dur": 260,
+     "ease": "out",
+     "from": {
+      "opacity": 0
+     },
+     "to": {}
+    }
+   ]
+  }
+ ]
+}

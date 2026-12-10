@@ -64,6 +64,39 @@ s.play(); s.pause(); s.seek(ms); s.tilt(x, y); s.destroy();
 
 Треки — обычные ключевые кадры с пружинами, поэтому их можно 1:1 перенести в Lottie, Rive, SwiftUI или Compose.
 
+## Для приложения: видео + данные клиента поверх
+
+Видео не может быть персональным: у каждого клиента свои имя и цифры. Поэтому всё делится на две части.
+
+1. **`stories/<id>/video.mp4`** — общее для всех клиентов:
+   - фон, иллюстрация, заголовки и тизер на одном языке;
+   - HEVC (`hvc1`), 1080×2360, 30 кадров/с;
+   - без интерфейса плеера и без персональных строк;
+   - 13 карточек × 3 языка = 39 видео.
+2. **`stories/<id>/fields.json`** — что приложение рисует поверх видео:
+   - `key` — поле из API, `template` — как его вывести;
+   - `font`, `position` — шрифт и позиция в точках сцены 390×852;
+   - `position.maxWidth` — если имя длинное, шрифт уменьшается до этой ширины;
+   - `animation` — ключи и пружины, как в `timeline.json`;
+   - `count` — число пересчитывается от `from` до значения клиента;
+   - `shareAt` — когда показать кнопку «Поделиться».
+
+Все анимации поверх считаются от часов видео: каждый кадр `seek(player.currentTime)`. Так текст не может разойтись с видео даже при паузе или подтормаживании.
+
+Эталонная реализация — `player/overlay.js` (≈100 строк). Демо: `overlay.html?story=yaraslav&top_sender=AZIZA.K&topups_count=143`.
+
+Перенос в приложение:
+- **iOS:** `AVPlayer` + `AVPlayerLayer`, поверх — `CATextLayer` или `UILabel`. В `CADisplayLink` берём `player.currentTime()` и выставляем каждому полю масштаб, прозрачность и текст по ключам из `fields.json`.
+- **Android:** ExoPlayer (`PlayerView`), поверх — `TextView`. В `Choreographer` берём `player.currentPosition` и делаем то же самое.
+
+Прогресс‑бар, шапка, «Поделиться» и переходы между карточками — нативный интерфейс приложения.
+
+Что ещё нужно для полной версии:
+- файл фирменного шрифта (OTF/TTF) с кириллицей и узбекской латиницей. Сейчас в демо вместо него Inter Display;
+- тексты на трёх языках;
+- склонения в заголовках: «1 оплата / 2 оплаты / 5 оплат». Либо такие слова тоже уходят в поля, либо формулировки подбираются без склонений;
+- общая иллюстрация на случай, если у клиента другой любимый мерчант, не KFC.
+
 ## Тексты и данные
 
 `tools/texts.py`:
@@ -79,6 +112,8 @@ s.play(); s.pause(); s.seek(ms); s.tilt(x, y); s.destroy();
 python3 tools/scene.py pays,kfc,yaraslav
 python3 tools/timelines.py pays,kfc,yaraslav
 node tools/render.js pays,kfc,yaraslav
+node tools/render.js pays,kfc,yaraslav --clean   # video.mp4 для приложения
+python3 tools/fields.py                         # fields.json
 ```
 
 - `scene.py` — векторная сцена и `bundle.js`. Нужны `numpy`, `opencv-python`, `scipy`, `potracer`, `Pillow`.

@@ -207,5 +207,5 @@
   WrappedStory.prototype.$ = function (sel) { return sel[0] === '#' ? [...this.svg.querySelectorAll(sel)] : _$.call(this, sel); };
 
   G.WrappedStory = WrappedStory;
-  G.WrappedEase = { spring, ease };
+  G.WrappedEase = { spring, ease, easeFn, frames };
 })(window);
