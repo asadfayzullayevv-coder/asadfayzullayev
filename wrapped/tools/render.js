@@ -52,7 +52,7 @@ async function frames(browser, url, dpr, n, shot, push, until = Infinity) {
   const page = await browser.newPage({ viewport: { width: 390, height: 852 }, deviceScaleFactor: dpr });
   page.on('pageerror', e => console.error(url, 'page error:', e.message));
   await page.goto('file://' + path.join(ROOT, url));
-  await page.waitForFunction(() => window.__v || window.__ov);
+  await page.waitForFunction(() => window.__v || window.__ov, null, { timeout: 180e3 });
   await page.evaluate(() => document.fonts.ready);
   const api = await page.evaluate(() => (window.__v ? '__v' : '__ov'));
   const dur = await page.evaluate(a => (window[a].duration || 0), api);
@@ -160,7 +160,7 @@ async function demo(browser) {                  // what the app shows: the tab i
   }
   const arg = ARGS.find(a => !a.startsWith('--'));
   const queue = (arg ? arg.split(',') : ORDER).slice(), work = PREVIEW ? preview : video;
-  const P = Math.min(PREVIEW ? 4 : +opt('jobs', 2), queue.length);
+  const P = Math.min(PREVIEW ? 2 : +opt('jobs', 2), queue.length);
   await Promise.all(Array.from({ length: P }, async () => {
     const browser = await playwright.chromium.launch();
     for (let id; (id = queue.shift());) await work(browser, id);
