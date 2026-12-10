@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Итоги 2026 — Золотой состав: чек в видео, данные мерчанта от приложения</title>
+<title>Итоги 2026 — Золотой состав: чек от приложения поверх видео, мерчанты листаются как сторис</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; }
   .stage { position: relative; width: 390px; height: 852px; margin: 0 auto; overflow: hidden; }
@@ -12,8 +12,9 @@
   @font-face { font-family: 'Anor Display Upright'; font-weight: 900; src: url(fonts/AnorDisplay-Upright.otf); }
 </style></head>
 <body>
-<!-- ?lang=ru|en|uz   video.<lang>.mp4 loops; tap (or swipe left) on the receipt tab → money.<lang>.mp4: the paper opens in the
-     video, the app sets the merchant's data on it; swipe / tap on the open receipt → next merchant (shift+tap: back)
+<!-- ?lang=ru|en|uz   the app's language (the teaser, the words on the receipt; the videos have no words)
+     video.mp4 loops; the receipt tab slides in; tap (or swipe left) on it → money.mp4, the receipt springs open;
+     then like stories: swipe, or tap on the right / left half → next / previous merchant
      &render=1        transparent page with only what the app draws + a finger, window.__ov.seek(ms) (tools/render.js --demo) -->
 <div class="stage" id="stage">
   <video id="v" playsinline muted></video><video id="m" playsinline muted style="opacity:0"></video>
@@ -26,19 +27,19 @@
 <script>
   const Q = new URLSearchParams(location.search), lang = Q.get('lang') || 'ru', spec = window.WRAPPED_TEXT.gold, R = spec.receipt;
   const RENDER = Q.get('render') === '1', stage = document.getElementById('stage'), v = document.getElementById('v'), m = document.getElementById('m');
-  const TAP = 6000, NEXT = [3300, 5600];        // the demo: tap on the tab at 6 s of the story; next merchant at these ms of money
+  const TAP = 6000, NEXT = [3300, 5300, 7300];   // the demo: tap on the tab at 6 s of the story; next merchant at these ms of money
   Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
-    const text = new WrappedText(stage, { ...spec, elements: spec.elements.filter(e => !['teaser', 'beat'].includes(e.role)) }, {});  // the teaser is in the video
-    const layer = document.createElement('div'); layer.style.cssText = 'position:absolute;inset:0;opacity:0'; stage.insertBefore(layer, document.getElementById('f'));
-    let rc = null;
-    const fresh = () => { layer.innerHTML = ''; rc = new WrappedReceipt(layer, R, R.merchants.example); layer.style.opacity = 1; };
+    const text = new WrappedText(stage, { ...spec, elements: [...spec.teasers[lang], ...spec.elements] }, {});
+    const layer = document.createElement('div'); layer.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+    stage.insertBefore(layer, document.getElementById('f'));
+    const rc = new WrappedReceipt(layer, R, R.merchants.example, lang);
     if (RENDER) {
       document.documentElement.classList.add('render'); v.remove(); m.remove();
-      const f = document.getElementById('f'); fresh();
-      window.__ov = { duration: TAP + 7600, tap: TAP, seek(ms) {
+      const f = document.getElementById('f'), done = {};
+      window.__ov = { duration: TAP + 10000, tap: TAP, seek(ms) {
         text.seek(Math.min(ms, spec.duration));
-        layer.style.opacity = ms >= TAP ? 1 : 0;
-        const mm = ms - TAP; if (mm >= 0) { NEXT.forEach(t => { if (mm >= t && !rc['n' + t]) { rc['n' + t] = 1; rc.go(1, t); } }); rc.seek(mm); }
+        const mm = ms - TAP;
+        if (mm < 0) rc.seek(ms); else { NEXT.forEach(t => { if (mm >= t && !done[t]) { done[t] = 1; rc.go(1, t); } }); rc.seek(mm, { money: true }); }
         const touch = [[TAP - 250, 352, 520], ...NEXT.map(t => [TAP + t - 250, 300, 540])].find(([t]) => ms >= t && ms < t + 400);
         if (touch) { const u = (ms - touch[0]) / 400; f.style.left = touch[1] - (u > .55 ? 60 * (u - .55) : 0) + 'px'; f.style.top = touch[2] + 'px';
           f.style.opacity = Math.sin(Math.PI * u) * .95; } else f.style.opacity = 0;
@@ -46,21 +47,28 @@
       return;
     }
     // live: what the app does
-    let open = false, t0 = 0;
-    v.src = `stories/gold/video.${lang}.mp4`; m.src = `stories/gold/${R.money.video[lang]}`;
+    let open = false, t0 = 0, sx = null;
+    v.src = `stories/gold/${spec.video}`; m.src = `stories/gold/${R.money.video}`;
     const loop = (el, L) => el.addEventListener('timeupdate', () => { if (el.currentTime * 1000 >= L.end - 60) { el.currentTime = L.start / 1000; el.play(); } });
     loop(v, spec.loop); loop(m, R.money.loop);
     v.play().catch(() => (document.body.onclick = () => v.play()));
+    const at = e => { const b = stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const inTab = (x, y) => x >= R.tab.x - 20 && y >= R.tab.y && y <= R.tab.y + R.tab.h;
+    stage.addEventListener('pointerdown', e => (sx = at(e)[0]));
     stage.addEventListener('pointerup', e => {
-      const b = stage.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-      if (!open && inTab(x, y)) {                      // the tab → money.<lang>.mp4 from the start, haptic, data
-        open = true; m.currentTime = 0; m.play(); m.style.opacity = 1; v.style.opacity = 0; fresh(); t0 = performance.now();
+      const [x, y] = at(e), dx = sx == null ? 0 : x - sx;
+      if (!open && inTab(x, y)) {                      // the tab → money.mp4 from the start, haptic, the receipt opens
+        open = true; m.currentTime = 0; m.play(); m.style.opacity = 1; v.style.opacity = 0; t0 = performance.now();
         if (navigator.vibrate) navigator.vibrate(12);
-      } else if (open) rc.go(e.shiftKey ? -1 : 1, performance.now() - t0);
+      } else if (open && y >= R.paper.y && y <= R.paper.y + R.paper.h)       // like stories: swipe, or tap on a half
+        rc.go(Math.abs(dx) > 30 ? (dx < 0 ? 1 : -1) : x > 195 ? 1 : -1, performance.now() - t0);
     });
-    let tt = 0;                     // the headline plays once; the background loops; the receipt data has its own clock (money loops)
-    (function tick() { tt = Math.max(tt, v.currentTime * 1000); text.seek(Math.min(spec.duration, tt)); if (open) rc.seek(performance.now() - t0); requestAnimationFrame(tick); })();
+    let tt = 0;                     // the headline plays once; the background loops; the receipt has its own clock after the tap
+    (function tick() {
+      tt = Math.max(tt, v.currentTime * 1000); text.seek(Math.min(spec.duration, tt));
+      open ? rc.seek(performance.now() - t0, { money: true }) : rc.seek(v.currentTime * 1000);
+      requestAnimationFrame(tick);
+    })();
   });
 </script>
 </body></html>

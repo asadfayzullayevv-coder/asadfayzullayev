@@ -7,10 +7,509 @@
  "duration": 10000,
  "reveal": 2500,
  "shareAt": 4750,
- "video": {
-  "ru": "video.ru.mp4",
-  "en": "video.en.mp4",
-  "uz": "video.uz.mp4"
+ "video": "video.mp4",
+ "teasers": {
+  "ru": [
+   {
+    "role": "teaser",
+    "text": "Где вы бывали",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "чаще всего?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 3,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Чек уже печатается…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ],
+  "en": [
+   {
+    "role": "teaser",
+    "text": "Where did you go",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "most often?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 4,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Printing the receipt…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "teaser",
+    "text": "Qayerda eng koʻp",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "boʻldingiz?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 3,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Chek chop etilmoqda…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ]
  },
  "elements": [
   {
@@ -154,26 +653,89 @@
   "end": 10000
  },
  "receipt": {
-  "about": "Бумага чека — в видео: в video.<lang>.mp4 язычок у правого края с подсказкой, в money.<lang>.mp4 он раскрывается и остаётся открытым, купюры падают за ним. Приложение ставит на чек только данные мерчанта (fields): логотип, название и две цифры. Тап или свайп влево по `tab` → money.<lang>.mp4 с начала (кроссфейд `crossfade`), haptic. С `dataIn.at` — данные первого мерчанта, цифры набегают. Свайп по открытому чеку — следующий / предыдущий мерчант (данные меняются, бумага та же). money.<lang>.mp4 доиграл до `loop.end` → снова с `loop.start`.",
+  "about": "Чек рисует приложение поверх видео (в видео его нет: он листается). Одна длинная бумага, на ней страница на каждого мерчанта (merchants, до 5). 1) video.mp4: с `tab.slideIn` справа выезжает язычок бумаги с подсказкой `text[lang].hint`, иногда подёргивается (`tab.nudge`). 2) Тап или свайп влево по `tab` → money.mp4 с начала (кроссфейд `money.crossfade`), haptic; бумага пружиной раскрывается до `paper.x` (`open`), подсказка гаснет, с `dataIn.at` появляются данные первого мерчанта, цифры набегают. 3) Дальше — как сторис: свайп (бумага едет за пальцем) или тап по правой/левой половине чека → следующий / предыдущий мерчант, бумага сдвигается ровно на `pager.pageWidth`: на 1-й странице видны зубцы слева, со 2-й бумага на всю ширину экрана. На каждой странице — подписи `labels` и данные `fields`, цифры набегают при первом показе страницы. money.mp4 доиграл до `money.loop.end` → снова с `money.loop.start`. Эталон: player/receipt.js, receipt.html.",
+  "paper": {
+   "x": 16,
+   "y": 312,
+   "h": 378,
+   "color": "#ffffff",
+   "teeth": {
+    "edge": "left",
+    "count": 12,
+    "depth": 18
+   },
+   "shadow": {
+    "color": "#000000",
+    "opacity": 0.18,
+    "blur": 24,
+    "y": 8
+   },
+   "divider": {
+    "y": 593,
+    "x0": 34,
+    "dash": [
+     3,
+     3
+    ],
+    "color": "#cfcfcf",
+    "width": 1,
+    "to": "end of the paper"
+   },
+   "asset": "receipt-paper.svg"
+  },
   "tab": {
    "x": 318,
    "y": 312,
    "w": 72,
-   "h": 378
+   "h": 378,
+   "slideIn": {
+    "fromX": 420,
+    "at": 2500,
+    "dur": 450,
+    "ease": "outCubic"
+   },
+   "nudge": {
+    "every": 3500,
+    "at": 1000,
+    "dur": 700,
+    "dx": -16,
+    "curve": "dx·sin²(π·p/dur), p = (t − at) mod every, after the slide-in"
+   },
+   "hint": {
+    "x": 354,
+    "y": 501,
+    "rotate": 90,
+    "align": "center",
+    "font": {
+     "family": "Inter",
+     "size": 14,
+     "color": "#6b6b6b"
+    }
+   }
   },
   "money": {
-   "video": {
-    "ru": "money.ru.mp4",
-    "en": "money.en.mp4",
-    "uz": "money.uz.mp4"
-   },
+   "video": "money.mp4",
    "crossfade": 150,
-   "opened": 600,
    "duration": 13000,
    "loop": {
     "start": 6000,
     "end": 13000
    }
+  },
+  "open": {
+   "dur": 600,
+   "spring": "1 - exp(-7u)*(cos(5u) + 1.4*sin(5u))",
+   "hintFade": 180,
+   "haptic": "light"
+  },
+  "pager": {
+   "pageWidth": 390,
+   "gesture": "swipe | tap right/left half",
+   "snap": {
+    "dur": 320,
+    "ease": "out"
+   },
+   "count": "on the first show of a page, from 0"
   },
   "dataIn": {
    "at": 560,
@@ -182,16 +744,24 @@
    "fromY": 10,
    "stagger": 70
   },
-  "next": {
-   "gesture": "swipe",
-   "out": {
-    "dur": 160,
-    "toX": -24
+  "labels": {
+   "count": {
+    "x": 104,
+    "baseline": 467,
+    "font": {
+     "family": "Inter",
+     "size": 15,
+     "color": "#6b6b6b"
+    }
    },
-   "in": {
-    "dur": 260,
-    "fromX": 24,
-    "ease": "out"
+   "amount": {
+    "x": 104,
+    "baseline": 633,
+    "font": {
+     "family": "Inter",
+     "size": 15,
+     "color": "#6b6b6b"
+    }
    }
   },
   "fields": {
@@ -246,6 +816,23 @@
     "group": " "
    }
   },
+  "text": {
+   "ru": {
+    "hint": "Потяните влево, чтобы увидеть чек",
+    "count": "Количество оплат:",
+    "amount": "Общая сумма (сум)"
+   },
+   "en": {
+    "hint": "Swipe left to see the receipt",
+    "count": "Number of payments:",
+    "amount": "Total amount (UZS)"
+   },
+   "uz": {
+    "hint": "Chekni koʻrish uchun chapga suring",
+    "count": "Toʻlovlar soni:",
+    "amount": "Umumiy summa (soʻm)"
+   }
+  },
   "merchants": {
    "key": "top_merchants",
    "max": 5,
@@ -281,97 +868,6 @@
      "logo": "stories/gold/logos/embassy.png"
     }
    ]
-  },
-  "paper": {
-   "closed": {
-    "x": 318,
-    "y": 312,
-    "w": 72,
-    "h": 378
-   },
-   "open": {
-    "x": 16,
-    "y": 312,
-    "w": 374,
-    "h": 378
-   },
-   "color": "#ffffff",
-   "teeth": {
-    "edge": "left",
-    "count": 12,
-    "depth": 18
-   },
-   "shadow": {
-    "color": "#000000",
-    "opacity": 0.18,
-    "blur": 24
-   },
-   "slideIn": {
-    "at": 2500,
-    "dur": 450
-   },
-   "nudge": {
-    "every": 3500,
-    "at": 1000,
-    "dur": 700,
-    "dx": -16
-   },
-   "hint": {
-    "x": 354,
-    "y": 501,
-    "rotate": 90,
-    "font": {
-     "family": "Inter",
-     "size": 14,
-     "color": "#6b6b6b"
-    }
-   },
-   "countLabel": {
-    "x": 104,
-    "baseline": 467,
-    "font": {
-     "family": "Inter",
-     "size": 15,
-     "color": "#6b6b6b"
-    }
-   },
-   "divider": {
-    "y": 593,
-    "x0": 34,
-    "x1": 390,
-    "dash": [
-     3,
-     3
-    ],
-    "color": "#cfcfcf"
-   },
-   "amountLabel": {
-    "x": 104,
-    "baseline": 633,
-    "font": {
-     "family": "Inter",
-     "size": 15,
-     "color": "#6b6b6b"
-    }
-   },
-   "text": {
-    "ru": {
-     "hint": "Потяните влево, чтобы увидеть чек",
-     "count": "Количество оплат:",
-     "amount": "Общая сумма (сум)"
-    },
-    "en": {
-     "hint": "Swipe left to see the receipt",
-     "count": "Number of payments:",
-     "amount": "Total amount (UZS)"
-    },
-    "uz": {
-     "hint": "Chekni koʻrish uchun chapga suring",
-     "count": "Toʻlovlar soni:",
-     "amount": "Umumiy summa (soʻm)"
-    }
-   }
   }
- },
- "teaserInVideo": true
+ }
 }

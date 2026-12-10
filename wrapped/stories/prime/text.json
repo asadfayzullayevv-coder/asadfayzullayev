@@ -7,10 +7,509 @@
  "duration": 9500,
  "reveal": 2500,
  "shareAt": 4860,
- "video": {
-  "ru": "video.ru.mp4",
-  "en": "video.en.mp4",
-  "uz": "video.uz.mp4"
+ "video": "video.mp4",
+ "teasers": {
+  "ru": [
+   {
+    "role": "teaser",
+    "text": "Когда ваша карта",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "работает активнее всего?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 3,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Включаем эфир…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ],
+  "en": [
+   {
+    "role": "teaser",
+    "text": "When is your card",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "at its busiest?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 4,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Going live…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "teaser",
+    "text": "Kartangiz qachon",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "eng faol ishlaydi?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 2,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Efirga chiqamiz…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ]
  },
  "elements": [
   {
@@ -188,6 +687,5 @@
     }
    ]
   }
- ],
- "teaserInVideo": true
+ ]
 }

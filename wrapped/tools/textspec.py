@@ -1,11 +1,12 @@
-"""stories/<id>/text.json — every text of a story, for the app to set over video.<lang>.mp4.
+"""stories/<id>/text.json — every text of a story, for the app to set over video.mp4.
 
-The video holds the background, the art, the bank logo and the teaser (step 1: the same words for every
-client, so it is filmed in: one video per language, `video` = {ru, en, uz: file}). The app draws every other text itself (headline, punchline, personal data) from this layout. Coordinates are
+The video holds only the picture: background, art and the bank logo — no words, so one file serves every client
+and every language. The app draws every text itself from this layout: `teasers` (step 1, the same for every client:
+{ru, en, uz} — take the app's language) and `elements` (headline, punchline, personal data). Coordinates are
 points of the 390×852 stage, times are ms from the start of the video.
 
 Each element:
-  role       pre | headline | punchline  (the teaser and beat lines are in the video)
+  role       teaser | beat (in `teasers`) | pre | headline | punchline
   text       the text; {key} is a field from the API, `data` holds the example value from the mockup
   font       family, style, capHeight (brand font: size it so capital letters are this tall) or size
   position   x (centre), baseline, maxWidth: shrink the font to fit
@@ -27,7 +28,6 @@ import texts as CP
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 REVEAL = 2500
-IN_VIDEO = ('teaser', 'beat')                   # the teaser is the same for every client: it is in video.<lang>.mp4
 DUR = dict(gold=10000)                           # default 9500
 LOOP = dict(gold=dict(start=3000, end=10000))    # the app loops this part while it waits for the pull
 MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
@@ -89,8 +89,7 @@ def build(sid, geo):
     R = REVEAL
     els = []
     acc = next(l['color'] for l in heads if l['kind'] == 'acc') if 'colors' not in cp else cp['colors'][0]
-    # step 1: teaser — hook words rise, the beat line, everything lifts away at the reveal (in the video, per language)
-    els += teaser(*cp['teaser'])
+    # step 1: the teaser — `teasers` (per language), drawn by the app like every other text
     # step 2: headline — the key line snaps in (a number counts up), the other words rise one by one
     t = R
     sub_font = dict(family='Inter', weight=CP.SUB['weight'], size=CP.SUB['size'], letterSpacing=CP.SUB['spacing'], color='#ffffff', tabularNumbers=True)
@@ -136,50 +135,71 @@ def build(sid, geo):
         if cnt: e['count'] = dict(key=cnt[0], **{'from': 0}, at=a + 150, dur=1100, ease='out')
         els.append(e)
     share = t + 110 * (len(cp['sub']) - 1) + 1100
-    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, video={l: f'video.{l}.mp4' for l in CP.LANGS}, elements=els)
+    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, video='video.mp4', teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=els)
     if sid in LOOP: spec['loop'] = LOOP[sid]
-    if sid == 'gold': spec['receipt'] = receipt()
+    if sid == 'gold':
+        spec['receipt'] = receipt()
+        open(os.path.join(ROOT, 'stories', sid, 'receipt-paper.svg'), 'w').write(paper_svg(spec['receipt']))
     d = os.path.join(ROOT, 'stories', sid); os.makedirs(d, exist_ok=True)
-    app = dict(spec, elements=[e for e in els if e['role'] not in IN_VIDEO], teaserInVideo=True)
-    spec['teasers'] = {l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}       # for video.html (stories/text.js) only
-    json.dump(app, open(os.path.join(d, 'text.json'), 'w'), ensure_ascii=False, indent=1)
-    print(sid, len(app['elements']), 'texts for the app, share at', share)
+    json.dump(spec, open(os.path.join(d, 'text.json'), 'w'), ensure_ascii=False, indent=1)
+    print(sid, len(els), 'texts + the teaser, share at', share)
     return spec
 
 
 def receipt():
-    """Золотой состав: the receipt paper is in the video (closed tab in video.<lang>.mp4, it opens in money.<lang>.mp4);
-    the app only sets the merchant's data on it — logo, name and two numbers — at the positions in `fields`"""
+    """Золотой состав: the receipt is drawn by the app over the videos — in video.mp4 a tab at the right edge, after the
+    tap money.mp4 (banknotes fall behind it) and the receipt opens: one long paper, a page per merchant, paged like stories.
+    Points of the 390×852 stage; on every page its coordinates are the screen's."""
     r = CP.RECEIPT
     num = dict(family='Anor Display', style='Upright', capHeight=26, color='#1a1a1a')
+    lab = dict(family='Inter', size=15, color='#6b6b6b')
     return dict(
-        about='Бумага чека — в видео: в video.<lang>.mp4 язычок у правого края с подсказкой, в money.<lang>.mp4 он раскрывается '
-              'и остаётся открытым, купюры падают за ним. Приложение ставит на чек только данные мерчанта (fields): логотип, '
-              'название и две цифры. Тап или свайп влево по `tab` → money.<lang>.mp4 с начала (кроссфейд `crossfade`), '
-              'haptic. С `dataIn.at` — данные первого мерчанта, цифры набегают. Свайп по открытому чеку — следующий / '
-              'предыдущий мерчант (данные меняются, бумага та же). money.<lang>.mp4 доиграл до `loop.end` → снова с `loop.start`.',
-        tab=dict(x=318, y=312, w=72, h=378),
-        money=dict(video={l: f'money.{l}.mp4' for l in CP.LANGS}, crossfade=150, opened=600, duration=13000,
-                   loop=dict(start=6000, end=13000)),
+        about='Чек рисует приложение поверх видео (в видео его нет: он листается). Одна длинная бумага, на ней страница на '
+              'каждого мерчанта (merchants, до 5). 1) video.mp4: с `tab.slideIn` справа выезжает язычок бумаги с подсказкой '
+              '`text[lang].hint`, иногда подёргивается (`tab.nudge`). 2) Тап или свайп влево по `tab` → money.mp4 с начала '
+              '(кроссфейд `money.crossfade`), haptic; бумага пружиной раскрывается до `paper.x` (`open`), подсказка гаснет, '
+              'с `dataIn.at` появляются данные первого мерчанта, цифры набегают. 3) Дальше — как сторис: свайп (бумага '
+              'едет за пальцем) или тап по правой/левой половине чека → следующий / предыдущий мерчант, бумага сдвигается '
+              'ровно на `pager.pageWidth`: на 1-й странице видны зубцы слева, со 2-й бумага на всю ширину экрана. На каждой '
+              'странице — подписи `labels` и данные `fields`, цифры набегают при первом показе страницы. money.mp4 доиграл '
+              'до `money.loop.end` → снова с `money.loop.start`. Эталон: player/receipt.js, receipt.html.',
+        # the paper: white, zigzag teeth on the left edge; its left edge (tips of the teeth) at x on page 1, x − pageWidth·i on page i+1
+        paper=dict(x=16, y=312, h=378, color='#ffffff', teeth=dict(edge='left', count=12, depth=18),
+                   shadow=dict(color='#000000', opacity=.18, blur=24, y=8),
+                   divider=dict(y=593, x0=34, dash=[3, 3], color='#cfcfcf', width=1, to='end of the paper'),
+                   asset='receipt-paper.svg'),
+        # closed, in video.mp4: the paper's left edge at tab.x; tap area = tab
+        tab=dict(x=318, y=312, w=72, h=378,
+                 slideIn=dict(fromX=420, at=REVEAL, dur=450, ease='outCubic'),
+                 nudge=dict(every=3500, at=1000, dur=700, dx=-16, curve='dx·sin²(π·p/dur), p = (t − at) mod every, after the slide-in'),
+                 hint=dict(x=354, y=501, rotate=90, align='center', font=dict(family='Inter', size=14, color='#6b6b6b'))),
+        money=dict(video='money.mp4', crossfade=150, duration=13000, loop=dict(start=6000, end=13000)),
+        # the tap: the left edge goes tab.x → paper.x by spring(t/dur), spring(u) = 1 − e^(−7u)·(cos 5u + 1.4·sin 5u), u ≥ 1 → 1
+        open=dict(dur=600, spring='1 - exp(-7u)*(cos(5u) + 1.4*sin(5u))', hintFade=180, haptic='light'),
+        pager=dict(pageWidth=390, gesture='swipe | tap right/left half', snap=dict(dur=320, ease='out'), count='on the first show of a page, from 0'),
         dataIn=dict(at=560, dur=380, ease='out', fromY=10, stagger=70),
-        next=dict(gesture='swipe', out=dict(dur=160, toX=-24), **{'in': dict(dur=260, fromX=24, ease='out')}),
+        labels=dict(count=dict(x=104, baseline=467, font=lab), amount=dict(x=104, baseline=633, font=lab)),
         fields=dict(
             logo=dict(x=104, y=328, w=60, h=60, radius=0, fit='contain'),
             name=dict(x=104, baseline=425, maxWidth=270, font=dict(num, uppercase=True), shrinkToFit=True),
             count=dict(x=104, baseline=520, font=num, countUp=dict(dur=900, ease='out')),
             amount=dict(x=104, baseline=670, font=num, countUp=dict(dur=1100, ease='out'), group=' '),
         ),
+        text=r['paper'],
         merchants=dict(key='top_merchants', max=5, example=r['merchants']),
-        # how the video draws the paper (tools/render.js, video.html) — the app does not draw it
-        paper=dict(closed=dict(x=318, y=312, w=72, h=378), open=dict(x=16, y=312, w=374, h=378), color='#ffffff',
-                   teeth=dict(edge='left', count=12, depth=18), shadow=dict(color='#000000', opacity=.18, blur=24),
-                   slideIn=dict(at=REVEAL, dur=450), nudge=dict(every=3500, at=1000, dur=700, dx=-16),
-                   hint=dict(x=354, y=501, rotate=90, font=dict(family='Inter', size=14, color='#6b6b6b')),
-                   countLabel=dict(x=104, baseline=467, font=dict(family='Inter', size=15, color='#6b6b6b')),
-                   divider=dict(y=593, x0=34, x1=390, dash=[3, 3], color='#cfcfcf'),
-                   amountLabel=dict(x=104, baseline=633, font=dict(family='Inter', size=15, color='#6b6b6b')),
-                   text=r['paper']),
     )
+
+
+def paper_svg(R):
+    """stories/gold/receipt-paper.svg — the paper for page 1 (teeth + one page of body + the divider); repeat the body"""
+    P, T = R['paper'], R['paper']['teeth']
+    w, h, d = 18 + 390, P['h'], P['h'] / T['count']
+    path = f"M{T['depth']} 0 L{w} 0 L{w} {h} L{T['depth']} {h}" + ''.join(
+        f" L0 {(i + .5) * d:g} L{T['depth']} {i * d:g}" for i in range(T['count'] - 1, -1, -1))
+    D = P['divider']; y = D['y'] - P['y'] + .5
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<path d="{path}Z" fill="{P["color"]}"/><line x1="{D["x0"] - P["x"]}" x2="{w}" y1="{y}" y2="{y}" '
+            f'stroke="{D["color"]}" stroke-width="{D["width"]}" stroke-dasharray="{D["dash"][0]} {D["dash"][1]}"/></svg>\n')
 
 
 if __name__ == '__main__':
@@ -188,6 +208,6 @@ if __name__ == '__main__':
     for sid in CP.ORDER:
         src = CP.COPY[sid].get('like', sid)
         if src not in geo: geo[src] = measure(src)
-    # stories/text.js (file:// cannot fetch JSON): every text, the teaser too — video.html bakes it into the video
+    # stories/text.js (file:// cannot fetch JSON): the same as the text.json files
     every = {sid: build(sid, geo) for sid in CP.ORDER}
     open(os.path.join(ROOT, 'stories', 'text.js'), 'w').write('window.WRAPPED_TEXT = ' + json.dumps(every, ensure_ascii=False) + ';\n')

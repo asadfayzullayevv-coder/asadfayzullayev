@@ -1,17 +1,16 @@
 // The videos for the app and the previews, frame-exact (deterministic seek).
-//   node tools/render.js [id,id,...]            stories/<id>/video.<lang>.mp4 for ru, en, uz — 1080×2360 HEVC (hvc1):
-//                                               background, 3D art, bank logo and the teaser in that language; no other
-//                                               text, no UI (the app sets it from text.json). gold: + the receipt paper,
-//                                               and money.<lang>.mp4 (it opens, banknotes fall)
-//       --lang=ru,en                            only these languages      --keep  keep the masters (re-encode fast)
-//       gold --money-only                       only money.<lang>.mp4
-//   node tools/render.js [id,...] --preview     stories/<id>/preview.mp4 + poster.png — video.ru.mp4 with the text layer
-//                                               of overlay.html on top (what the app shows), H.264 540×1180, to look at
-//   node tools/render.js --demo                 stories/gold/demo.mp4 — the tab tapped, the receipt opens (money.ru.mp4), the app's
-//                                               merchant data on it, two swipes to the next merchants
-//   node tools/render.js --reel                 stories/reel.mp4 — every video.ru.mp4 in story order (what the app plays)
-// How: the picture is filmed once per story into a near-lossless master; each language's teaser is filmed alone on
-// transparent and laid over it; then x265 two-pass at the bitrate that lands each file just under 1 MB (MAX), checked.
+//   node tools/render.js [id,id,...]            stories/<id>/video.mp4 — 1080×2360 HEVC (hvc1): background, 3D art and
+//                                               the bank logo; no words, no UI (one file for every language: the app sets
+//                                               every text, the teaser too, from text.json). gold: + money.mp4 (banknotes
+//                                               fall; the app's receipt lies over them)
+//       --keep                                  keep the masters (re-encode fast)       gold --money-only   only money.mp4
+//   node tools/render.js [id,...] --preview     stories/<id>/preview.mp4 + poster.png — video.mp4 with the text layer
+//                                               of overlay.html on top (what the app shows, ru), H.264 540×1180, to look at
+//   node tools/render.js --demo                 stories/gold/demo.mp4 — what the app does over video.mp4 → money.mp4: the receipt tab
+//                                               tapped, the receipt opens, the merchants paged like stories (receipt.html)
+//   node tools/render.js --reel                 stories/reel.mp4 — every preview.mp4 in story order
+// How: the picture is filmed into a near-lossless master, then x265 two-pass at the bitrate that lands each file just
+// under 1 MB (MAX), checked.
 // Needs Playwright (Chromium) and ffmpeg.
 const path = require('path'), fs = require('fs'), os = require('os');
 const { spawn, execFileSync } = require('child_process');
@@ -24,7 +23,7 @@ const ROOT = path.join(__dirname, '..'), FPS = 30, W = 1080, H = 2360, MAX = 1e6
 const BY_QUALITY = { itogi: 28, 'gold-money': 28 };
 const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel'), DEMO = ARGS.includes('--demo');
 const KEEP = ARGS.includes('--keep'), MONEY_ONLY = ARGS.includes('--money-only'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
-const LANGS = opt('lang', 'ru,en,uz').split(','), TMP = process.env.WRAPPED_TMP || os.tmpdir();
+const TMP = process.env.WRAPPED_TMP || os.tmpdir();
 const TEXT = JSON.parse(fs.readFileSync(path.join(ROOT, 'stories', 'text.js'), 'utf8').replace(/^window\.WRAPPED_TEXT = /, '').replace(/;\s*$/, ''));
 const ORDER = Object.keys(TEXT);
 const BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
@@ -62,16 +61,8 @@ async function frames(browser, url, dpr, n, shot, push, until = Infinity) {
 async function master(browser, id, q, out) {
   const part = out.replace('.mkv', '.part.mkv'), enc = encoder(part, ['-c:v', 'png'], ['-vf', `scale=${W}:${H}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv444p`,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '2', ...BT709]);
-  const n = await frames(browser, `video.html?story=${id}&render=1&layer=base${q}`, W / 390, 0, { type: 'png' }, b => enc.push(b));
+  const n = await frames(browser, `video.html?story=${id}&render=1${q}`, W / 390, 0, { type: 'png' }, b => enc.push(b));
   await enc.end(); fs.renameSync(part, out); return n / FPS;                 // a master is whole, or not there
-}
-
-// one language's layer alone, on transparent: the teaser until it has lifted away (gold: and the receipt paper, all along)
-async function teaser(browser, id, lang, dir, q = '') {
-  fs.mkdirSync(dir, { recursive: true });
-  const until = TEXT[id].receipt ? Infinity : Math.max(...TEXT[id].teasers[lang].flatMap(e => e.animation.map(a => a.at + a.dur))) + 100;
-  await frames(browser, `video.html?story=${id}&render=1&layer=teaser&lang=${lang}${q}`, W / 390, 0, { type: 'png', omitBackground: true },
-    (b, f) => fs.writeFileSync(path.join(dir, String(f).padStart(4, '0') + '.png'), b), until);
 }
 
 // x265 two-pass to a size: the bitrate that fills AIM bytes; again a little lower if the file came out over MAX
@@ -108,24 +99,16 @@ async function video(browser, id) {
   const dir = path.join(ROOT, 'stories', id), work = path.join(TMP, 'wrapped-' + id); fs.mkdirSync(work, { recursive: true });
   const say = (f, size, sec) => console.log('saved', `stories/${id}/${f}`, sec.toFixed(1) + 's', (size / 1e6).toFixed(3), 'MB');
   const m = path.join(work, 'master.mkv'), sec = (KEEP && fs.existsSync(m)) || MONEY_ONLY ? TEXT[id].duration / 1000 : await master(browser, id, '', m);
-  for (const lang of MONEY_ONLY ? [] : LANGS) {
-    const t = path.join(work, 'teaser-' + lang); fs.rmSync(t, { recursive: true, force: true });
-    await teaser(browser, id, lang, t);
+  if (!MONEY_ONLY) {
     // gold: the app loops from loop.start, so a key frame there (instant seek)
     const key = TEXT[id].loop ? ['-force_key_frames', String(TEXT[id].loop.start / 1000), '-forced-idr', '1'] : [];
-    const f = `video.${lang}.mp4`; say(f, await encode(m, t, path.join(dir, f), sec, `${id}-${lang}`, key), sec);
-    fs.rmSync(t, { recursive: true, force: true });
+    say('video.mp4', await encode(m, null, path.join(dir, 'video.mp4'), sec, id, key), sec);
   }
-  if (id === 'gold') {                            // the receipt opens, the money falls: money.<lang>.mp4 (words on the paper)
+  if (id === 'gold') {                            // the receipt opens, the money falls: money.mp4
     const M = TEXT.gold.receipt.money, mm = path.join(work, 'money.mkv');
     const ms = KEEP && fs.existsSync(mm) ? M.duration / 1000 : await master(browser, id, '&money=1', mm);
     const key = ['-force_key_frames', String(M.loop.start / 1000), '-forced-idr', '1'];      // the app loops it from there
-    for (const lang of LANGS) {
-      const t = path.join(work, 'money-' + lang); fs.rmSync(t, { recursive: true, force: true });
-      await teaser(browser, id, lang, t, '&money=1');
-      const f = `money.${lang}.mp4`; say(f, await encode(mm, t, path.join(dir, f), ms, `gold-money-${lang}`, key), ms);
-      fs.rmSync(t, { recursive: true, force: true });
-    }
+    say('money.mp4', await encode(mm, null, path.join(dir, 'money.mp4'), ms, 'gold-money', key), ms);
   }
   if (!KEEP) fs.rmSync(work, { recursive: true, force: true });
 }
@@ -134,7 +117,7 @@ async function preview(browser, id) {
   const dir = path.join(ROOT, 'stories', id), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wrapped-' + id + '-'));
   await frames(browser, `overlay.html?story=${id}&render=1`, 540 / 390, 0, { type: 'png', omitBackground: true },
     (b, f) => fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.png'), b));
-  execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', path.join(dir, 'video.ru.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
+  execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', path.join(dir, 'video.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
     '-filter_complex', '[0]scale=540:1180[v];[v][1]overlay=shortest=1', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart', path.join(dir, 'preview.mp4')]);
   const spec = JSON.parse(fs.readFileSync(path.join(dir, 'text.json'), 'utf8'));
@@ -144,12 +127,12 @@ async function preview(browser, id) {
   console.log('saved', `stories/${id}/preview.mp4`, (fs.statSync(path.join(dir, 'preview.mp4')).size / 1e6).toFixed(2), 'MB');
 }
 
-async function demo(browser) {                  // what the app shows: the tab is tapped, the receipt opens, the data comes in, swipes
+async function demo(browser) {                  // what the app shows: the tab is tapped, the receipt opens, the words and data come in, swipes
   const dir = path.join(ROOT, 'stories', 'gold'), tmp = fs.mkdtempSync(path.join(TMP, 'wrapped-demo-'));
   const tap = 6.0;                                // receipt.html TAP
   await frames(browser, 'receipt.html?render=1', 540 / 390, 0, { type: 'png', omitBackground: true },
     (b, f) => fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.png'), b));
-  await ff('-i', path.join(dir, 'video.ru.mp4'), '-i', path.join(dir, 'money.ru.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
+  await ff('-i', path.join(dir, 'video.mp4'), '-i', path.join(dir, 'money.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
     '-filter_complex', `[0]trim=0:${tap + .15},setpts=PTS-STARTPTS[a];[1]setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=0.15:offset=${tap},scale=540:1180[bg];[bg][2]overlay=shortest=1`,
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(dir, 'demo.mp4'));
   fs.rmSync(tmp, { recursive: true, force: true });
@@ -160,7 +143,7 @@ async function demo(browser) {                  // what the app shows: the tab i
   if (DEMO) { const b = await playwright.chromium.launch(); await demo(b); return b.close(); }
   if (REEL) {
     const list = path.join(os.tmpdir(), 'wrapped-reel.txt');
-    fs.writeFileSync(list, ORDER.map(id => `file '${path.join(ROOT, 'stories', id, 'video.ru.mp4')}'`).join('\n'));
+    fs.writeFileSync(list, ORDER.map(id => `file '${path.join(ROOT, 'stories', id, 'preview.mp4')}'`).join('\n'));
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart',
       path.join(ROOT, 'stories', 'reel.mp4')]);
     return console.log('saved stories/reel.mp4');
