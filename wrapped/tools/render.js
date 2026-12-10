@@ -21,8 +21,10 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
 
 const ROOT = path.join(__dirname, '..'), FPS = 30, W = 1080, H = 2360, MAX = 1e6, AIM = 968e3;
 // itogi: thousands of firework sparks, gold money: fast banknotes full of fine print — in 1 MB they go to blocks and
-// smears, so these two are encoded by quality instead
-const BY_QUALITY = { itogi: 28, 'gold-money': 28 };
+// smears, so these two get a bigger budget (bytes): the sizes they had at crf 28 in 8 bit
+const BUDGET = { itogi: 3.75e6, 'gold-money': 2.85e6 };
+const budget = tag => BUDGET[Object.keys(BUDGET).sort((a, b) => b.length - a.length).find(k => tag.startsWith(k))];
+const limits = tag => (budget(tag) ? [budget(tag) * .968, budget(tag)] : [AIM, MAX]);       // [aim, max]
 const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel'), DEMO = ARGS.includes('--demo');
 const KEEP = ARGS.includes('--keep'), MONEY_ONLY = ARGS.includes('--money-only'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
 const TMP = process.env.WRAPPED_TMP || os.tmpdir();
@@ -68,7 +70,7 @@ async function master(browser, id, q, out) {
 }
 
 // x265 two-pass to a size: the bitrate that fills AIM bytes; again a little lower if the file came out over MAX
-// (BY_QUALITY stories: one pass at that crf, no size cap)
+// (BUDGET stories: their own budget)
 async function encode(src, over, dest, sec, tag, key = []) {
   const out = path.join(TMP, `${tag}.mp4`), size = await encodeTo(src, over, out, sec, tag, key);
   fs.copyFileSync(out, dest); fs.rmSync(out); return size;          // only a finished file lands in stories/
@@ -79,21 +81,16 @@ async function encodeTo(src, over, out, sec, tag, key) {
   const log = path.join(TMP, `x265-${tag}`);
   const x265 = p => ['-c:v', 'libx265', '-preset', 'slow', '-b:v', `${kbps}k`, '-x265-params',
     `pass=${p}:stats=${log}.log:aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error`];
-  const crf = BY_QUALITY[Object.keys(BY_QUALITY).sort((a, b) => b.length - a.length).find(k => tag.startsWith(k))];
-  if (crf) {
-    await ff('-i', src, ...graph, ...key, '-c:v', 'libx265', '-preset', 'slow', '-crf', String(crf), '-x265-params',
-      'aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error', ...BT709, '-tag:v', 'hvc1', '-an', '-movflags', '+faststart', out);
-    return fs.statSync(out).size;
-  }
-  let kbps = Math.floor(AIM * 8 / sec / 1000 * .985), size = Infinity;
-  for (let tries = 0; size > MAX && tries < 4; tries++) {
+  const [aim, max] = limits(tag);
+  let kbps = Math.floor(aim * 8 / sec / 1000 * .985), size = Infinity;
+  for (let tries = 0; size > max && tries < 4; tries++) {
     await ff('-i', src, ...graph, ...key, ...x265(1), '-an', '-f', 'null', '-');
     await ff('-i', src, ...graph, ...key, ...x265(2), ...BT709, '-tag:v', 'hvc1', '-an', '-movflags', '+faststart', out);
     size = fs.statSync(out).size;
-    if (size > MAX) kbps = Math.floor(kbps * AIM / size);
+    if (size > max) kbps = Math.floor(kbps * aim / size);
   }
   for (const f of fs.readdirSync(TMP)) if (f.startsWith(`x265-${tag}`)) fs.rmSync(path.join(TMP, f));
-  if (size > MAX) throw new Error(`${out}: ${size} bytes, over ${MAX}`);
+  if (size > max) throw new Error(`${out}: ${size} bytes, over ${max}`);
   return size;
 }
 
@@ -110,7 +107,7 @@ async function video(browser, id) {
     await ff('-i', full, '-frames:v', String(Math.round(R * FPS)), '-c', 'copy', '-tag:v', 'hvc1', '-movflags', '+faststart', t);
     await ff('-ss', String(R), '-i', full, '-c', 'copy', '-tag:v', 'hvc1', '-avoid_negative_ts', 'make_zero', '-movflags', '+faststart', r);
     const st = fs.statSync(t).size, sr = fs.statSync(r).size;
-    if (!BY_QUALITY[id] && st + sr > MAX) throw new Error(`${id}: teaser + result ${st + sr} bytes, over ${MAX}`);
+    if (st + sr > limits(id)[1]) throw new Error(`${id}: teaser + result ${st + sr} bytes, over ${limits(id)[1]}`);
     fs.copyFileSync(t, path.join(dir, 'teaser.mp4')); fs.copyFileSync(r, path.join(dir, 'result.mp4'));        // only whole files
     [full, t, r].forEach(f => fs.rmSync(f));
     say('teaser.mp4', st, R); say('result.mp4', sr, sec - R);
