@@ -14,7 +14,9 @@
    "template": "{top_merchant} —",
    "example": "KFC",
    "font": {
-    "family": "brand-display",
+    "family": "Druk Cyr Super",
+    "style": "Italic",
+    "file": "fonts/DrukCyr-SuperItalic.otf",
     "capHeight": 43,
     "italic": true,
     "color": "#f97316",

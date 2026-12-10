@@ -6,6 +6,9 @@
   .stage { position: relative; width: 390px; height: 852px; margin: 0 auto; overflow: hidden; }
   video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   html.render, html.render body { background: transparent; }
+  /* brand font, licensed files go to fonts/ */
+  @font-face { font-family: 'Druk Cyr Super'; font-style: italic; font-weight: 900; src: url(fonts/DrukCyr-SuperItalic.otf); }
+  @font-face { font-family: 'Druk Cyr Super'; font-style: normal; font-weight: 900; src: url(fonts/DrukCyr-Super.otf); }
 </style></head>
 <body>
 <!-- ?story=yaraslav&top_sender=AZIZA.K&topups_count=143   — any field from fields.json can be passed
@@ -19,7 +22,7 @@
   const spec = window.WRAPPED_FIELDS[id], data = {};
   for (const [k, v] of Q) if (!['story', 'render'].includes(k)) data[k] = v;
   const v = document.getElementById('v');
-  document.fonts.ready.then(() => {
+  Promise.all([document.fonts.load("italic 900 40px 'Druk Cyr Super'").catch(() => {}), document.fonts.ready]).then(() => {
     const ov = window.__ov = new WrappedOverlay(document.getElementById('stage'), spec, data);
     if (Q.get('render') === '1') { document.documentElement.classList.add('render'); v.remove(); return; }
     v.src = `stories/${id}/${spec.video}`;

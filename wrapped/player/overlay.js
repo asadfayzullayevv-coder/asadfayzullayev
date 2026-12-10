@@ -17,8 +17,13 @@
   class WrappedOverlay {
     constructor(host, spec, data = {}, opt = {}) {
       this.anims = []; this.items = [];
-      const brand = opt.brandFont || "'Inter Display', Inter, sans-serif";   // replace with the brand font file
-      const capRatio = opt.capRatio || 0.727, stretch = opt.stretch ?? 0.8;   // for the stand-in font only
+      // brand font: Druk Cyr Super Italic (fonts/). Without the file a narrowed Inter Display stands in.
+      const hasBrand = document.fonts.check("italic 40px 'Druk Cyr Super'");
+      const brand = hasBrand ? "'Druk Cyr Super'" : "'Inter Display', Inter, sans-serif";
+      const stretch = hasBrand ? 1 : 0.8;
+      const cx = document.createElement('canvas').getContext('2d');          // cap height of this font, measured
+      cx.font = `italic 900 100px ${brand}`;
+      const capRatio = cx.measureText('H').actualBoundingBoxAscent / 100 || 0.727;
       const svg = this.svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('viewBox', `0 0 ${spec.stage[0]} ${spec.stage[1]}`);
       svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
@@ -26,7 +31,7 @@
       host.appendChild(svg);
       spec.fields.forEach(f => {
         let v = data[f.key] ?? f.example;
-        const p = f.position, ft = f.font, isBrand = ft.family === 'brand-display';
+        const p = f.position, ft = f.font, isBrand = ft.family === 'Druk Cyr Super';
         if (isBrand && ft.uppercase) v = String(v).toUpperCase();
         let parent = svg;
         f.animation.forEach(tr => {                      // one nested layer per track, like the player

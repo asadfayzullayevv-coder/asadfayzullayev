@@ -14,7 +14,9 @@
    "template": "{payments_count}",
    "example": 1904,
    "font": {
-    "family": "brand-display",
+    "family": "Druk Cyr Super",
+    "style": "Italic",
+    "file": "fonts/DrukCyr-SuperItalic.otf",
     "capHeight": 82,
     "italic": true,
     "color": "#ecae01",

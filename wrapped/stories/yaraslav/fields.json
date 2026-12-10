@@ -14,7 +14,9 @@
    "template": "{top_sender}",
    "example": "YARASLAV.M",
    "font": {
-    "family": "brand-display",
+    "family": "Druk Cyr Super",
+    "style": "Italic",
+    "file": "fonts/DrukCyr-SuperItalic.otf",
     "capHeight": 43,
     "italic": true,
     "color": "#dd3730",

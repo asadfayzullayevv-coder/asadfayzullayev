@@ -28,7 +28,7 @@ def build(sid):
         fd = dict(key=f['key'], line=lid, template=f['template'], example=f['example'])
         if l['kind'] == 'acc':                        # key line, brand display font (traced in the mockup)
             col = re.search(rf'id="{sid}-{lid}"[^>]*fill="(#[0-9a-fA-F]+)"', svg).group(1)
-            fd['font'] = dict(family='brand-display', capHeight=h, italic=True, color=col, uppercase=True)
+            fd['font'] = dict(family='Druk Cyr Super', style='Italic', file='fonts/DrukCyr-SuperItalic.otf', capHeight=h, italic=True, color=col, uppercase=True)
             fd['position'] = dict(x=195, baseline=y + h, align='center', maxWidth=358)
         else:                                         # punchline, Inter
             m = re.search(rf'id="{sid}-{lid}".*?<text x="([\d.]+)" y="([\d.]+)"', svg)
