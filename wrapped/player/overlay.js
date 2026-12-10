@@ -88,7 +88,7 @@
       for (const c of this.counts) {
         const k = c.e.count, q = Math.min(Math.max((ms - k.at) / k.dur, 0), 1);
         const v = q >= 1 ? c.v : Math.round(k.from + (c.v - k.from) * c.E(q));
-        c.t.textContent = c.text.replace(`{${k.key}}`, fmt(v));
+        c.t.textContent = c.text.replace(new RegExp(`\\{${k.key}\\}`, 'i'), fmt(v));        // the text may be upper-cased
       }
     }
     destroy() { this.anims.forEach(a => a.cancel()); this.svg.remove(); }
