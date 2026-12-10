@@ -46,16 +46,96 @@ lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 enc = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0), 1 / 2.4) - .055)
 
 
+def icon(kind, S, cx, cy, r, ang, hole):
+    """a white badge icon drawn as vectors (8× supersampled): heart, basket, house with a bolt, shopping bag.
+    Shapes in units of r around (cx, cy), turned by ang degrees; hole: draws the cut-outs (slots, bolt)"""
+    Z = 8; m = np.zeros((S * Z // 4, S * Z // 4), np.uint8); cut = np.zeros_like(m)
+    c, s_ = np.cos(np.deg2rad(ang)), np.sin(np.deg2rad(ang))
+    P = lambda pts: (np.array([[(cx + r * (x * c - y * s_)) * Z / 4, (cy + r * (x * s_ + y * c)) * Z / 4] for x, y in pts]) * 16).astype(np.int32)
+    poly = lambda img, pts: cv2.fillPoly(img, [P(pts)], 255, cv2.LINE_AA, 4)
+    arc = lambda x0, y0, rx, ry, a0, a1, n=40: [(x0 + rx * np.cos(t), y0 + ry * np.sin(t)) for t in np.linspace(np.deg2rad(a0), np.deg2rad(a1), n)]
+    def band(pts, w):                                                       # a thick polyline as a polygon
+        pts = np.array(pts); out_l, out_r = [], []
+        for i in range(len(pts)):
+            d = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]; nrm = np.array([-d[1], d[0]]) / (np.hypot(*d) + 1e-9) * w / 2
+            out_l.append(pts[i] + nrm); out_r.append(pts[i] - nrm)
+        return out_l + out_r[::-1]
+    if kind == 'heart':
+        t = np.linspace(0, 2 * np.pi, 120)
+        poly(m, list(zip(16 * np.sin(t) ** 3 / 17 * .95, -(13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)) / 17 * .95 + .1)))
+    elif kind == 'basket':
+        poly(m, [(-.78, -.12), (.78, -.12), (.6, .72), (-.6, .72)])                       # body
+        poly(m, [(-.92, -.34), (.92, -.34), (.92, -.1), (-.92, -.1)])                    # rim
+        poly(m, band(arc(0, -.3, .52, .55, 180, 360), .16))                              # handle
+        for x in (-.24, .24): poly(cut, [(x - .07, .08), (x + .07, .08), (x + .06, .52), (x - .06, .52)])
+    elif kind == 'house':
+        poly(m, [(0, -.86), (.9, -.06), (.66, -.06), (.66, .76), (-.66, .76), (-.66, -.06), (-.9, -.06)])
+        poly(cut, [(.1, -.3), (-.26, .2), (-.02, .2), (-.12, .58), (.26, .06), (.02, .06), (.12, -.3)])
+    else:                                                                                  # bag
+        poly(m, [(-.66, -.32), (.66, -.32), (.72, .8), (-.72, .8)])
+        poly(m, band(arc(0, -.3, .34, .46, 180, 360), .15))
+    m = cv2.resize(m, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    cut = cv2.resize(cut, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    return m, cut
+
+
+ICON = dict(bHeart=('heart', -12), bBasket=('basket', 0), bCard=('house', -18), bBag=('bag', 0))
+
+
+def itogi_badges():
+    """the icon badges drawn clean: the mockup crops carry bits of the strokes around them and a line across the heart.
+    Each: the coloured disc where the mockup has it, its white icon, a soft glow → BGRA at 4×, its mockup rect, the disc"""
+    out = {}
+    for n, (bx, by, bw, bh) in ITOGI_BADGES.items():
+        a = cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', f'o_{n}.png'), cv2.IMREAD_UNCHANGED)
+        hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32)
+        h, w = a.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]
+        core = (np.hypot(xx - w / 2, yy - h / 2) < w * .22) & (hsv[..., 1] > 110) & (hsv[..., 2] > 110)
+        h0 = np.median(hsv[..., 0][core])
+        dh = np.minimum(abs(hsv[..., 0] - h0), 180 - abs(hsv[..., 0] - h0))
+        white = (hsv[..., 2] > 185) & (hsv[..., 1] < 90)
+        m = ((dh < 9) & (hsv[..., 1] > 110) & (hsv[..., 2] > 100)) | white
+        # the disc: the radius where its colour stops filling the ring around the icon (strokes of the same hue only touch it)
+        ys, xs = np.nonzero(white); ex, ey = xs.mean(), ys.mean()
+        for _ in range(2):
+            dist = np.hypot(xx - ex, yy - ey)
+            fr = [m[(dist >= r0) & (dist < r0 + 1)].mean() for r0 in range(4, int(w / 2))]
+            rad = 4 + next((i for i, f in enumerate(fr) if f < .78), len(fr))
+            sel = m & (dist < rad); ys, xs = np.nonzero(sel); ex, ey = xs.mean(), ys.mean()
+        disc = (np.hypot(xx - ex, yy - ey) < rad - 1.5)
+        col = np.median(a[..., :3][disc & (dh < 9) & (hsv[..., 1] > 110)], 0).astype(np.float32)
+        rad *= 1.12                                                                  # the mockup disc is a little oval: cover all of it
+        ea = eb = 2 * rad; ang = 0
+        rd = rad + 1                                                                 # over all of the hole
+        Q, G = 4, 16
+        R = rd + G; X0, Y0 = bx + ex - R, by + ey - R; S = int(round(2 * R * Q))
+        Y, X = (np.mgrid[0:S, 0:S].astype(np.float32) + .5) / Q
+        d = np.hypot(X - R, Y - R) / rd                                             # 1 at the rim
+        inside = np.clip((1 - d) * rd * Q / 1.5 + .5, 0, 1)
+        ny = (Y - R) / rd
+        shade = col * (1.08 - .2 * (ny + .3))[..., None] + 255 * .16 * np.clip(1 - np.hypot(X - R + .32 * rd, Y - R + .42 * rd) / (.55 * rd), 0, 1)[..., None]
+        shade *= (1 - .18 * np.clip((d - .82) / .18, 0, 1))[..., None]               # a darker rim: a coin
+        kind, ia = ICON[n]
+        ic, cut = icon(kind, S, R * Q, R * Q, rd * Q * .5, ia, True)
+        ic = ic * (1 - cut)
+        rgb = shade * (1 - ic[..., None]) + 255 * ic[..., None]
+        glow = .5 * np.exp(-np.maximum(d - 1, 0) * rd / 5) * (1 - inside) * np.clip((R - .5 - np.hypot(X - R, Y - R)) / 4, 0, 1)
+        glowc = np.minimum(col * 1.25 + 30, 255)
+        alpha = inside + glow
+        rgb = (rgb * inside[..., None] + glowc * glow[..., None]) / np.maximum(alpha, 1e-4)[..., None]
+        img = np.dstack([np.clip(rgb, 0, 255), np.clip(alpha * 255, 0, 255)]).astype(np.uint8)
+        out[n] = (img, [round(X0, 2), round(Y0, 2), round(2 * R, 2), round(2 * R, 2)], ((bx + ex, by + ey), (ea, eb), ang))
+    return out
+
+
 def itogi_split():
     """the mockup (source/18.png) → a dark background and the neon on its own, light that adds up exactly to the mockup
     (in linear light, as the 3D page adds it); the strokes under the icon badges are filled in"""
     M = cv2.imread(os.path.join(ROOT, 'source', '18.png')).astype(np.float32)
     yy = np.arange(H, dtype=np.float32)[:, None]
     badge = np.zeros((H, W), np.uint8)
-    for n, (x, y, w, h) in ITOGI_BADGES.items():
-        a = cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', f'o_{n}.png'), cv2.IMREAD_UNCHANGED)[..., 3]
-        badge[y:y + h, x:x + w] = np.maximum(badge[y:y + h, x:x + w], (a > 40).astype(np.uint8) * 255)
-    badge = cv2.dilate(badge, np.ones((7, 7), np.uint8))
+    for _, _, ((cx, cy), (ea, eb), ang) in itogi_badges().values():       # the clean badge covers this, and 1 px more
+        cv2.ellipse(badge, ((cx, cy), (ea, eb), ang), 255, -1)
     B = cv2.GaussianBlur(cv2.erode(M, np.ones((17, 17), np.uint8)), (0, 0), 9)          # what lies under the strokes
     L = enc(np.clip(lin(M / 255) - lin(B / 255), 0, 1)) * 255
     L *= np.clip((yy - 333) / 12, 0, 1)[..., None]                                       # nothing from the text block
@@ -63,12 +143,9 @@ def itogi_split():
     L = cv2.inpaint(np.clip(L, 0, 255).astype(np.uint8), badge, 6, cv2.INPAINT_TELEA).astype(np.float32)
     # background: badge glows and the text block painted out, then smoothed
     Bs = cv2.inpaint(np.clip(cv2.GaussianBlur(B, (0, 0), 14), 0, 255).astype(np.uint8), cv2.dilate(badge, np.ones((31, 31), np.uint8)), 12, cv2.INPAINT_TELEA)
-    lum = M.max(2); txt = ((lum > 40) & (yy < 340)).astype(np.uint8) * 255
-    q = 4; small = cv2.resize(M.astype(np.uint8), (W // q, H // q), interpolation=cv2.INTER_AREA)
-    tm = (cv2.resize(cv2.dilate(txt, np.ones((9, 9), np.uint8)), (W // q, H // q), interpolation=cv2.INTER_AREA) > 0).astype(np.uint8) * 255
-    top = cv2.resize(cv2.inpaint(small, tm, 6, cv2.INPAINT_TELEA), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)
-    top = cv2.GaussianBlur(top, (0, 0), 10)
-    r = np.clip((yy - 330) / 25, 0, 1)[..., None]
+    # above the digits (where the headline was): the darkest light around, smoothed far — no text, no blotches
+    top = cv2.GaussianBlur(cv2.erode(M, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))), (0, 0), 24)
+    r = np.clip((yy - 300) / 110, 0, 1)[..., None]; r = r * r * (3 - 2 * r)
     bg = cv2.GaussianBlur(top * (1 - r) + Bs.astype(np.float32) * r, (0, 0), 3)
     # the faint haze between the strokes stays in the background; the neon proper lights up on its own
     k = np.clip((L.max(2) - 5) / 14, 0, 1)[..., None]; k = k * k * (3 - 2 * k)
@@ -111,8 +188,8 @@ def art():
     out = {}
     for n, (img, r, glow, gr) in itogi_digits(itogi_split()[1]).items():
         out[n], out[n + '_r'], out[n + '_g'], out[n + '_gr'] = jpg(img), r, jpg(glow, 85), gr
-    for n, r in ITOGI_BADGES.items():
-        out[n], out[n + '_r'] = png(cv2.imread(os.path.join(ROOT, 'img', 's', 'itogi', f'o_{n}.png'), cv2.IMREAD_UNCHANGED)), list(r)
+    for n, (img, r, _) in itogi_badges().items():
+        out[n], out[n + '_r'] = png(img), r
     bill = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(ROOT, 'stories', 'gold', 'bill-100000.jpg'), 'rb').read()).decode()
     open(os.path.join(ROOT, 'stories', 'art.js'), 'w').write('window.WRAPPED_ART = ' + json.dumps({'itogi': out, 'gold': {'bill': bill}}) + ';\n')
 

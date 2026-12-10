@@ -99,7 +99,9 @@ const rimLight = (m, k = 1.3, core) => { m.onBeforeCompile = sh => {       // br
    float fr = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
    totalEmissiveRadiance += vec3(1.0, 0.97, 0.94)*(pow(fr, 3.0)*${k.toFixed(2)} + pow(fr, 1.5)*0.12);
    ${c ? `totalEmissiveRadiance += vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})*${(core.k ?? 1).toFixed(2)}*
-     pow(1.0 - smoothstep(0.0, ${core.r.toFixed(1)}, length(vLoc.xy - vec2(${(core.x || 0).toFixed(1)}, ${(core.y || 0).toFixed(1)}))), 0.7);` : ''}`); }; return m; };
+     pow(1.0 - smoothstep(0.0, ${core.r.toFixed(1)}, length(vLoc.xy - vec2(${(core.x || 0).toFixed(1)}, ${(core.y || 0).toFixed(1)}))), 0.7);` : ''}`); };
+  const key = 'rim' + k + JSON.stringify(core || 0); m.customProgramCacheKey = () => key;   // each core its own shader
+  return m; };
 const frosted = (o) => rimLight(frostedM(o), o.rim ?? 1.3, o.core);
 const frostedM = ({ color, att, glow, gi = .35, tr = .72, rough = .6, sheen = '#fff0e4', thick = 22 }) => new THREE.MeshPhysicalMaterial({
   color, transmission: Math.min(.95, tr + .2), roughness: rough * .6, thickness: thick, ior: 1.3, attenuationColor: new THREE.Color(att),
@@ -209,13 +211,13 @@ function litPlane(ctx, url, [x, y, w, h], z) {             // light added onto t
 }
 // ---- New Year fireworks: a rocket climbs, bursts, and its sparks gather into the 2026 neon ---------------
 const rnd = i => hash(i * 1.618 + .37);
-function fireworks(root, ctx, digits, origin) {
-  const N = 1500, EMB = 800, tot = digits.length * N + EMB;
+function fireworks(root, ctx, digits, origin, { EMB = 800, palette = null, size = 1, rocket: withRocket = true, flash: fl = 1 } = {}) {
+  const N = 1500, tot = digits.length * N + EMB;
   // every spark twice: the head (points) and its light trail (a line from where it was 50 ms ago)
   const A = { target: new Float32Array(tot * 6), color: new Float32Array(tot * 6), rnd: new Float32Array(tot * 8), dig: new Float32Array(tot * 2), tail: new Float32Array(tot * 2) };
   const put = (name, i, v) => { const n = v.length; A[name].set(v, 2 * i * n); A[name].set(v, (2 * i + 1) * n); };
   for (let i = 0; i < tot; i++) { put('rnd', i, [rnd(i), rnd(i + 7e4), rnd(i + 1.4e5), rnd(i + 2.1e5)]); put('dig', i, [-1]); A.tail[2 * i + 1] = 1;
-    put('color', i, [1, .62 + .3 * rnd(i + 9e5), .3 + .35 * rnd(i + 8e5)]); }
+    put('color', i, palette ? palette[Math.floor(rnd(i + 6e5) * palette.length)] : [1, .62 + .3 * rnd(i + 9e5), .3 + .35 * rnd(i + 8e5)]); }
   const lg = new THREE.BufferGeometry(), pg = new THREE.BufferGeometry(), idx = [];
   for (let i = 0; i < tot; i++) idx.push(2 * i);
   lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tot * 6), 3));
@@ -260,7 +262,7 @@ function fireworks(root, ctx, digits, origin) {
     vertexShader: common + `
       void main(){ float a, e; vec3 p = spark(uT, a, e);
         vec4 mv = modelViewMatrix*vec4(p, 1.0); gl_Position = projectionMatrix*mv;
-        gl_PointSize = uPx*(1.8 + 2.0*exp(-uT*1.8))*(${DIST.toFixed(1)}/-mv.z);
+        gl_PointSize = uPx*${size.toFixed(2)}*(1.8 + 2.0*exp(-uT*1.8))*(${DIST.toFixed(1)}/-mv.z);
         vC = tint(e); vA = uT > 0.0 ? a : 0.0; }`,
     fragmentShader: `varying vec3 vC; varying float vA;
       void main(){ float d = length(gl_PointCoord - 0.5);
@@ -300,7 +302,7 @@ function fireworks(root, ctx, digits, origin) {
     seek(ms, B, px) {                    // B: the burst time (ms)
       mat.uniforms.uT.value = (ms - B) / 1000; mat.uniforms.uPx.value = px;
       const up = 650, t0 = B - up;
-      rocket.visible = ms > t0 && ms < B + 60;
+      rocket.visible = withRocket && ms > t0 && ms < B + 60;
       for (let j = 0; j < TR; j++) {
         const tt = clamp01((ms - j * 9 - t0) / up), e = 1 - Math.pow(1 - tt, 2.2);
         const wob = 6 * Math.sin(tt * 9) * (1 - tt);
@@ -308,7 +310,7 @@ function fireworks(root, ctx, digits, origin) {
         ra[j] = (ms - j * 9 > t0 ? 1 : 0) * Math.pow(1 - j / TR, 1.6) * (j ? .55 + .45 * rnd(j * 3 + Math.floor(ms / 33)) : 1.2);
       }
       rg.attributes.position.needsUpdate = rg.attributes.a.needsUpdate = true;
-      const f = ms - B; fmat.uniforms.uF.value = f < 0 ? 0 : f < 60 ? f / 60 : Math.exp(-(f - 60) / 260);
+      const f = ms - B; fmat.uniforms.uF.value = fl * (f < 0 ? 0 : f < 60 ? f / 60 : Math.exp(-(f - 60) / 260));
     },
   };
 }
@@ -340,13 +342,17 @@ const STORIES = {
       });
       const fw = fireworks(root, ctx, Object.entries(Z).map(([n, z]) => ({ url: A(n), rect: A(n + '_r'), z })),
         new THREE.Vector3(0, H / 2 - 560, 0));
+      const far = [[-150, 200, -1400, [[1, .3, .35], [1, .75, .3], [1, 1, 1]]], [150, 170, -1800, [[.4, 1, .45], [.6, .4, 1], [1, .9, .5]]],
+        [-20, 260, -2200, [[1, .5, .2], [.9, .3, 1], [.4, .8, 1]]]]
+        .map(([x, y, z, pal]) => fireworks(root, ctx, [], new THREE.Vector3(x, y, z), { EMB: 420, palette: pal, size: 1.6, rocket: false, flash: .35 }));
       const badges = [['bHeart', 0], ['bBasket', 1], ['bCard', 3], ['bBag', 2]]
         .map(([n, d], i) => { const b = badge(ctx, 'itogi', n, A(n + '_r'), 80 + i * 10); b.renderOrder = 10 + i; root.add(b); return { b, d }; });
-      return { digits, badges, fw, px: ctx.px };
+      return { digits, badges, fw, far, px: ctx.px };
     },
     animate(o, ms, R) {
       const t = ms / 1000, B = R + 250, at = i => B + 1050 + i * 110;            // the burst; each digit lights as its sparks land
       o.fw.seek(ms, B, o.px());
+      o.far.forEach((f, i) => f.seek(ms, B + 2700 + i * 1650, o.px()));          // and far away, the city keeps celebrating
       o.digits.forEach(({ tube, glow }, i) => {
         const u = ms - at(i), b = ignite(u), id = clamp01((u - 300) / 900);
         const breathe = 1 + .06 * Math.sin(t * 2.1 + i * 1.9) * id;
@@ -460,10 +466,10 @@ const STORIES = {
   top: {
     bg: { amp: .12, scrim: [110, 380, .2] }, rim: '#ffffff',
     build(root) {
-      const m = (c, g) => frosted({ color: c, att: '#ffb080', glow: g, gi: .55, tr: .62, sheen: '#ffffff' });
-      const big = place(glass(star(152, 66), 12, 7, frosted({ color: '#fff2ea', att: '#ffb080', glow: '#ffd8c0', gi: .3, tr: .62, sheen: '#ffffff', core: { color: '#ffffff', r: 120, k: 2.4 } })), 188, 556, 0, 0);
+      const m = (c, g) => frosted({ color: c, att: '#ffb080', glow: g, gi: .45, tr: .66, sheen: '#ffffff' });
+      const big = place(glass(star(152, 66), 12, 7, frosted({ color: '#fff0e6', att: '#ffb080', glow: '#ffd8c0', gi: .28, tr: .64, sheen: '#ffffff', core: { color: '#ffffff', r: 100, k: 1.8 } })), 188, 556, 0, 0);
       const small = [[98, 461, 38, -.25], [309, 465, 44, .3], [40, 661, 56, .22], [334, 636, 32, -.1]]
-        .map(([x, y, R, rz], i) => place(glass(star(R, R * .44), 7, 4, m('#ffe2d2', '#ffb090')), x, y, -60 - i * 20, rz));
+        .map(([x, y, R, rz], i) => place(glass(star(R, R * .44), 7, 4, m('#ffd6c0', '#ff9c70')), x, y, -60 - i * 20, rz));
       root.add(big); small.forEach(s => root.add(s)); return { big, small };
     },
     animate(o, ms, R) {
@@ -541,13 +547,13 @@ const STORIES = {
         transmission: .3, thickness: 6, clearcoat: 1, clearcoatRoughness: .15, envMapIntensity: 1.1 });
       const eye = (x, y, rz) => {
         const e = place(new THREE.Group(), x, y, 34, rz); root.add(e);
-        const back = new THREE.Mesh(extrude(rrect(132, 64, 6), 4, 2), yellow('#e2a400', '#a06a00')); back.position.set(5, 9, -7); e.add(back);
-        e.add(new THREE.Mesh(extrude(rrect(136, 68, 6), 5, 2.5), yellow('#ffd44a', '#d89400')));
-        const coin = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 4, 40), yellow('#ffb400', '#ff9a00')); coin.rotation.x = Math.PI / 2; coin.position.z = 5; e.add(coin);
-        [-44, 44].forEach(dx => { const d = new THREE.Mesh(extrude(rrect(22, 7, 3), 3, 1), yellow('#ffb400', '#ff9a00')); d.position.set(dx, 0, 5); e.add(d); });
+        const back = new THREE.Mesh(extrude(rrect(104, 50, 6), 4, 2), yellow('#e2a400', '#a06a00')); back.position.set(4, 7, -8); e.add(back);
+        e.add(new THREE.Mesh(extrude(rrect(108, 54, 6), 5, 2.5), yellow('#ffd44a', '#d89400')));
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 2, 40), yellow('#ffb400', '#ff9a00')); coin.rotation.x = Math.PI / 2; coin.position.z = 6.2; e.add(coin);   // on the face of the note, whole
+        [-35, 35].forEach(dx => { const d = new THREE.Mesh(extrude(rrect(18, 6, 3), 1.5, .5), yellow('#ffb400', '#ff9a00')); d.position.set(dx, 0, 6.3); e.add(d); });
         return e;
       };
-      return { face, eyes: [eye(117, 486, .07), eye(271, 484, -.06)] };
+      return { face, eyes: [eye(126, 494, .06), eye(264, 494, -.05)] };       // inside the face
     },
     animate(o, ms, R) {                            // the smile spins in, money drops into the eyes: ka-ching
       const t = ms / 1000;
@@ -556,8 +562,11 @@ const STORIES = {
       o.face.position.y += 9 * Math.abs(Math.sin(laugh * Math.PI * 3)) * (1 - laugh);
       o.eyes.forEach((e, i) => {
         pose(e, ms, R + 1000 + i * 160, { dur: 1100, z: 120, dy: 820, spin: 3.2, tilt: .8, roll: (i ? -1 : 1) * .9, zeta: .5, amp: 0, seed: i });
-        e.position.y = e.position.y + (o.face.position.y - o.face.userData.base.p.y);
         e.rotation.x += .1 * Math.sin(t * 3.1 + i) * clamp01((ms - R - 2200) / 600);
+        const b = e.userData.base.p, fb = o.face.userData.base.p, fq = o.face.quaternion;   // the eyes turn with the face
+        const d = e.position.clone().sub(b);
+        e.position.copy(b).sub(fb).applyQuaternion(fq).add(o.face.position).add(d);
+        e.quaternion.premultiply(fq);
         const k = Math.max(beat((ms - R - 1750) / 1000 * .25) * (ms > R + 1750 ? 1 : 0), beat(Math.max(0, ms - R - 4300) / 1000 * .25) * (ms > R + 4300 ? 1 : 0));
         e.scale.multiplyScalar(1 + .14 * k);
       });
