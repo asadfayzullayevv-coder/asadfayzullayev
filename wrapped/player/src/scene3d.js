@@ -336,9 +336,12 @@ const STORIES = {
     bg: { amp: .12, scrim: [100, 330, .1] }, rim: '#ff4ad0',
     build(root, opt, ctx) {
       const A = n => ART('itogi', n), Z = { d2a: 30, d0: -30, d2b: 50, d6: 0 };
+      // the four sway as one piece: where two digits meet, the light between them is split across both layers, so any
+      // motion of one against the other opens a dark seam
+      const sway = new THREE.Group(); root.add(sway);
       const digits = Object.entries(Z).map(([n, z]) => {
         const glow = litPlane(ctx, A(n + '_g'), A(n + '_gr'), z - 4), tube = litPlane(ctx, A(n), A(n + '_r'), z);
-        root.add(glow); root.add(tube); return { tube, glow };
+        sway.add(glow); sway.add(tube); return { tube, glow };
       });
       const fw = fireworks(root, ctx, Object.entries(Z).map(([n, z]) => ({ url: A(n), rect: A(n + '_r'), z })),
         new THREE.Vector3(0, H / 2 - 560, 0));
@@ -350,7 +353,7 @@ const STORIES = {
         const b = badge(ctx, 'itogi', n, A(n + '_r'), zs[d] + 1), t = digits[d].tube;
         b.position.sub(t.position); b.userData.base.p.copy(b.position); b.renderOrder = 10 + i; t.add(b); return { b, d };
       });
-      return { digits, badges, fw, far, px: ctx.px };
+      return { digits, badges, fw, far, sway, px: ctx.px };
     },
     animate(o, ms, R) {
       const t = ms / 1000, B = R + 250, at = i => B + 1050 + i * 110;            // the burst; each digit lights as its sparks land
@@ -363,12 +366,11 @@ const STORIES = {
         glow.material.uniforms.uB.value = (.1 + 1.2 * Math.max(b - 1, 0)) * b * breathe;
         const sw = ms - B - 2100;                                                   // then a glint every 3.5 s
         tube.material.uniforms.uS.value = sw > 0 ? 200 + ((sw % 3500) / 1600) * 900 : -999;
-        [tube, glow].forEach(m => {
-          const p = m.userData.base.p; m.visible = u > 0;
-          m.position.set(p.x, p.y + 5 * Math.sin(t * 1.3 + i * 1.7) * id, p.z + 20 * Math.sin(t * .9 + i) * id);
-          m.rotation.set(.05 * Math.sin(t * .7 + i) * id, .1 * Math.sin(t * .8 + i * 2) * id, .012 * Math.sin(t * .6 + i) * id);
-        });
+        tube.visible = glow.visible = u > 0;
       });
+      const sw = clamp01((ms - at(3) - 300) / 900);                              // once all four are lit
+      o.sway.position.set(0, 5 * Math.sin(t * 1.3) * sw, 20 * Math.sin(t * .9) * sw);
+      o.sway.rotation.set(.05 * Math.sin(t * .7) * sw, .1 * Math.sin(t * .8) * sw, .012 * Math.sin(t * .6) * sw);
       o.badges.forEach(({ b, d }) => {                                            // pops in place as its digit lights up
         const a = spring(.42)(prog(ms, at(d) + 60, 700)), s = .6 + .4 * a;
         b.visible = ms >= at(d) + 60; b.scale.set(s, s, 1); b.rotation.z = .5 * (1 - a);
