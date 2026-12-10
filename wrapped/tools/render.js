@@ -16,8 +16,9 @@ let playwright;
 try { playwright = require('playwright'); } catch { playwright = require('/opt/node22/lib/node_modules/playwright'); }
 
 const ROOT = path.join(__dirname, '..'), FPS = 30, W = 1080, H = 2360, MAX = 1e6, AIM = 968e3;
-// itogi: thousands of firework sparks do not fit in 1 MB without blocks and grey sparks — encoded by quality instead
-const BY_QUALITY = { itogi: 28 };
+// itogi: thousands of firework sparks, gold money: fast banknotes full of fine print — in 1 MB they go to blocks and
+// smears, so these two are encoded by quality instead
+const BY_QUALITY = { itogi: 28, 'gold-money': 28 };
 const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel'), DEMO = ARGS.includes('--demo');
 const KEEP = ARGS.includes('--keep'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
 const LANGS = opt('lang', 'ru,en,uz').split(','), TMP = process.env.WRAPPED_TMP || os.tmpdir();
@@ -82,7 +83,7 @@ async function encodeTo(src, over, out, sec, tag, key) {
   const log = path.join(TMP, `x265-${tag}`);
   const x265 = p => ['-c:v', 'libx265', '-preset', 'slow', '-b:v', `${kbps}k`, '-x265-params',
     `pass=${p}:stats=${log}.log:aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error`];
-  const crf = BY_QUALITY[tag.split('-')[0]];
+  const crf = BY_QUALITY[tag] || BY_QUALITY[tag.split('-')[0]];
   if (crf) {
     await ff('-i', src, ...graph, ...key, '-c:v', 'libx265', '-preset', 'slow', '-crf', String(crf), '-x265-params',
       'aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error', ...BT709, '-tag:v', 'hvc1', '-an', '-movflags', '+faststart', out);
