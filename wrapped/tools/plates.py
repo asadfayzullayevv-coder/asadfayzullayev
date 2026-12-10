@@ -147,8 +147,10 @@ def itogi_badges():
         ic, cut = icon(kind, S, R * Q, R * Q, mr * Q * .58, ia, True)
         ic = ic * (1 - cut)
         rgb = shade * (1 - ic[..., None]) + 255 * ic[..., None]
-        glow = .5 * np.exp(-np.maximum(d - 1, 0) * mr / 5) * (1 - inside) * np.clip((R - .5 - np.hypot(X - R, Y - R)) / 4, 0, 1)
-        glowc = np.minimum(col * 1.25 + 30, 255)
+        # its halo as the mockup's coins have it (measured clear of the strokes): ~.25 of the coin's light at its edge,
+        # ~.07 at 8 px out
+        glow = .27 * np.exp(-np.maximum(d - 1, 0) * mr / 5.5) * (1 - inside) * np.clip((R - .5 - np.hypot(X - R, Y - R)) / 6, 0, 1)
+        glowc = col
         alpha = inside + glow
         rgb = (rgb * inside[..., None] + glowc * glow[..., None]) / np.maximum(alpha, 1e-4)[..., None]
         img = np.dstack([np.clip(rgb, 0, 255), np.clip(alpha * 255, 0, 255)]).astype(np.uint8)
@@ -176,6 +178,13 @@ def itogi_split():
     sh, lo = np.clip((yy - 333) / 12, 0, 1), np.clip((yy - 333) / 90, 0, 1)
     L *= (st[..., None] * sh[..., None] + (1 - st[..., None]) * (lo * lo * (3 - 2 * lo))[..., None])
     L[835:, 95:295] = 0                                                                  # nor the home bar
+    # the mockup's coins glow in their colour: that haze is not neon (its digit's glow would blow it up into a blot over
+    # the clean coin) — around each coin keep only the strokes, thinner than the 13 px kernel; the haze is wider
+    ring = np.zeros((H, W), np.float32)
+    for _, _, ((cx, cy), (ea, eb), ang) in itogi_badges().values():
+        cv2.ellipse(ring, ((cx, cy), (ea * 1.9, eb * 1.9), ang), 1, -1)
+    ring = cv2.GaussianBlur(ring, (0, 0), 4)[..., None]
+    L = L - ring * cv2.morphologyEx(L, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
     L = cv2.inpaint(np.clip(L, 0, 255).astype(np.uint8), badge, 6, cv2.INPAINT_TELEA).astype(np.float32)
     # background: badge glows and the text block painted out, then smoothed
     Bs = cv2.inpaint(np.clip(cv2.GaussianBlur(B, (0, 0), 14), 0, 255).astype(np.uint8), cv2.dilate(badge, np.ones((31, 31), np.uint8)), 12, cv2.INPAINT_TELEA)
