@@ -141,7 +141,7 @@ async function demo(browser) {                  // what the app shows: the tab i
   await frames(browser, 'receipt.html?render=1', 540 / 390, 0, { type: 'png', omitBackground: true },
     (b, f) => fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.png'), b));
   await ff('-i', path.join(dir, 'teaser.mp4'), '-i', path.join(dir, 'result.mp4'), '-i', path.join(dir, 'money.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
-    '-filter_complex', `[0][1]concat=n=2:v=1:a=0,trim=0:${tap + .15},setpts=PTS-STARTPTS[a];[2]setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=0.15:offset=${tap},scale=540:1180[bg];[bg][3]overlay=shortest=1`,
+    '-filter_complex', `[0][1]concat=n=2:v=1:a=0,trim=0:${tap + .15},setpts=PTS-STARTPTS,settb=AVTB[a];[2]setpts=PTS-STARTPTS,settb=AVTB[b];[a][b]xfade=transition=fade:duration=0.15:offset=${tap},scale=540:1180[bg];[bg][3]overlay=shortest=1`,
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(dir, 'demo.mp4'));
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('saved stories/gold/demo.mp4', (fs.statSync(path.join(dir, 'demo.mp4')).size / 1e6).toFixed(2), 'MB');
