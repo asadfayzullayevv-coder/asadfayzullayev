@@ -546,24 +546,19 @@ const STORIES = {
 
   sheikh: {
     bg: { amp: .1, sway: .03, pivot: [.5, 0] }, rim: '#ffa040',
-    build(root, opt, ctx) {
+    build(root) {
       const S = new THREE.Shape(); S.absarc(0, 0, 150, 0, Math.PI * 2, false);
       const m = new THREE.Path(); m.moveTo(-104, -12); m.lineTo(104, -12); m.absarc(0, -12, 104, 0, -Math.PI, true); S.holes.push(m);
       const face = place(glass(S, 12, 6, frosted({ color: '#a4a4b4', att: '#2a2a36', glow: '#14141c', gi: .2, tr: .62, rough: .45, sheen: '#d8d8ff' })), 195, 560, 0, 0);
       root.add(face);
-      // the eyes: a fan of real 100 000 so'm notes (the gold story's note), paper bent a little
-      const note = new THREE.MeshPhysicalMaterial({ map: ctx.tex(ART('gold', 'bill')), roughness: .62, clearcoat: .12, clearcoatRoughness: .4,
-        side: THREE.DoubleSide, envMapIntensity: .55, emissive: new THREE.Color('#ffffff'), emissiveIntensity: .1 });
-      note.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
-        'totalEmissiveRadiance *= texture2D(map, vMapUv).rgb;'); };                  // a little self light, in the note's own colours
-      const paper = (() => { const g = new THREE.PlaneGeometry(112, 60.5, 16, 2), q = g.attributes.position;
-        for (let i = 0; i < q.count; i++) q.setZ(i, -((q.getX(i) / 56) ** 2) * 3.5 + .8 * Math.sin(q.getY(i) / 9));
-        g.computeVertexNormals(); return g; })();
+      const yellow = (c, g) => new THREE.MeshPhysicalMaterial({ color: c, emissive: new THREE.Color(g), emissiveIntensity: .4, roughness: .35,
+        transmission: .3, thickness: 6, clearcoat: 1, clearcoatRoughness: .15, envMapIntensity: 1.1 });
       const eye = (x, y, rz) => {
         const e = place(new THREE.Group(), x, y, 34, rz); root.add(e);
-        [[-.2, -9, 4, -6], [.16, 8, 2, -3], [0, 0, 0, 0]].forEach(([r, dx, dy, z]) => {
-          const n = new THREE.Mesh(paper, note); n.rotation.z = r; n.position.set(dx, dy, z); e.add(n);
-        });
+        const back = new THREE.Mesh(extrude(rrect(104, 50, 6), 4, 2), yellow('#e2a400', '#a06a00')); back.position.set(4, 7, -8); e.add(back);
+        e.add(new THREE.Mesh(extrude(rrect(108, 54, 6), 5, 2.5), yellow('#ffd44a', '#d89400')));
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 2, 40), yellow('#ffb400', '#ff9a00')); coin.rotation.x = Math.PI / 2; coin.position.z = 6.2; e.add(coin);   // on the face of the note, whole
+        [-35, 35].forEach(dx => { const d = new THREE.Mesh(extrude(rrect(18, 6, 3), 1.5, .5), yellow('#ffb400', '#ff9a00')); d.position.set(dx, 0, 6.3); e.add(d); });
         return e;
       };
       return { face, eyes: [eye(126, 494, .06), eye(264, 494, -.05)] };       // inside the face
@@ -574,14 +569,15 @@ const STORIES = {
       const laugh = prog(ms, R + 1750, 1300);
       o.face.position.y += 9 * Math.abs(Math.sin(laugh * Math.PI * 3)) * (1 - laugh);
       o.eyes.forEach((e, i) => {
-        pose(e, ms, R + 1000 + i * 160, { dur: 1100, z: 120, dy: 820, spin: 3.2, tilt: .8, roll: (i ? -1 : 1) * .9, zeta: .5, amp: 0, seed: i });
-        e.rotation.x += .1 * Math.sin(t * 3.1 + i) * clamp01((ms - R - 2200) / 600);
+        // the notes come down from above into the eyes and settle (a soft spring: no dropping past them into the mouth)
+        pose(e, ms, R + 1000 + i * 160, { dur: 1000, z: 40, dy: 700, spin: .5, tilt: .25, roll: (i ? -1 : 1) * .25, zeta: .8, amp: 0, seed: i });
+        e.rotation.z += .035 * Math.sin(t * 1.5 + i * 2) * clamp01((ms - R - 2200) / 600);
         const b = e.userData.base.p, fb = o.face.userData.base.p, fq = o.face.quaternion;   // the eyes turn with the face
         const d = e.position.clone().sub(b);
         e.position.copy(b).sub(fb).applyQuaternion(fq).add(o.face.position).add(d);
         e.quaternion.premultiply(fq);
         const k = Math.max(beat((ms - R - 1750) / 1000 * .25) * (ms > R + 1750 ? 1 : 0), beat(Math.max(0, ms - R - 4300) / 1000 * .25) * (ms > R + 4300 ? 1 : 0));
-        e.scale.multiplyScalar(1 + .14 * k);
+        e.scale.multiplyScalar(1 + .05 * k);
       });
     },
   },
