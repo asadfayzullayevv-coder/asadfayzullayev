@@ -24,7 +24,9 @@ const LANGS = opt('lang', 'ru,en,uz').split(','), TMP = process.env.WRAPPED_TMP 
 const TEXT = JSON.parse(fs.readFileSync(path.join(ROOT, 'stories', 'text.js'), 'utf8').replace(/^window\.WRAPPED_TEXT = /, '').replace(/;\s*$/, ''));
 const ORDER = Object.keys(TEXT);
 const BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
-const ff = (...a) => execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...a], { stdio: ['ignore', 'inherit', 'inherit'] });
+// async: two stories render side by side, and a blocking call would stall the other one's browser
+const ff = (...a) => new Promise((ok, no) => spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...a], { stdio: ['ignore', 'inherit', 'inherit'] })
+  .on('close', c => (c ? no(new Error('ffmpeg failed: ' + a.slice(-1))) : ok())));
 
 function encoder(out, input, codec) {
   const ff = spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), ...input, '-i', '-',
@@ -54,10 +56,10 @@ async function frames(browser, url, dpr, n, shot, push, until = Infinity) {
 
 // the picture (background, 3D, logo), once: PNG frames → near-lossless 4:4:4 master, BT.709
 async function master(browser, id, q, out) {
-  const enc = encoder(out, ['-c:v', 'png'], ['-vf', `scale=${W}:${H}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv444p`,
+  const part = out.replace('.mkv', '.part.mkv'), enc = encoder(part, ['-c:v', 'png'], ['-vf', `scale=${W}:${H}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv444p`,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '2', ...BT709]);
   const n = await frames(browser, `video.html?story=${id}&render=1&layer=base${q}`, W / 390, 0, { type: 'png' }, b => enc.push(b));
-  await enc.end(); return n / FPS;
+  await enc.end(); fs.renameSync(part, out); return n / FPS;                 // a master is whole, or not there
 }
 
 // one language's teaser alone, on transparent, until it has lifted away
@@ -70,11 +72,11 @@ async function teaser(browser, id, lang, dir) {
 
 // x265 two-pass to a size: the bitrate that fills AIM bytes; again a little lower if the file came out over MAX
 // (BY_QUALITY stories: one pass at that crf, no size cap)
-function encode(src, over, dest, sec, tag, key = []) {
-  const out = path.join(TMP, `${tag}.mp4`), size = encodeTo(src, over, out, sec, tag, key);
+async function encode(src, over, dest, sec, tag, key = []) {
+  const out = path.join(TMP, `${tag}.mp4`), size = await encodeTo(src, over, out, sec, tag, key);
   fs.copyFileSync(out, dest); fs.rmSync(out); return size;          // only a finished file lands in stories/
 }
-function encodeTo(src, over, out, sec, tag, key) {
+async function encodeTo(src, over, out, sec, tag, key) {
   const graph = over ? ['-framerate', String(FPS), '-i', path.join(over, '%04d.png'), '-filter_complex',
     `[1]scale=${W}:${H}[t];[0][t]overlay=eof_action=pass:format=yuv444,format=yuv420p`] : ['-vf', 'format=yuv420p'];
   const log = path.join(TMP, `x265-${tag}`);
@@ -82,14 +84,14 @@ function encodeTo(src, over, out, sec, tag, key) {
     `pass=${p}:stats=${log}.log:aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error`];
   const crf = BY_QUALITY[tag.split('-')[0]];
   if (crf) {
-    ff('-i', src, ...graph, ...key, '-c:v', 'libx265', '-preset', 'slow', '-crf', String(crf), '-x265-params',
+    await ff('-i', src, ...graph, ...key, '-c:v', 'libx265', '-preset', 'slow', '-crf', String(crf), '-x265-params',
       'aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error', ...BT709, '-tag:v', 'hvc1', '-an', '-movflags', '+faststart', out);
     return fs.statSync(out).size;
   }
   let kbps = Math.floor(AIM * 8 / sec / 1000 * .985), size = Infinity;
   for (let tries = 0; size > MAX && tries < 4; tries++) {
-    ff('-i', src, ...graph, ...key, ...x265(1), '-an', '-f', 'null', '-');
-    ff('-i', src, ...graph, ...key, ...x265(2), ...BT709, '-tag:v', 'hvc1', '-an', '-movflags', '+faststart', out);
+    await ff('-i', src, ...graph, ...key, ...x265(1), '-an', '-f', 'null', '-');
+    await ff('-i', src, ...graph, ...key, ...x265(2), ...BT709, '-tag:v', 'hvc1', '-an', '-movflags', '+faststart', out);
     size = fs.statSync(out).size;
     if (size > MAX) kbps = Math.floor(kbps * AIM / size);
   }
@@ -107,12 +109,12 @@ async function video(browser, id) {
     await teaser(browser, id, lang, t);
     // gold: the app loops from loop.start, so a key frame there (instant seek)
     const key = TEXT[id].loop ? ['-force_key_frames', String(TEXT[id].loop.start / 1000), '-forced-idr', '1'] : [];
-    const f = `video.${lang}.mp4`; say(f, encode(m, t, path.join(dir, f), sec, `${id}-${lang}`, key), sec);
+    const f = `video.${lang}.mp4`; say(f, await encode(m, t, path.join(dir, f), sec, `${id}-${lang}`, key), sec);
     fs.rmSync(t, { recursive: true, force: true });
   }
   if (id === 'gold') {
     const mm = path.join(work, 'money.mkv'), ms = KEEP && fs.existsSync(mm) ? (TEXT.gold.loop.end - TEXT.gold.loop.start) / 1000 : await master(browser, id, '&money=1', mm);
-    say('money.mp4', encode(mm, null, path.join(dir, 'money.mp4'), ms, 'gold-money'), ms);
+    say('money.mp4', await encode(mm, null, path.join(dir, 'money.mp4'), ms, 'gold-money'), ms);
   }
   if (!KEEP) fs.rmSync(work, { recursive: true, force: true });
 }
