@@ -14,17 +14,16 @@
    "template": "{top_sender}",
    "example": "YARASLAV.M",
    "font": {
-    "family": "Druk Cyr Super",
+    "family": "Anor Display",
     "style": "Italic",
-    "file": "fonts/DrukCyr-SuperItalic.otf",
-    "capHeight": 43,
-    "italic": true,
+    "file": "fonts/AnorDisplay-Italic.otf",
+    "capHeight": 37,
     "color": "#dd3730",
     "uppercase": true
    },
    "position": {
     "x": 195,
-    "baseline": 170,
+    "baseline": 167,
     "align": "center",
     "maxWidth": 358
    },

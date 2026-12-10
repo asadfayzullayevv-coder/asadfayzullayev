@@ -1,5 +1,5 @@
 tools/bg/*.log
 tools/bg/*.check.png
 tools/__pycache__/
-fonts/*.otf
-fonts/*.ttf
+fonts/Druk*
+fonts/*.check.png

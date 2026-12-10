@@ -10,6 +10,7 @@ ease, origin), count (the number counts up from `from` to the value).
 import os, sys, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import texts as CP
+import numpy as np, cv2
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
@@ -19,6 +20,7 @@ def build(sid):
     meta = json.load(open(os.path.join(d, 'scene.json')))
     tl = json.load(open(os.path.join(d, 'timeline.json')))
     svg = open(os.path.join(d, 'scene.svg')).read()
+    MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
     out = []
     for f in CP.FIELDS.get(sid, []):
         l = meta['lines'][f['line']]; lid = l['id']; x, y, w, h = l['box']
@@ -28,8 +30,12 @@ def build(sid):
         fd = dict(key=f['key'], line=lid, template=f['template'], example=f['example'])
         if l['kind'] == 'acc':                        # key line, brand display font (traced in the mockup)
             col = re.search(rf'id="{sid}-{lid}"[^>]*fill="(#[0-9a-fA-F]+)"', svg).group(1)
-            fd['font'] = dict(family='Druk Cyr Super', style='Italic', file='fonts/DrukCyr-SuperItalic.otf', capHeight=h, italic=True, color=col, uppercase=True)
-            fd['position'] = dict(x=195, baseline=y + h, align='center', maxWidth=358)
+            ml = MAN[sid]['lines'][f['line']]                       # cap height and baseline measured on the letters
+            a = cv2.imread(os.path.join(ROOT, ml['src']), cv2.IMREAD_UNCHANGED)[:, :, 3].astype(float)
+            rows = np.where(a.sum(1) > .3 * a.sum(1).max())[0]
+            fd['font'] = dict(family='Anor Display', style='Italic', file='fonts/AnorDisplay-Italic.otf',
+                              capHeight=int(rows[-1] - rows[0] + 1), color=col, uppercase=True)
+            fd['position'] = dict(x=195, baseline=int(ml['y'] + rows[-1] + 1), align='center', maxWidth=358)
         else:                                         # punchline, Inter
             m = re.search(rf'id="{sid}-{lid}".*?<text x="([\d.]+)" y="([\d.]+)"', svg)
             fd['font'] = dict(family='Inter', size=CP.SUB['size'], weight=CP.SUB['weight'], letterSpacing=CP.SUB['spacing'],

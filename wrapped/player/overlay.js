@@ -17,12 +17,12 @@
   class WrappedOverlay {
     constructor(host, spec, data = {}, opt = {}) {
       this.anims = []; this.items = [];
-      // brand font: Druk Cyr Super Italic (fonts/). Without the file a narrowed Inter Display stands in.
-      const hasBrand = document.fonts.check("italic 40px 'Druk Cyr Super'");
-      const brand = hasBrand ? "'Druk Cyr Super'" : "'Inter Display', Inter, sans-serif";
+      // brand font: Anor Display (fonts/, built from the mockup letters). Without it a narrowed Inter Display stands in.
+      const hasBrand = document.fonts.check("40px 'Anor Display Italic'");
+      const brand = hasBrand ? "'Anor Display Italic'" : "'Inter Display', Inter, sans-serif";
       const stretch = hasBrand ? 1 : 0.8;
       const cx = document.createElement('canvas').getContext('2d');          // cap height of this font, measured
-      cx.font = `italic 900 100px ${brand}`;
+      cx.font = `900 100px ${brand}`;
       const capRatio = cx.measureText('H').actualBoundingBoxAscent / 100 || 0.727;
       const svg = this.svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('viewBox', `0 0 ${spec.stage[0]} ${spec.stage[1]}`);
@@ -31,7 +31,7 @@
       host.appendChild(svg);
       spec.fields.forEach(f => {
         let v = data[f.key] ?? f.example;
-        const p = f.position, ft = f.font, isBrand = ft.family === 'Druk Cyr Super';
+        const p = f.position, ft = f.font, isBrand = ft.family === 'Anor Display';
         if (isBrand && ft.uppercase) v = String(v).toUpperCase();
         let parent = svg;
         f.animation.forEach(tr => {                      // one nested layer per track, like the player
@@ -51,7 +51,7 @@
         let size;
         if (isBrand) {
           size = ft.capHeight / capRatio;
-          t.style.cssText = `font-family:${brand};font-weight:900;font-style:${ft.italic ? 'italic' : 'normal'};letter-spacing:-.01em`;
+          t.style.cssText = `font-family:${brand};font-weight:900` + (hasBrand ? `;font-family:'Anor Display ${ft.style}'` : ';font-style:italic');
           t.setAttribute('transform', `translate(${p.x} 0) scale(${stretch} 1) translate(${-p.x} 0)`);
         } else {
           size = ft.size;
