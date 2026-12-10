@@ -154,83 +154,59 @@
   "end": 10000
  },
  "receipt": {
-  "about": "Чек рисует приложение. Закрыт: язычок у правого края. Палец тянет влево — чек идёт за пальцем с сопротивлением и тянется (scaleX), отпустили дальше threshold или быстро — пружиной открывается, иначе пружиной назад. Как только открылся: haptic + money.mp4 вместо фона (кроссфейд 200 мс), после него снова video.mp4 с loop.start.",
-  "closed": {
+  "about": "Бумага чека — в видео: в video.<lang>.mp4 язычок у правого края с подсказкой, в money.<lang>.mp4 он раскрывается и остаётся открытым, купюры падают за ним. Приложение ставит на чек только данные мерчанта (fields): логотип, название и две цифры. Тап или свайп влево по `tab` → money.<lang>.mp4 с начала (кроссфейд `crossfade`), haptic. С `dataIn.at` — данные первого мерчанта, цифры набегают. Свайп по открытому чеку — следующий / предыдущий мерчант (данные меняются, бумага та же). money.<lang>.mp4 доиграл до `loop.end` → снова с `loop.start`.",
+  "tab": {
    "x": 318,
    "y": 312,
    "w": 72,
    "h": 378
   },
-  "open": {
-   "x": 16,
-   "y": 312,
-   "w": 374,
-   "h": 378
-  },
-  "paper": "#ffffff",
-  "teeth": {
-   "edge": "left",
-   "count": 12,
-   "depth": 18
-  },
-  "shadow": {
-   "color": "#000000",
-   "opacity": 0.18,
-   "blur": 24
-  },
-  "hint": {
-   "text": "Потяните влево, чтобы увидеть чек",
-   "font": {
-    "family": "Inter",
-    "size": 14,
-    "color": "#6b6b6b"
-   },
-   "rotate": 90,
-   "x": 354,
-   "y": 501
-  },
-  "drag": {
-   "rubberBand": 0.55,
-   "threshold": 0.35,
-   "flingVelocity": 600,
-   "stretch": {
-    "max": 0.06,
-    "perVelocity": 0.00016666666666666666
-   },
-   "lean": {
-    "maxDeg": 2.5,
-    "perVelocity": 0.004
-   }
-  },
-  "spring": {
-   "open": {
-    "stiffness": 260,
-    "damping": 20,
-    "mass": 1
-   },
-   "back": {
-    "stiffness": 320,
-    "damping": 28,
-    "mass": 1
-   }
-  },
   "money": {
-   "video": "money.mp4",
-   "start": "при открытии",
-   "crossfade": 200,
-   "then": "video.mp4 с loop.start"
+   "video": {
+    "ru": "money.ru.mp4",
+    "en": "money.en.mp4",
+    "uz": "money.uz.mp4"
+   },
+   "crossfade": 150,
+   "opened": 600,
+   "duration": 13000,
+   "loop": {
+    "start": 6000,
+    "end": 13000
+   }
   },
-  "page": {
+  "dataIn": {
+   "at": 560,
+   "dur": 380,
+   "ease": "out",
+   "fromY": 10,
+   "stagger": 70
+  },
+  "next": {
+   "gesture": "swipe",
+   "out": {
+    "dur": 160,
+    "toX": -24
+   },
+   "in": {
+    "dur": 260,
+    "fromX": 24,
+    "ease": "out"
+   }
+  },
+  "fields": {
    "logo": {
     "x": 104,
     "y": 328,
     "w": 60,
     "h": 60,
-    "radius": 0
+    "radius": 0,
+    "fit": "contain"
    },
    "name": {
     "x": 104,
     "baseline": 425,
+    "maxWidth": 270,
     "font": {
      "family": "Anor Display",
      "style": "Upright",
@@ -238,17 +214,7 @@
      "color": "#1a1a1a",
      "uppercase": true
     },
-    "maxWidth": 270
-   },
-   "countLabel": {
-    "text": "Количество оплат:",
-    "x": 104,
-    "baseline": 467,
-    "font": {
-     "family": "Inter",
-     "size": 15,
-     "color": "#6b6b6b"
-    }
+    "shrinkToFit": true
    },
    "count": {
     "x": 104,
@@ -264,26 +230,6 @@
      "ease": "out"
     }
    },
-   "divider": {
-    "y": 593,
-    "x0": 34,
-    "x1": 390,
-    "dash": [
-     3,
-     3
-    ],
-    "color": "#cfcfcf"
-   },
-   "amountLabel": {
-    "text": "Общая сумма (сум)",
-    "x": 104,
-    "baseline": 633,
-    "font": {
-     "family": "Inter",
-     "size": 15,
-     "color": "#6b6b6b"
-    }
-   },
    "amount": {
     "x": 104,
     "baseline": 670,
@@ -296,13 +242,13 @@
     "countUp": {
      "dur": 1100,
      "ease": "out"
-    }
+    },
+    "group": " "
    }
   },
   "merchants": {
    "key": "top_merchants",
    "max": 5,
-   "next": "свайп влево — следующий мерчант",
    "example": [
     {
      "name": "KORZINKA",
@@ -335,6 +281,96 @@
      "logo": "stories/gold/logos/embassy.png"
     }
    ]
+  },
+  "paper": {
+   "closed": {
+    "x": 318,
+    "y": 312,
+    "w": 72,
+    "h": 378
+   },
+   "open": {
+    "x": 16,
+    "y": 312,
+    "w": 374,
+    "h": 378
+   },
+   "color": "#ffffff",
+   "teeth": {
+    "edge": "left",
+    "count": 12,
+    "depth": 18
+   },
+   "shadow": {
+    "color": "#000000",
+    "opacity": 0.18,
+    "blur": 24
+   },
+   "slideIn": {
+    "at": 2500,
+    "dur": 450
+   },
+   "nudge": {
+    "every": 3500,
+    "at": 1000,
+    "dur": 700,
+    "dx": -16
+   },
+   "hint": {
+    "x": 354,
+    "y": 501,
+    "rotate": 90,
+    "font": {
+     "family": "Inter",
+     "size": 14,
+     "color": "#6b6b6b"
+    }
+   },
+   "countLabel": {
+    "x": 104,
+    "baseline": 467,
+    "font": {
+     "family": "Inter",
+     "size": 15,
+     "color": "#6b6b6b"
+    }
+   },
+   "divider": {
+    "y": 593,
+    "x0": 34,
+    "x1": 390,
+    "dash": [
+     3,
+     3
+    ],
+    "color": "#cfcfcf"
+   },
+   "amountLabel": {
+    "x": 104,
+    "baseline": 633,
+    "font": {
+     "family": "Inter",
+     "size": 15,
+     "color": "#6b6b6b"
+    }
+   },
+   "text": {
+    "ru": {
+     "hint": "Потяните влево, чтобы увидеть чек",
+     "count": "Количество оплат:",
+     "amount": "Общая сумма (сум)"
+    },
+    "en": {
+     "hint": "Swipe left to see the receipt",
+     "count": "Number of payments:",
+     "amount": "Total amount (UZS)"
+    },
+    "uz": {
+     "hint": "Chekni koʻrish uchun chapga suring",
+     "count": "Toʻlovlar soni:",
+     "amount": "Umumiy summa (soʻm)"
+    }
+   }
   }
  },
  "teaserInVideo": true

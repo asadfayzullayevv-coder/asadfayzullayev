@@ -12,7 +12,7 @@
 <body>
 <!-- ?story=yaraslav            what goes into stories/<id>/video.<lang>.mp4 (tools/render.js), plays in real time
      &lang=ru|en|uz            the language of the teaser (default ru)
-     &money=1 (gold)           the banknotes after the receipt is pulled out → money.mp4
+     &money=1 (gold)           the receipt opens, banknotes fall behind it → money.<lang>.mp4
      &layer=base|teaser        only the picture (background, 3D, logo) | only the teaser text on transparent:
                                render.js films the picture once and lays each language's teaser over it
      &render=1                 no clock: window.__v.seek(ms) -->
@@ -26,6 +26,7 @@
 <script src="player/scene3d.js"></script>
 <script src="player/wrapped.js"></script>
 <script src="player/overlay.js"></script>
+<script src="player/receipt.js"></script>
 <script>
   const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav', money = Q.get('money') === '1';
   const spec = window.WRAPPED_TEXT[id], lang = Q.get('lang') || 'ru', layer = Q.get('layer') || '';
@@ -37,8 +38,10 @@
     const from = money ? spec.loop.start : 0;
     const s = layer === 'teaser' ? { ready: Promise.resolve(), seek() {} } : Scene3D.create(document.getElementById('c'), id, { reveal: spec.reveal, money, from });
     const tz = layer === 'base' || money ? { seek() {} } : new WrappedText(document.getElementById('teaser'), { ...spec, elements: teaser });
-    const duration = money ? spec.loop.end - spec.loop.start : spec.duration;
-    return s.ready.then(() => { window.__v = { duration, seek: ms => { s.seek(from + ms); tz.seek(from + ms); } }; return s; });
+    // gold: the receipt paper (closed tab; in money it opens) — words on it are in the language, so it is in that layer
+    const R = spec.receipt, paper = R && layer !== 'base' ? new WrappedReceiptPaper(document.getElementById('teaser'), R.paper, lang, R.money.opened) : null;
+    const duration = money ? R.money.duration : spec.duration;
+    return s.ready.then(() => { window.__v = { duration, seek: ms => { s.seek(from + ms); tz.seek(from + ms); if (paper) paper.seek(ms, { money }); } }; return s; });
   }).then(s => {
     if (Q.get('render') === '1') return;
     const duration = __v.duration, t0 = performance.now();

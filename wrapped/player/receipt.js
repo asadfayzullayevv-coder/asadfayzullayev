@@ -1,132 +1,98 @@
-/*  WrappedReceipt — reference implementation of the «Золотой состав» receipt (drawn by the app, not in the video).
+/*  «Золотой состав» — the receipt. Everything in text.json "receipt" (gold).
  *
- *  Closed: a paper tab at the right edge. The finger pulls it left: the paper follows with resistance past the ends
- *  (rubber band), stretches with the speed (scaleX from the right edge) and leans a little (the paper lags behind).
- *  Released past `threshold` (or flung) it springs open, otherwise springs back. When it opens: haptic + money.mp4.
- *  Swipe left / right on the open receipt → next / previous merchant. Every number in text.json "receipt".
+ *  WrappedReceiptPaper — the paper, drawn into the videos (video.html → tools/render.js): the closed tab at the right
+ *    edge with the hint (video.<lang>.mp4), and its opening (money.<lang>.mp4). The app does not draw it.
+ *      const p = new WrappedReceiptPaper(host, spec.receipt.paper, 'ru');   p.seek(ms) | p.seek(ms, { money: true })
  *
- *    const r = new WrappedReceipt(host, spec.receipt, merchants, { onOpen() { playMoney(); } });
- *    live: pointer events on the paper;   video render: r.seek(ms, script) — script = [[ms, fingerX | null], …]
+ *  WrappedReceipt — what the app does, the reference: the merchant's data on the open paper (logo, name, count, amount)
+ *    from `dataIn.at` of money.<lang>.mp4, the numbers count up; swipe → next / previous merchant.
+ *      const r = new WrappedReceipt(host, spec.receipt, merchants);   every frame: r.seek(moneyMs);   swipe: r.go(±1, moneyMs)
  */
 (function (G) {
   const { easeFn } = G.WrappedEase;
-  const fmt = v => (/^\d{5,}$/.test(String(v)) ? String(v).replace(/\B(?=(\d{3})+$)/g, ' ') : String(v));
   const css = (e, s) => (e.style.cssText += s, e);
   const div = (p, s = '') => css(p.appendChild(document.createElement('div')), 'position:absolute;' + s);
-  const font = (f, extra = '') => f.family === 'Anor Display'
-    ? `font-family:'Anor Display ${f.style}';font-weight:900;font-size:${f.capHeight / .7}px;line-height:1;color:${f.color};${extra}`
-    : `font-family:${f.family},system-ui,sans-serif;font-size:${f.size}px;line-height:1;color:${f.color};${extra}`;
+  const cap = f => f.capHeight || f.size * .72;
+  const font = f => f.family === 'Anor Display'
+    ? `font-family:'Anor Display ${f.style}';font-weight:900;font-size:${f.capHeight / .7}px;line-height:1;color:${f.color};`
+    : `font-family:${f.family},system-ui,sans-serif;font-size:${f.size}px;line-height:1;color:${f.color};`;
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const outCubic = u => 1 - Math.pow(1 - u, 3);
+  const open = u => (u >= 1 ? 1 : 1 - Math.exp(-5.5 * u) * Math.cos(4.6 * u));     // a spring: a little past, then settles
+  const group = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-  class WrappedReceipt {
-    constructor(host, spec, merchants, opt = {}) {
-      this.s = spec; this.m = merchants; this.opt = opt;
-      const c = spec.closed, o = spec.open, T = spec.teeth;
-      this.x = c.x; this.v = 0; this.page = 0; this.pageX = 0; this.pageV = 0; this.opened = false; this.openAt = null;
-      const root = this.root = div(host, `left:0;top:${o.y}px;width:${o.w + 40}px;height:${o.h}px;transform-origin:100% 50%;will-change:transform;` +
-        `filter:drop-shadow(0 8px ${spec.shadow.blur}px rgba(0,0,0,${spec.shadow.opacity}))`);
-      // paper: zigzag teeth on the left edge
-      const d = o.h / T.count; let path = `M${T.depth} 0 L${o.w + 40} 0 L${o.w + 40} ${o.h} L${T.depth} ${o.h}`;
-      for (let i = T.count - 1; i >= 0; i--) path += ` L0 ${(i + .5) * d} L${T.depth} ${i * d}`;
-      root.innerHTML = `<svg width="${o.w + 40}" height="${o.h}" style="position:absolute;inset:0"><path d="${path}Z" fill="${spec.paper}"/></svg>`;
-      this.hint = div(root, `left:${spec.hint.x - c.x - 200}px;top:${spec.hint.y - o.y - 8}px;width:400px;text-align:center;` +
-        `transform:rotate(${spec.hint.rotate}deg);white-space:nowrap;` + font(spec.hint.font));
-      this.hint.textContent = spec.hint.text;
-      const clip = div(root, `left:${T.depth}px;top:0;width:${o.w - T.depth}px;height:${o.h}px;overflow:hidden`);
-      this.strip = div(clip, 'left:0;top:0;height:100%;width:100%');
-      const P = spec.page, X = v => v - o.x - T.depth, Y = (b, f) => b - o.y - (f.capHeight || f.size * .72);
-      this.pages = merchants.map((mc, i) => {
-        const pg = div(this.strip, `left:${i * (o.w - T.depth)}px;top:0;width:${o.w - T.depth}px;height:100%`);
-        const logo = div(pg, `left:${X(P.logo.x)}px;top:${P.logo.y - o.y}px;width:${P.logo.w}px;height:${P.logo.h}px;` +
-          (mc.logo ? `background:url(${mc.logo}) center/cover` : `background:${mc.color || '#e8e8e8'}`));
-        const t = (f, x, b, s, extra = '') => { const e = div(pg, `left:${X(x)}px;top:${Y(b, f)}px;white-space:nowrap;` + font(f, extra)); e.textContent = s; return e; };
-        t(P.name.font, P.name.x, P.name.baseline, mc.name.toUpperCase(), `max-width:${P.name.maxWidth}px;overflow:hidden;text-overflow:ellipsis`);
-        t(P.countLabel.font, P.countLabel.x, P.countLabel.baseline, P.countLabel.text);
-        const n = t(P.count.font, P.count.x, P.count.baseline, '0');
-        div(pg, `left:${P.divider.x0 - o.x - T.depth}px;top:${P.divider.y - o.y}px;width:${P.divider.x1 - P.divider.x0}px;border-top:1px dashed ${P.divider.color}`);
-        t(P.amountLabel.font, P.amountLabel.x, P.amountLabel.baseline, P.amountLabel.text);
-        const a = t(P.amount.font, P.amount.x, P.amount.baseline, '0');
-        return { n, a, mc, logo };
-      });
-      if (!opt.render) this.live();
-      this.apply(0);
+  class WrappedReceiptPaper {
+    constructor(host, P, lang = 'ru', opened = 600) {
+      this.P = P; this.opened = opened; const o = P.open, c = P.closed, T = P.teeth, w = o.w + 60, tx = P.text[lang] || P.text.ru;
+      const root = this.root = div(host, `left:0;top:${o.y}px;width:${w}px;height:${o.h}px;will-change:transform;` +
+        `filter:drop-shadow(0 8px ${P.shadow.blur}px rgba(0,0,0,${P.shadow.opacity}))`);
+      const d = o.h / T.count; let path = `M${T.depth} 0 L${w} 0 L${w} ${o.h} L${T.depth} ${o.h}`;
+      for (let i = T.count - 1; i >= 0; i--) path += ` L0 ${(i + .5) * d} L${T.depth} ${i * d}`;     // zigzag teeth on the left
+      const D = P.divider;
+      root.innerHTML = `<svg width="${w}" height="${o.h}" style="position:absolute;inset:0"><path d="${path}Z" fill="${P.color}"/>` +
+        `<line x1="${D.x0 - o.x}" x2="${D.x1 - o.x + 60}" y1="${D.y - o.y + .5}" y2="${D.y - o.y + .5}" stroke="${D.color}" stroke-dasharray="${D.dash}"/></svg>`;
+      const label = (L, s) => { const e = div(root, `left:${L.x - o.x}px;top:${L.baseline - o.y - cap(L.font)}px;white-space:nowrap;` + font(L.font)); e.textContent = s; };
+      label(P.countLabel, tx.count); label(P.amountLabel, tx.amount);
+      this.hint = div(root, `left:${P.hint.x - c.x - 200}px;top:${P.hint.y - o.y - 8}px;width:400px;text-align:center;` +
+        `transform:rotate(${P.hint.rotate}deg);white-space:nowrap;` + font(P.hint.font));
+      this.hint.textContent = tx.hint;
     }
-    // ---- physics (fixed 1/240 s steps, so a recorded finger path always gives the same frames) ----
-    step(dt, finger) {
-      const c = this.s.closed.x, o = this.s.open.x, D = this.s.drag;
-      if (finger != null) {
-        if (this.grab == null) { this.grab = finger - this.x; }
-        let x = finger - this.grab;
-        if (x < o) x = o - (o - x) * D.rubberBand; if (x > c) x = c + (x - c) * D.rubberBand;   // resistance past the ends
-        this.v = this.v * .6 + .4 * (x - this.x) / dt; this.x = x; this.target = null; return;
+    // story video: slides in at the reveal, then a small pull now and then (the period divides the loop: seamless)
+    // money video: springs open from the tab, the hint fades
+    seek(ms, { money = false } = {}) {
+      const P = this.P, c = P.closed.x, o = P.open.x, S = P.slideIn, N = P.nudge;
+      let x, hint = 1;
+      if (money) { x = c + (o - c) * open(clamp01(ms / this.opened)); hint = 1 - clamp01(ms / 180); }
+      else {
+        x = 420 + (c - 420) * outCubic(clamp01((ms - S.at) / S.dur));
+        const p = ((ms - N.at) % N.every + N.every) % N.every;
+        if (ms > S.at + S.dur && p < N.dur) x += N.dx * Math.pow(Math.sin(Math.PI * p / N.dur), 2);
       }
-      if (this.grab != null) {                         // released: open or back
-        this.grab = null;
-        const pulled = (c - this.x) / (c - o);
-        this.target = this.opened || pulled > D.threshold || this.v < -D.flingVelocity ? o : c;
-        if (this.target === o && !this.opened) { this.opened = true; this.openAt = this.t; this.opt.onOpen && this.opt.onOpen(); }
-      }
-      if (this.target == null) return;
-      const k = this.target === o ? this.s.spring.open : this.s.spring.back;
-      const a = (-k.stiffness * (this.x - this.target) - k.damping * this.v) / k.mass;
-      this.v += a * dt; this.x += this.v * dt;
-    }
-    pageStep(dt) {
-      const W = this.s.open.w - this.s.teeth.depth, tgt = -this.page * W;
-      const a = -220 * (this.pageX - tgt) - 26 * this.pageV; this.pageV += a * dt; this.pageX += this.pageV * dt;
-    }
-    apply(ms) {
-      const D = this.s.drag, sp = Math.abs(this.v);
-      const sx = 1 + Math.min(D.stretch.max, sp * D.stretch.perVelocity);          // the paper stretches with the speed
-      const lean = Math.max(-D.lean.maxDeg, Math.min(D.lean.maxDeg, this.v * D.lean.perVelocity));
-      this.root.style.transform = `translateX(${this.x}px) scaleX(${sx}) skewY(${lean}deg)`;
-      const open = (this.s.closed.x - this.x) / (this.s.closed.x - this.s.open.x);
-      this.hint.style.opacity = Math.max(0, 1 - open * 2.5);
-      this.strip.style.transform = `translateX(${this.pageX}px)`;
-      this.strip.style.opacity = Math.min(1, Math.max(0, open * 1.6 - .3));
-      const E = easeFn('out');
-      this.pages.forEach((p, i) => {                     // numbers count up once the page is in view
-        const at = i === 0 ? this.openAt : this.pageAt && this.pageAt[i];
-        const q = at == null ? 0 : (ms - at - 150), P = this.s.page;
-        p.n.textContent = fmt(Math.round(p.mc.count * E(Math.min(1, Math.max(0, q / P.count.countUp.dur)))));
-        p.a.textContent = fmt(Math.round(+String(p.mc.amount).replace(/\s/g, '') * E(Math.min(1, Math.max(0, q / P.amount.countUp.dur)))));
-      });
-    }
-    seek(ms, script) {                                 // replay a finger path from 0 to ms: [[t, x | null], …], [t, 'next']
-      Object.assign(this, { x: this.s.closed.x, v: 0, grab: null, target: null, opened: false, openAt: null, page: 0, pageX: 0, pageV: 0, pageAt: [] });
-      const dt = 1000 / 240;
-      for (this.t = 0; this.t <= ms; this.t += dt) {
-        let f = null;
-        for (let i = 0; i < script.length; i++) {
-          const [t0, x0] = script[i], nx = script[i + 1];
-          if (x0 === 'next' && Math.abs(this.t - t0) < dt / 2) { this.page = Math.min(this.page + 1, this.m.length - 1); this.pageAt[this.page] = this.t; }
-          if (typeof x0 === 'number' && nx && typeof nx[1] === 'number' && this.t >= t0 && this.t < nx[0]) {
-            const q = (this.t - t0) / (nx[0] - t0), e = q * q * (3 - 2 * q); f = x0 + (nx[1] - x0) * e;
-          }
-        }
-        this.step(dt / 1000, f); this.pageStep(dt / 1000);
-      }
-      this.apply(ms);
-    }
-    live() {                                           // the real thing: pointer events + a clock
-      let f = null, sx = 0; const r = this.root; r.style.touchAction = 'none';
-      r.addEventListener('pointerdown', e => { sx = e.clientX; if (!this.opened) f = e.clientX; r.setPointerCapture(e.pointerId); });
-      r.addEventListener('pointermove', e => { if (f != null) f = e.clientX; });
-      r.addEventListener('pointerup', e => {
-        if (this.opened && this.x <= this.s.open.x + 2 && Math.abs(e.clientX - sx) > 40) {
-          this.page = Math.max(0, Math.min(this.m.length - 1, this.page + (e.clientX < sx ? 1 : -1)));
-          (this.pageAt = this.pageAt || [])[this.page] = this.t; f = null; return;
-        }
-        f = null;
-      });
-      let last = performance.now(); this.t = 0;
-      const tick = now => {
-        const dt = Math.min(.05, (now - last) / 1000); last = now; this.t += dt * 1000;
-        const scale = this.root.parentElement.getBoundingClientRect().width / 390;
-        this.step(dt, f == null ? null : f / scale - this.root.parentElement.getBoundingClientRect().left / scale);
-        this.pageStep(dt); this.apply(this.t); requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+      this.root.style.transform = `translateX(${x}px)`; this.root.style.visibility = x < 418 ? 'visible' : 'hidden';
+      this.hint.style.opacity = hint;
     }
   }
-  G.WrappedReceipt = WrappedReceipt;
+
+  class WrappedReceipt {
+    constructor(host, R, merchants) {
+      this.R = R; this.m = merchants; this.swap = null; this.counted = false;
+      const F = R.fields, box = div(host, 'left:0;top:0;width:390px;height:852px;pointer-events:none');
+      this.logo = div(box, `left:${F.logo.x}px;top:${F.logo.y}px;width:${F.logo.w}px;height:${F.logo.h}px;border-radius:${F.logo.radius}px;` +
+        `background:center/${F.logo.fit} no-repeat`);
+      const t = f => div(box, `left:${f.x}px;top:${f.baseline - cap(f.font)}px;white-space:nowrap;transform-origin:0 50%;` + font(f.font));
+      this.name = t(F.name); this.count = t(F.count); this.amount = t(F.amount);
+      this.parts = [this.logo, this.name, this.count, this.amount];
+      this.show(0, R.dataIn.at);
+    }
+    show(i, base) {                                     // base: when its data starts to come in (ms of the money video)
+      const mc = this.m[i]; this.i = i; this.base = base;
+      this.logo.style.backgroundImage = mc.logo ? `url(${mc.logo})` : 'none';
+      this.name.textContent = mc.name.toUpperCase();
+      const mw = this.R.fields.name.maxWidth, w = this.name.scrollWidth;                 // a long name shrinks to fit
+      this.k = w > mw ? mw / w : 1;
+    }
+    go(dir, ms) {                                       // swipe on the open receipt: the data slides out, the next slides in
+      const j = this.i + dir; if (j < 0 || j >= this.m.length || this.swap) return;
+      this.swap = { j, at: ms };
+    }
+    seek(ms) {                                          // ms of money.<lang>.mp4
+      const R = this.R, I = R.dataIn, F = R.fields, nx = R.next;
+      let out = null;
+      if (this.swap) {
+        const u = (ms - this.swap.at) / nx.out.dur;
+        if (u < 1) out = u; else { this.show(this.swap.j, this.swap.at + nx.out.dur); this.swap = null; this.counted = true; }
+      }
+      this.parts.forEach((e, k) => {
+        let o, x = 0, y = 0;
+        if (out != null) { o = 1 - out; x = nx.out.toX * out; }
+        else if (!this.counted) { const q = easeFn(I.ease)(clamp01((ms - this.base - k * I.stagger) / I.dur)); o = q; y = I.fromY * (1 - q); }
+        else { const q = easeFn(nx.in.ease)(clamp01((ms - this.base) / nx.in.dur)); o = q; x = nx.in.fromX * (1 - q); }
+        e.style.opacity = o; e.style.transform = `translate(${x}px,${y}px)` + (e === this.name && this.k < 1 ? ` scale(${this.k})` : '');
+      });
+      const mc = this.m[this.i], num = (f, v, k) => group(Math.round(Number(String(v).replace(/\s/g, '')) *
+        easeFn(f.countUp.ease)(clamp01((ms - this.base - k * I.stagger) / f.countUp.dur))));
+      this.count.textContent = num(F.count, mc.count, 2); this.amount.textContent = num(F.amount, mc.amount, 3);
+    }
+  }
+  G.WrappedReceiptPaper = WrappedReceiptPaper; G.WrappedReceipt = WrappedReceipt;
 })(window);

@@ -148,27 +148,37 @@ def build(sid, geo):
 
 
 def receipt():
-    """Золотой состав: the app draws the receipt (the client's top 5 merchants) and plays money.mp4 when it is pulled out"""
+    """Золотой состав: the receipt paper is in the video (closed tab in video.<lang>.mp4, it opens in money.<lang>.mp4);
+    the app only sets the merchant's data on it — logo, name and two numbers — at the positions in `fields`"""
     r = CP.RECEIPT
+    num = dict(family='Anor Display', style='Upright', capHeight=26, color='#1a1a1a')
     return dict(
-        about='Чек рисует приложение. Закрыт: язычок у правого края. Палец тянет влево — чек идёт за пальцем с сопротивлением '
-              'и тянется (scaleX), отпустили дальше threshold или быстро — пружиной открывается, иначе пружиной назад. '
-              'Как только открылся: haptic + money.mp4 вместо фона (кроссфейд 200 мс), после него снова video.<lang>.mp4 с loop.start.',
-        closed=dict(x=318, y=312, w=72, h=378), open=dict(x=16, y=312, w=374, h=378),
-        paper='#ffffff', teeth=dict(edge='left', count=12, depth=18), shadow=dict(color='#000000', opacity=.18, blur=24),
-        hint=dict(text=r['hint'], font=dict(family='Inter', size=14, color='#6b6b6b'), rotate=90, x=354, y=501),
-        drag=dict(rubberBand=.55, threshold=.35, flingVelocity=600, stretch=dict(max=.06, perVelocity=1 / 6000),
-                  lean=dict(maxDeg=2.5, perVelocity=1 / 250)),
-        spring=dict(open=dict(stiffness=260, damping=20, mass=1), back=dict(stiffness=320, damping=28, mass=1)),
-        money=dict(video='money.mp4', start='при открытии', crossfade=200, then='video.<lang>.mp4 с loop.start'),
-        page=dict(logo=dict(x=104, y=328, w=60, h=60, radius=0),
-                  name=dict(x=104, baseline=425, font=dict(family='Anor Display', style='Upright', capHeight=26, color='#1a1a1a', uppercase=True), maxWidth=270),
-                  countLabel=dict(text=r['labels']['count'], x=104, baseline=467, font=dict(family='Inter', size=15, color='#6b6b6b')),
-                  count=dict(x=104, baseline=520, font=dict(family='Anor Display', style='Upright', capHeight=26, color='#1a1a1a'), countUp=dict(dur=900, ease='out')),
-                  divider=dict(y=593, x0=34, x1=390, dash=[3, 3], color='#cfcfcf'),
-                  amountLabel=dict(text=r['labels']['amount'], x=104, baseline=633, font=dict(family='Inter', size=15, color='#6b6b6b')),
-                  amount=dict(x=104, baseline=670, font=dict(family='Anor Display', style='Upright', capHeight=26, color='#1a1a1a'), countUp=dict(dur=1100, ease='out'))),
-        merchants=dict(key='top_merchants', max=5, next='свайп влево — следующий мерчант', example=r['merchants']),
+        about='Бумага чека — в видео: в video.<lang>.mp4 язычок у правого края с подсказкой, в money.<lang>.mp4 он раскрывается '
+              'и остаётся открытым, купюры падают за ним. Приложение ставит на чек только данные мерчанта (fields): логотип, '
+              'название и две цифры. Тап или свайп влево по `tab` → money.<lang>.mp4 с начала (кроссфейд `crossfade`), '
+              'haptic. С `dataIn.at` — данные первого мерчанта, цифры набегают. Свайп по открытому чеку — следующий / '
+              'предыдущий мерчант (данные меняются, бумага та же). money.<lang>.mp4 доиграл до `loop.end` → снова с `loop.start`.',
+        tab=dict(x=318, y=312, w=72, h=378),
+        money=dict(video={l: f'money.{l}.mp4' for l in CP.LANGS}, crossfade=150, opened=600, duration=13000,
+                   loop=dict(start=6000, end=13000)),
+        dataIn=dict(at=560, dur=380, ease='out', fromY=10, stagger=70),
+        next=dict(gesture='swipe', out=dict(dur=160, toX=-24), **{'in': dict(dur=260, fromX=24, ease='out')}),
+        fields=dict(
+            logo=dict(x=104, y=328, w=60, h=60, radius=0, fit='contain'),
+            name=dict(x=104, baseline=425, maxWidth=270, font=dict(num, uppercase=True), shrinkToFit=True),
+            count=dict(x=104, baseline=520, font=num, countUp=dict(dur=900, ease='out')),
+            amount=dict(x=104, baseline=670, font=num, countUp=dict(dur=1100, ease='out'), group=' '),
+        ),
+        merchants=dict(key='top_merchants', max=5, example=r['merchants']),
+        # how the video draws the paper (tools/render.js, video.html) — the app does not draw it
+        paper=dict(closed=dict(x=318, y=312, w=72, h=378), open=dict(x=16, y=312, w=374, h=378), color='#ffffff',
+                   teeth=dict(edge='left', count=12, depth=18), shadow=dict(color='#000000', opacity=.18, blur=24),
+                   slideIn=dict(at=REVEAL, dur=450), nudge=dict(every=3500, at=1000, dur=700, dx=-16),
+                   hint=dict(x=354, y=501, rotate=90, font=dict(family='Inter', size=14, color='#6b6b6b')),
+                   countLabel=dict(x=104, baseline=467, font=dict(family='Inter', size=15, color='#6b6b6b')),
+                   divider=dict(y=593, x0=34, x1=390, dash=[3, 3], color='#cfcfcf'),
+                   amountLabel=dict(x=104, baseline=633, font=dict(family='Inter', size=15, color='#6b6b6b')),
+                   text=r['paper']),
     )
 
 

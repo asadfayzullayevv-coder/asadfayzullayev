@@ -1,11 +1,13 @@
 // The videos for the app and the previews, frame-exact (deterministic seek).
 //   node tools/render.js [id,id,...]            stories/<id>/video.<lang>.mp4 for ru, en, uz — 1080×2360 HEVC (hvc1):
 //                                               background, 3D art, bank logo and the teaser in that language; no other
-//                                               text, no UI (the app sets it from text.json). gold: + money.mp4
+//                                               text, no UI (the app sets it from text.json). gold: + the receipt paper,
+//                                               and money.<lang>.mp4 (it opens, banknotes fall)
 //       --lang=ru,en                            only these languages      --keep  keep the masters (re-encode fast)
 //   node tools/render.js [id,...] --preview     stories/<id>/preview.mp4 + poster.png — video.ru.mp4 with the text layer
 //                                               of overlay.html on top (what the app shows), H.264 540×1180, to look at
-//   node tools/render.js --demo                 stories/gold/demo.mp4 — the receipt pulled out by a finger, money.mp4 after it opens
+//   node tools/render.js --demo                 stories/gold/demo.mp4 — the tab tapped, the receipt opens (money.ru.mp4), the app's
+//                                               merchant data on it, two swipes to the next merchants
 //   node tools/render.js --reel                 stories/reel.mp4 — every video.ru.mp4 in story order (what the app plays)
 // How: the picture is filmed once per story into a near-lossless master; each language's teaser is filmed alone on
 // transparent and laid over it; then x265 two-pass at the bitrate that lands each file just under 1 MB (MAX), checked.
@@ -63,11 +65,11 @@ async function master(browser, id, q, out) {
   await enc.end(); fs.renameSync(part, out); return n / FPS;                 // a master is whole, or not there
 }
 
-// one language's teaser alone, on transparent, until it has lifted away
-async function teaser(browser, id, lang, dir) {
+// one language's layer alone, on transparent: the teaser until it has lifted away (gold: and the receipt paper, all along)
+async function teaser(browser, id, lang, dir, q = '') {
   fs.mkdirSync(dir, { recursive: true });
-  const until = Math.max(...TEXT[id].teasers[lang].flatMap(e => e.animation.map(a => a.at + a.dur))) + 100;
-  await frames(browser, `video.html?story=${id}&render=1&layer=teaser&lang=${lang}`, W / 390, 0, { type: 'png', omitBackground: true },
+  const until = TEXT[id].receipt ? Infinity : Math.max(...TEXT[id].teasers[lang].flatMap(e => e.animation.map(a => a.at + a.dur))) + 100;
+  await frames(browser, `video.html?story=${id}&render=1&layer=teaser&lang=${lang}${q}`, W / 390, 0, { type: 'png', omitBackground: true },
     (b, f) => fs.writeFileSync(path.join(dir, String(f).padStart(4, '0') + '.png'), b), until);
 }
 
@@ -83,7 +85,7 @@ async function encodeTo(src, over, out, sec, tag, key) {
   const log = path.join(TMP, `x265-${tag}`);
   const x265 = p => ['-c:v', 'libx265', '-preset', 'slow', '-b:v', `${kbps}k`, '-x265-params',
     `pass=${p}:stats=${log}.log:aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error`];
-  const crf = BY_QUALITY[tag] || BY_QUALITY[tag.split('-')[0]];
+  const crf = BY_QUALITY[Object.keys(BY_QUALITY).sort((a, b) => b.length - a.length).find(k => tag.startsWith(k))];
   if (crf) {
     await ff('-i', src, ...graph, ...key, '-c:v', 'libx265', '-preset', 'slow', '-crf', String(crf), '-x265-params',
       'aq-mode=3:aq-strength=0.9:psy-rd=1.6:psy-rdoq=1.2:bframes=6:rc-lookahead=48:keyint=300:log-level=error', ...BT709, '-tag:v', 'hvc1', '-an', '-movflags', '+faststart', out);
@@ -113,9 +115,16 @@ async function video(browser, id) {
     const f = `video.${lang}.mp4`; say(f, await encode(m, t, path.join(dir, f), sec, `${id}-${lang}`, key), sec);
     fs.rmSync(t, { recursive: true, force: true });
   }
-  if (id === 'gold') {
-    const mm = path.join(work, 'money.mkv'), ms = KEEP && fs.existsSync(mm) ? (TEXT.gold.loop.end - TEXT.gold.loop.start) / 1000 : await master(browser, id, '&money=1', mm);
-    say('money.mp4', await encode(mm, null, path.join(dir, 'money.mp4'), ms, 'gold-money'), ms);
+  if (id === 'gold') {                            // the receipt opens, the money falls: money.<lang>.mp4 (words on the paper)
+    const M = TEXT.gold.receipt.money, mm = path.join(work, 'money.mkv');
+    const ms = KEEP && fs.existsSync(mm) ? M.duration / 1000 : await master(browser, id, '&money=1', mm);
+    const key = ['-force_key_frames', String(M.loop.start / 1000), '-forced-idr', '1'];      // the app loops it from there
+    for (const lang of LANGS) {
+      const t = path.join(work, 'money-' + lang); fs.rmSync(t, { recursive: true, force: true });
+      await teaser(browser, id, lang, t, '&money=1');
+      const f = `money.${lang}.mp4`; say(f, await encode(mm, t, path.join(dir, f), ms, `gold-money-${lang}`, key), ms);
+      fs.rmSync(t, { recursive: true, force: true });
+    }
   }
   if (!KEEP) fs.rmSync(work, { recursive: true, force: true });
 }
@@ -134,15 +143,14 @@ async function preview(browser, id) {
   console.log('saved', `stories/${id}/preview.mp4`, (fs.statSync(path.join(dir, 'preview.mp4')).size / 1e6).toFixed(2), 'MB');
 }
 
-async function demo(browser) {
-  const dir = path.join(ROOT, 'stories', 'gold'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wrapped-demo-'));
+async function demo(browser) {                  // what the app shows: the tab is tapped, the receipt opens, the data comes in, swipes
+  const dir = path.join(ROOT, 'stories', 'gold'), tmp = fs.mkdtempSync(path.join(TMP, 'wrapped-demo-'));
+  const tap = 6.0;                                // receipt.html TAP
   await frames(browser, 'receipt.html?render=1', 540 / 390, 0, { type: 'png', omitBackground: true },
     (b, f) => fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.png'), b));
-  const open = 6.16;                              // receipt.html: the finger lets go → it opens → money.mp4
-  execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', path.join(dir, 'video.ru.mp4'), '-i', path.join(dir, 'money.mp4'),
-    '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'), '-filter_complex',
-    `[0]trim=0:${open + .2},setpts=PTS-STARTPTS[a];[1]setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=0.2:offset=${open},scale=540:1180[bg];[bg][2]overlay=shortest=1`,
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(dir, 'demo.mp4')]);
+  await ff('-i', path.join(dir, 'video.ru.mp4'), '-i', path.join(dir, 'money.ru.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
+    '-filter_complex', `[0]trim=0:${tap + .15},setpts=PTS-STARTPTS[a];[1]setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=0.15:offset=${tap},scale=540:1180[bg];[bg][2]overlay=shortest=1`,
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(dir, 'demo.mp4'));
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('saved stories/gold/demo.mp4', (fs.statSync(path.join(dir, 'demo.mp4')).size / 1e6).toFixed(2), 'MB');
 }

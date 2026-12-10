@@ -4,7 +4,7 @@
  *  No text and no UI here: the app sets every text over the video (text.json).
  *
  *    const s = Scene3D.create(canvas, 'yaraslav', { reveal: 2500 }); s.seek(ms);
- *    Scene3D.create(canvas, 'gold', { money: true })  → the banknotes falling after the receipt is pulled out
+ *    Scene3D.create(canvas, 'gold', { money: true })  → the banknotes falling behind the opened receipt
  *  Build: npm run build:3d  →  player/scene3d.js
  */
 import * as THREE from 'three';
@@ -172,11 +172,11 @@ function moneyRain(root, ctx, n = 30) {
   const bills = [];
   for (let i = 0; i < n; i++) {
     const g = new THREE.PlaneGeometry(150, 81, 14, 4), m = new THREE.Mesh(g, kinds[0]);
-    m.userData = { p0: g.attributes.position.array.slice(), x: 20 + 350 * hash(i + 1), at: i * 62 + 160 * hash(i + 9),
+    m.userData = { p0: g.attributes.position.array.slice(), x: 20 + 350 * hash(i + 1), at: i * 45 + 120 * hash(i + 9),
       v: 250 + 110 * hash(i + 3), z: -260 + 420 * hash(i + 5), w: 1.6 + 1.4 * hash(i + 7), ph: 6.3 * hash(i + 11), flip: hash(i + 13) > .5 ? 1 : -1 };
     root.add(m); bills.push(m);
   }
-  return function (ms) {                                // ms from the moment the receipt opened
+  return function (ms) {                                // ms from the moment the receipt opened (all gone by 6 s: then it loops)
     for (const m of bills) {
       const u = m.userData, t = (ms - u.at) / 1000;
       m.visible = t > 0; if (!m.visible) continue;
@@ -457,7 +457,7 @@ const STORIES = {
     },
   },
 
-  gold: {                                          // only the light; the receipt is drawn by the app, money.mp4 when it opens
+  gold: {                                          // only the light (the receipt paper is drawn in video.html); money: the rain
     bg: { amp: .12 }, rim: '#5aa0ff',
     build(root, opt, ctx) { return opt.money ? { rain: moneyRain(root, ctx) } : {}; },
     animate(o, ms, R, opt) { if (o.rain) o.rain(ms - opt.from); },

@@ -124,8 +124,12 @@ TEASERS['ru'] = {sid: c['teaser'] for sid, c in COPY.items()}
 LANGS = ['ru', 'en', 'uz']
 
 RECEIPT = dict(
-    hint='Потяните влево, чтобы увидеть чек',
-    labels=dict(count='Количество оплат:', amount='Общая сумма (сум)'),
+    # printed on the receipt paper in the video (one set per language); the app sets only the merchant's data
+    paper=dict(
+        ru=dict(hint='Потяните влево, чтобы увидеть чек', count='Количество оплат:', amount='Общая сумма (сум)'),
+        en=dict(hint='Swipe left to see the receipt', count='Number of payments:', amount='Total amount (UZS)'),
+        uz=dict(hint='Chekni koʻrish uchun chapga suring', count='Toʻlovlar soni:', amount='Umumiy summa (soʻm)'),
+    ),
     merchants=[dict(name='KORZINKA', count=642, amount='89 120 990', logo='stories/gold/logos/korzinka.png'),
                dict(name='UZUM MARKET', count=186, amount='42 456 000', logo='stories/gold/logos/uzum.png'),
                dict(name='BARAKA MARKET', count=330, amount='38 530 900', logo='stories/gold/logos/baraka.png'),
