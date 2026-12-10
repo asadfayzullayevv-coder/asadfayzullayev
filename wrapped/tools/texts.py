@@ -1,4 +1,4 @@
-"""Every text of every story (Russian). The app sets them over video.mp4; tools/textspec.py turns this into
+"""Every text of every story (Russian; the teaser also in English and Uzbek: TEASERS). The app sets them over video.<lang>.mp4; tools/textspec.py turns this into
 stories/<id>/text.json (layout + animation). Other languages: same keys, other strings.
 
   teaser   step 1: hook lines (large) and the beat line (small)
@@ -87,6 +87,42 @@ COPY = {
 }
 
 # Золотой состав: the receipt is drawn by the app (it holds the client's merchants); see text.json "receipt"
+# the teaser in the other languages (Russian: COPY[...]['teaser']). Uzbek: Latin script, oʻ gʻ with U+02BB, ʼ U+02BC
+TEASERS = {
+    'en': {
+        'itogi': (['The year flew by.', 'Shall we look back?'], 'We kept a record.'),
+        'dinara': (['Who did the bank pick', 'as person of the year?'], 'You’ll get it in one.'),
+        'pays': (['How many times this year', 'did you tap your card?'], 'We kept count.'),
+        'friday': (['Which day of the week', 'do you love most?'], 'The calendar remembers.'),
+        'purchase': (['Remember your', 'biggest purchase?'], 'We do.'),
+        'taxi': (['How many times', 'did you call a taxi?'], 'Buckle up.'),
+        'gold': (['Where did you go', 'most often?'], 'Printing the receipt…'),
+        'top': (['How active a client', 'are you?'], 'Let’s compare.'),
+        'streak': (['How many days in a row', 'did your card work?'], 'It deserves a vacation.'),
+        'prime': (['When is your card', 'at its busiest?'], 'Going live…'),
+        'sheikh': (['Which month did you', 'live it up the most?'], 'We saw everything.'),
+        'valeriya': (['Who did you send', 'money to most?'], 'This person surely knows.'),
+        'yaraslav': (['And who topped up', 'your balance most?'], 'Drumroll…'),
+    },
+    'uz': {
+        'itogi': (['Yil uchib oʻtdi.', 'Eslab koʻramizmi?'], 'Biz hammasini yozib oldik.'),
+        'dinara': (['Bank kimni yil odami', 'deb tanladi?'], 'Birinchi urinishdayoq topasiz.'),
+        'pays': (['Bir yilda necha marta', 'karta bilan toʻladingiz?'], 'Biz sanab bordik.'),
+        'friday': (['Haftaning qaysi kunini', 'eng yaxshi koʻrasiz?'], 'Taqvim hammasini eslaydi.'),
+        'purchase': (['Eng qimmat xaridingiz', 'esingizdami?'], 'Bizning esimizda.'),
+        'taxi': (['Necha marta', 'taksi chaqirdingiz?'], 'Kamarlarni taqing.'),
+        'gold': (['Qayerda eng koʻp', 'boʻldingiz?'], 'Chek chop etilmoqda…'),
+        'top': (['Siz qanchalik', 'faol mijozsiz?'], 'Hozir solishtiramiz.'),
+        'streak': (['Kartangiz ketma-ket', 'necha kun dam olmadi?'], 'Unga taʼtil kerak.'),
+        'prime': (['Kartangiz qachon', 'eng faol ishlaydi?'], 'Efirga chiqamiz…'),
+        'sheikh': (['Qaysi oyda eng koʻp', 'pul sarfladingiz?'], 'Biz hammasini koʻrdik.'),
+        'valeriya': (['Kimga eng koʻp', 'pul oʻtkazdingiz?'], 'Bu inson aniq biladi.'),
+        'yaraslav': (['Balansingizni kim', 'eng koʻp toʻldirdi?'], 'Baraban sadolari…'),
+    },
+}
+TEASERS['ru'] = {sid: c['teaser'] for sid, c in COPY.items()}
+LANGS = ['ru', 'en', 'uz']
+
 RECEIPT = dict(
     hint='Потяните влево, чтобы увидеть чек',
     labels=dict(count='Количество оплат:', amount='Общая сумма (сум)'),

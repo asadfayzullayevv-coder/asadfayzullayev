@@ -1,7 +1,7 @@
-"""stories/<id>/text.json — every text of a story, for the app to set over video.mp4.
+"""stories/<id>/text.json — every text of a story, for the app to set over video.<lang>.mp4.
 
 The video holds the background, the art, the bank logo and the teaser (step 1: the same words for every
-client). The app draws every other text itself (headline, punchline, personal data) from this layout. Coordinates are
+client, so it is filmed in: one video per language, `video` = {ru, en, uz: file}). The app draws every other text itself (headline, punchline, personal data) from this layout. Coordinates are
 points of the 390×852 stage, times are ms from the start of the video.
 
 Each element:
@@ -27,7 +27,7 @@ import texts as CP
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 REVEAL = 2500
-IN_VIDEO = ('teaser', 'beat')                   # the teaser is the same for every client: it is in video.mp4
+IN_VIDEO = ('teaser', 'beat')                   # the teaser is the same for every client: it is in video.<lang>.mp4
 DUR = dict(gold=10000)                           # default 9500
 LOOP = dict(gold=dict(start=3000, end=10000))    # the app loops this part while it waits for the pull
 MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
@@ -62,18 +62,9 @@ def measure(sid):
     return out
 
 
-def build(sid, geo):
-    cp = CP.COPY[sid]; data = cp.get('data', {}); counts = cp.get('count', [])
-    lines = geo[cp.get('like', sid)]
-    heads = [l for l in lines if l['kind'] in ('acc', 'h')]
-    subs = [l for l in lines if l['kind'] == 'sub']
-    pre = [l for l in lines if l['kind'] == 'pre']
-    R = REVEAL
-    els = []
-    acc = next(l['color'] for l in heads if l['kind'] == 'acc') if 'colors' not in cp else cp['colors'][0]
-    # step 1: teaser — hook words rise, the beat line, everything lifts away at the reveal
-    hook, beat = cp['teaser']
-    hc = '#ffffff'
+def teaser(hook, beat):
+    """step 1: hook words rise, the beat line, everything lifts away at the reveal"""
+    R, hc, els = REVEAL, '#ffffff', []
     exit_ = [T(R - 350, 500, 'in', origin=[195, 420], **{'from': {}, 'to': {'y': -46, 'opacity': 0, 'scale': .96}})]
     first = 0
     for k, line in enumerate(hook):
@@ -86,6 +77,20 @@ def build(sid, geo):
     els.append(dict(role='beat', text=beat, font=dict(family='Inter Display', weight=500, size=CP.TEASER['beat'], color='#ffffff', opacity=.82),
                     position=dict(x=195, baseline=403.5 + 33 * len(hook) - 1, maxWidth=358),
                     animation=[T(1250, 700, 'out', **{'from': {'y': 10, 'opacity': 0}, 'to': {}})] + exit_))
+    return els
+
+
+def build(sid, geo):
+    cp = CP.COPY[sid]; data = cp.get('data', {}); counts = cp.get('count', [])
+    lines = geo[cp.get('like', sid)]
+    heads = [l for l in lines if l['kind'] in ('acc', 'h')]
+    subs = [l for l in lines if l['kind'] == 'sub']
+    pre = [l for l in lines if l['kind'] == 'pre']
+    R = REVEAL
+    els = []
+    acc = next(l['color'] for l in heads if l['kind'] == 'acc') if 'colors' not in cp else cp['colors'][0]
+    # step 1: teaser — hook words rise, the beat line, everything lifts away at the reveal (in the video, per language)
+    els += teaser(*cp['teaser'])
     # step 2: headline — the key line snaps in (a number counts up), the other words rise one by one
     t = R
     sub_font = dict(family='Inter', weight=CP.SUB['weight'], size=CP.SUB['size'], letterSpacing=CP.SUB['spacing'], color='#ffffff', tabularNumbers=True)
@@ -131,11 +136,12 @@ def build(sid, geo):
         if cnt: e['count'] = dict(key=cnt[0], **{'from': 0}, at=a + 150, dur=1100, ease='out')
         els.append(e)
     share = t + 110 * (len(cp['sub']) - 1) + 1100
-    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, video='video.mp4', elements=els)
+    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, video={l: f'video.{l}.mp4' for l in CP.LANGS}, elements=els)
     if sid in LOOP: spec['loop'] = LOOP[sid]
     if sid == 'gold': spec['receipt'] = receipt()
     d = os.path.join(ROOT, 'stories', sid); os.makedirs(d, exist_ok=True)
     app = dict(spec, elements=[e for e in els if e['role'] not in IN_VIDEO], teaserInVideo=True)
+    spec['teasers'] = {l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}       # for video.html (stories/text.js) only
     json.dump(app, open(os.path.join(d, 'text.json'), 'w'), ensure_ascii=False, indent=1)
     print(sid, len(app['elements']), 'texts for the app, share at', share)
     return spec
@@ -147,14 +153,14 @@ def receipt():
     return dict(
         about='Чек рисует приложение. Закрыт: язычок у правого края. Палец тянет влево — чек идёт за пальцем с сопротивлением '
               'и тянется (scaleX), отпустили дальше threshold или быстро — пружиной открывается, иначе пружиной назад. '
-              'Как только открылся: haptic + money.mp4 вместо фона (кроссфейд 200 мс), после него снова video.mp4 с loop.start.',
+              'Как только открылся: haptic + money.mp4 вместо фона (кроссфейд 200 мс), после него снова video.<lang>.mp4 с loop.start.',
         closed=dict(x=318, y=312, w=72, h=378), open=dict(x=16, y=312, w=374, h=378),
         paper='#ffffff', teeth=dict(edge='left', count=12, depth=18), shadow=dict(color='#000000', opacity=.18, blur=24),
         hint=dict(text=r['hint'], font=dict(family='Inter', size=14, color='#6b6b6b'), rotate=90, x=354, y=501),
         drag=dict(rubberBand=.55, threshold=.35, flingVelocity=600, stretch=dict(max=.06, perVelocity=1 / 6000),
                   lean=dict(maxDeg=2.5, perVelocity=1 / 250)),
         spring=dict(open=dict(stiffness=260, damping=20, mass=1), back=dict(stiffness=320, damping=28, mass=1)),
-        money=dict(video='money.mp4', start='при открытии', crossfade=200, then='video.mp4 с loop.start'),
+        money=dict(video='money.mp4', start='при открытии', crossfade=200, then='video.<lang>.mp4 с loop.start'),
         page=dict(logo=dict(x=104, y=328, w=60, h=60, radius=0),
                   name=dict(x=104, baseline=425, font=dict(family='Anor Display', style='Upright', capHeight=26, color='#1a1a1a', uppercase=True), maxWidth=270),
                   countLabel=dict(text=r['labels']['count'], x=104, baseline=467, font=dict(family='Inter', size=15, color='#6b6b6b')),

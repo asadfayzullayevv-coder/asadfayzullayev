@@ -7,7 +7,11 @@
  "duration": 10000,
  "reveal": 2500,
  "shareAt": 4750,
- "video": "video.mp4",
+ "video": {
+  "ru": "video.ru.mp4",
+  "en": "video.en.mp4",
+  "uz": "video.uz.mp4"
+ },
  "elements": [
   {
    "role": "headline",

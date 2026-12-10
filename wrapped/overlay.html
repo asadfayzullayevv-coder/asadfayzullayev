@@ -20,12 +20,12 @@
 <script>
   const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav';
   const spec = window.WRAPPED_TEXT[id], data = {};
-  for (const [k, v] of Q) if (!['story', 'render'].includes(k)) data[k] = v;
+  for (const [k, v] of Q) if (!['story', 'render', 'lang'].includes(k)) data[k] = v;
   const v = document.getElementById('v');
   Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
     const ov = window.__ov = new WrappedText(document.getElementById('stage'), { ...spec, elements: spec.elements.filter(e => !['teaser', 'beat'].includes(e.role)) }, data); ov.duration = spec.duration;
     if (Q.get('render') === '1') { document.documentElement.classList.add('render'); v.remove(); return; }
-    v.src = `stories/${id}/${spec.video}`;
+    v.src = `stories/${id}/${spec.video[Q.get('lang') || 'ru']}`;     // the teaser is in the video: ?lang=ru|en|uz
     v.play().catch(() => (document.body.onclick = () => v.play()));
     (function loop() { ov.seek(v.currentTime * 1000); requestAnimationFrame(loop); })();
   });

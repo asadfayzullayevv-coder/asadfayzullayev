@@ -1,6 +1,6 @@
 /*  Real-time 3D for the story art: a flowing light background (shader) and glass objects that
  *  turn in depth, so highlights and refraction move across them like on a real object.
- *  Rendered into video.mp4 by tools/render.js (video.html); deterministic: seek(ms) always gives the same frame.
+ *  Rendered into video.<lang>.mp4 by tools/render.js (video.html); deterministic: seek(ms) always gives the same frame.
  *  No text and no UI here: the app sets every text over the video (text.json).
  *
  *    const s = Scene3D.create(canvas, 'yaraslav', { reveal: 2500 }); s.seek(ms);
@@ -109,8 +109,8 @@ const frostedM = ({ color, att, glow, gi = .35, tr = .72, rough = .6, sheen = '#
   sheen: 0.2, sheenColor: new THREE.Color(sheen), sheenRoughness: 0.45, emissive: new THREE.Color(glow), emissiveIntensity: gi,
 });
 const darkGlass = () => new THREE.MeshPhysicalMaterial({
-  color: '#3c3c3c', transmission: 0.6, roughness: 0.18, thickness: 6, ior: 1.45, clearcoat: 0, specularIntensity: .2,
-  envMapIntensity: .12, attenuationColor: new THREE.Color('#0c0c0c'), attenuationDistance: 5,
+  color: '#161616', transmission: 0.3, roughness: 0.3, thickness: 6, ior: 1.45, clearcoat: 0,
+  specularIntensity: .1, envMapIntensity: .06, attenuationColor: new THREE.Color('#0a0a0a'), attenuationDistance: 5,
 });
 const extrude = (shape, depth, bevel, seg = 48) => {
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * .8,
@@ -612,8 +612,8 @@ const STORIES = {
       const G0 = [200, 452]; glasses.position.set(G0[0] - C[0], -(G0[1] - C[1]), 30);
       const lens = cx => { const s = new THREE.Shape(); s.moveTo(cx + 47 - G0[0], 0);
         s.absellipse(cx - G0[0], -3, 47, 59, 0, -Math.PI, true); s.lineTo(cx + 47 - G0[0], 0); return s; };
-      const gl = darkGlass(), frame = new THREE.MeshPhysicalMaterial({ color: '#4a4a4a', roughness: 0.3, transmission: 0.3, thickness: 6,
-        clearcoat: 0.8, clearcoatRoughness: 0.15, envMapIntensity: 1.2, attenuationColor: new THREE.Color('#3a3a3a'), attenuationDistance: 12 });
+      const gl = darkGlass(), frame = new THREE.MeshPhysicalMaterial({ color: '#262626', roughness: 0.4, metalness: 0,
+        specularIntensity: .35, envMapIntensity: .3 });
       [151, 249].forEach(cx => glasses.add(new THREE.Mesh(extrude(lens(cx), 6, 3.5), gl)));
       const barM = new THREE.Mesh(extrude(rrect(195, 9, 4, new THREE.Shape(), 198.5 - G0[0], -4.5), 6, 2.5), frame); barM.position.z = 4; glasses.add(barM);
       [[[106, 456], [141, 409], [155, 427]], [[293, 456], [256, 409], [243, 427]]].forEach(pts => {
