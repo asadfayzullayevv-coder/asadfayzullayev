@@ -3,3 +3,4 @@ tools/bg/*.check.png
 tools/__pycache__/
 fonts/Druk*
 fonts/*.check.png
+node_modules/

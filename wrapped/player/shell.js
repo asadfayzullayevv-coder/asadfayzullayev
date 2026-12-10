@@ -85,6 +85,16 @@
     const id = ORDER[i], d = DATA[id];
     const h = $('div', 'story', deck);
     const s = new WrappedStory(h, d.scene, d.timeline || { duration: 5000, tracks: [] });
+    if (window.Scene3D && Scene3D.has(id)) {           // 3D art + live background under the text layer
+      const c = document.createElement('canvas');
+      c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0';
+      h.prepend(c); s.svg.style.position = 'relative'; s.svg.style.zIndex = 1;
+      ['bg', 'dim', 'art', 'grainfx'].forEach(l => { const e = h.querySelector('#' + id + '-' + l); if (e) e.style.display = 'none'; });
+      s.gl = Scene3D.create(c, id, { reveal: (d.timeline && d.timeline.reveal) || 2500 });
+      const seek0 = s.seek.bind(s), destroy0 = s.destroy.bind(s);
+      s.seek = ms => { seek0(ms); s.gl.seek(ms); };
+      s.destroy = () => { s.gl.dispose(); destroy0(); };
+    }
     return { h, s, id, d };
   }
   function show(i, dir) {
@@ -115,6 +125,7 @@
     if (paused) return;
     const t = story.time;
     shareFx(t);
+    if (story.gl) story.gl.seek(t);
     tilt.x += (tiltTo.x - tilt.x) * .08; tilt.y += (tiltTo.y - tilt.y) * .08;
     story.tilt(tilt.x, tilt.y);
     fills[cur].style.transform = `scaleX(${Math.min(t / story.duration, 1)})`;

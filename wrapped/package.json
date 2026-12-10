@@ -1,0 +1,8 @@
+{
+  "name": "anorbank-itogi-2026",
+  "private": true,
+  "scripts": {
+    "build:3d": "esbuild player/src/scene3d.js --bundle --minify --format=iife --global-name=Scene3D --outfile=player/scene3d.js"
+  },
+  "devDependencies": { "esbuild": "^0.24.0", "three": "^0.170.0" }
+}
