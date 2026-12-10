@@ -163,10 +163,10 @@ function billTexture(v, c0, c1) {
   g.fillStyle = 'rgba(255,255,255,.85)';                      // pomegranate (anor): fruit and crown
   g.beginPath(); g.arc(130, 128, 30, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.moveTo(116, 100); g.lineTo(122, 84); g.lineTo(130, 96); g.lineTo(138, 84); g.lineTo(144, 100); g.fill();
-  g.fillStyle = '#ffffff'; g.textAlign = 'right';
-  g.font = "900 64px 'Anor Display Upright', Inter, sans-serif"; g.fillText(v, 478, 132);
-  g.font = "900 30px 'Anor Display Upright', Inter, sans-serif"; g.fillText("SO'M", 478, 184);
-  g.font = "900 26px 'Anor Display Upright', Inter, sans-serif"; g.textAlign = 'left'; g.fillText(v, 34, 210);
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 5;               // no text on the notes: a seal and stripes
+  g.beginPath(); g.arc(390, 120, 52, 0, Math.PI * 2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(390, 120, 38, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.35)'; [0, 1, 2].forEach(i => { g.beginPath(); g.roundRect(250, 52 + i * 18, 70 - i * 14, 8, 4); g.fill(); });
+  g.beginPath(); g.roundRect(34, 196, 120, 10, 5); g.fill();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function moneyRain(root, n = 30) {
