@@ -9,9 +9,8 @@
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import GLYPHS from './glyphs.json';
 
-const W = 390, H = 852;
+const W = 390, H = 852, DIST = H / 2 / Math.tan(Math.PI / 12);   // camera distance (fov 30)
 export const PERIOD = 7000;                    // the background flow repeats every 7 s (gold loops on it)
 const spring = z => { const w = 6.9 / z, wd = w * Math.sqrt(Math.max(1 - z * z, 1e-4));
   return t => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t))); };
@@ -34,41 +33,30 @@ const NOISE = `
                mix(dot(hash(i+vec2(0,1)), f-vec2(0,1)), dot(hash(i+vec2(1,1)), f-vec2(1,1)), u.x), u.y); }
   float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a*noise(p); p = p*2.03 + 17.1; a *= 0.5; } return v; }
   float fbm3(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++){ v += a*noise(p); p = p*2.03 + 17.1; a *= 0.45; } return v; }`;
-const raw = c => { const k = new THREE.Color(c); return new THREE.Vector3(k.r, k.g, k.b); };     // linear; the post pass encodes to sRGB
-function background(S) {
-  const pal = S.palette, B = S.bg || {};
+function background(S, tex) {                     // the mockup's own background, flowing
+  const B = S.bg || {};
   return new THREE.ShaderMaterial({
     depthWrite: false,
-    uniforms: { uP: { value: 0 }, uLight: { value: 1 }, uSoft: { value: 0 },
-      uMode: { value: { beams: 0, flow: 1, diag: 2 }[B.mode || 'flow'] }, uLift: { value: B.lift ?? 0 }, uBias: { value: B.bias ?? 0 },
-      uSpot: { value: new THREE.Vector4(...(B.spot || [.5, .5, .3, 0])) }, uScale: { value: B.scale ?? 1 },
-      c0: { value: raw(pal[0]) }, c1: { value: raw(pal[1]) }, c2: { value: raw(pal[2]) }, c3: { value: raw(pal[3]) } },
+    uniforms: { uTex: { value: tex }, uP: { value: 0 }, uScrim: { value: new THREE.Vector3(...(B.scrim || [100, 345, .14])) }, uLight: { value: 1 }, uSoft: { value: 0 },
+      uAmp: { value: B.amp ?? .1 }, uSway: { value: B.sway ?? 0 }, uPivot: { value: new THREE.Vector2(...(B.pivot || [.5, .5])) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec2 vUv; uniform float uP, uLight, uSoft, uMode, uLift, uBias, uScale; uniform vec4 uSpot; uniform vec3 c0, c1, c2, c3; ${NOISE}
+    fragmentShader: `varying vec2 vUv; uniform vec3 uScrim; uniform sampler2D uTex; uniform float uP, uLight, uSoft, uAmp, uSway; uniform vec2 uPivot; ${NOISE}
       void main(){
-        vec2 p = vec2(vUv.x*1.5, vUv.y*0.8)*uScale;
+        vec2 s = (vUv - 0.5)/1.15 + 0.5;                                              // the plane is 15% larger than the view
         vec2 cs = vec2(cos(uP), sin(uP)), cs2 = vec2(cos(2.0*uP), sin(2.0*uP));
-        float w = fbm(p*1.2 + 0.35*cs);                                             // slow large flow
-        float b;
-        if (uMode < 0.5) {                                                           // stage beams
-          float sway = sin(uP + p.y*2.6)*0.22 + sin(2.0*uP - p.y*1.4)*0.12;
-          b = fbm3(vec2(p.x*2.3 + 1.5*w + sway, p.y*0.35 + 0.22*cs.y));
-        } else if (uMode < 1.5) {                                                    // soft liquid light
-          vec2 q = vec2(fbm(p*0.9 + 0.28*cs), fbm(p*0.9 + vec2(5.2, 1.3) + 0.28*vec2(cs.y, -cs.x)));
-          b = fbm(p*0.75 + 1.8*q + 0.12*cs2);
-        } else {                                                                     // diagonal light streaks
-          vec2 d = mat2(0.6, -0.8, 0.8, 0.6)*vec2(p.x, p.y*1.9);
-          b = fbm3(vec2(d.x*2.4 + 1.3*w + 0.18*sin(uP + d.y*2.0), d.y*0.28 + 0.2*cs.x));
-        }
-        b = mix(b, w*0.8, uSoft);
-        float s = clamp(b*1.9 + 0.5 + uBias, 0.0, 1.0);
-        s *= mix(1.0, mix(0.55, 1.4, smoothstep(0.98, 0.3, vUv.y)), max(uLift, 0.0));    // lit bottom
-        s *= mix(1.0, mix(1.35, 0.6, smoothstep(0.95, 0.2, vUv.y)), max(-uLift, 0.0));   // lit top
-        float sp = smoothstep(uSpot.z, 0.0, length((vUv - uSpot.xy)*vec2(1.0, 2.2)));
-        s = clamp(s + uSpot.w*sp, 0.0, 1.0);
-        vec3 col = mix(c0, c1, smoothstep(0.12, 0.4, s));
-        col = mix(col, c2, smoothstep(0.36, 0.66, s));
-        col = mix(col, c3, smoothstep(0.62, 0.95, s));
+        float a = uSway*(sin(uP) + 0.4*sin(2.0*uP + 1.0));                              // stage lights sway around a pivot
+        vec2 q = (s - uPivot)*vec2(1.0, 2.185); q = mat2(cos(a), sin(a), -sin(a), cos(a))*q; s = q/vec2(1.0, 2.185) + uPivot;
+        vec2 p = s*vec2(1.6, 3.2);                                                       // liquid flow of the picture
+        vec2 d1 = vec2(fbm(p + 0.35*cs), fbm(p + vec2(4.1, 2.3) + 0.35*vec2(cs.y, -cs.x)));
+        vec2 d2 = vec2(fbm(p*1.7 + 0.3*cs2 + 9.0), fbm(p*1.7 + vec2(1.7, 6.2) - 0.3*cs2));
+        vec2 k = uAmp*vec2(1.0, 0.5);
+        vec3 c1 = texture2D(uTex, s + k*d1).rgb, c2 = texture2D(uTex, s + k*1.2*d2).rgb;
+        vec3 col = mix(c1, c2, 0.5 + 0.35*sin(uP + s.y*3.0));
+        float l = dot(col, vec3(0.3, 0.5, 0.2));                                         // the light breathes
+        col *= 1.0 + 0.12*sin(2.0*uP + s.y*4.0 + s.x*2.0)*smoothstep(0.05, 0.5, l);
+        col = mix(col, texture2D(uTex, s, 5.0).rgb, uSoft);
+        float y = (1.0 - vUv.y)*852.0*1.15 - 852.0*0.075;                                // the headline stays readable over light parts
+        col *= 1.0 - uScrim.z*smoothstep(0.25, 0.8, l)*smoothstep(uScrim.x - 60.0, uScrim.x, y)*smoothstep(uScrim.y + 60.0, uScrim.y, y);
         gl_FragColor = vec4(col*uLight, 1.0);
       }`,
   });
@@ -84,8 +72,8 @@ function post() {
       void main(){
         vec4 c = texture2D(tex, vUv);
         float g = h(floor(vUv*res/1.5)) - 0.5;
-        float v = smoothstep(1.25, 0.35, length((vUv - 0.5)*vec2(0.9, 1.0)));
-        vec3 x = c.rgb*mix(0.72, 1.0, v);
+        float v = smoothstep(1.3, 0.45, length((vUv - 0.5)*vec2(0.9, 1.0)));
+        vec3 x = c.rgb*mix(0.82, 1.0, v);
         x = mix(x, 0.8 + 0.2*(1.0 - exp(-(x - 0.8)/0.2)), step(0.8, x));                 // soft highlight roll-off
         x = mix(x*12.92, 1.055*pow(x, vec3(1.0/2.4)) - 0.055, step(0.0031308, x));       // linear → sRGB
         gl_FragColor = vec4(x + g*uGrain, 1.0);
@@ -95,11 +83,16 @@ function post() {
 }
 
 // ---- materials and shapes ------------------------------------------------------------------
-const rimLight = (m, k = .9) => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+const rimLight = (m, k = 1.3, core) => { m.onBeforeCompile = sh => {       // bright glass edge + glowing core, as in the mockups
+  const c = core ? new THREE.Color(core.color) : null;
+  sh.vertexShader = 'varying vec3 vLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLoc = position;');
+  sh.fragmentShader = 'varying vec3 vLoc;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
   `#include <emissivemap_fragment>
    float fr = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-   totalEmissiveRadiance += vec3(1.0, 0.97, 0.94)*(pow(fr, 3.0)*${k.toFixed(2)} + pow(fr, 1.5)*0.12);`); }; return m; };   // the bright glass edge of the mockups
-const frosted = (o) => rimLight(frostedM(o), o.rim ?? .9);
+   totalEmissiveRadiance += vec3(1.0, 0.97, 0.94)*(pow(fr, 3.0)*${k.toFixed(2)} + pow(fr, 1.5)*0.12);
+   ${c ? `totalEmissiveRadiance += vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})*${(core.k ?? 1).toFixed(2)}*
+     pow(1.0 - smoothstep(0.0, ${core.r.toFixed(1)}, length(vLoc.xy - vec2(${(core.x || 0).toFixed(1)}, ${(core.y || 0).toFixed(1)}))), 0.7);` : ''}`); }; return m; };
+const frosted = (o) => rimLight(frostedM(o), o.rim ?? 1.3, o.core);
 const frostedM = ({ color, att, glow, gi = .35, tr = .72, rough = .6, sheen = '#fff0e4', thick = 22 }) => new THREE.MeshPhysicalMaterial({
   color, transmission: Math.min(.95, tr + .2), roughness: rough * .6, thickness: thick, ior: 1.3, attenuationColor: new THREE.Color(att),
   attenuationDistance: 260, clearcoat: 0.6, clearcoatRoughness: 0.2, specularIntensity: 1, envMapIntensity: .4,
@@ -201,79 +194,65 @@ function moneyRain(root, n = 30) {
   };
 }
 
-// ---- neon digits (Итоги года) --------------------------------------------------------------------
-function neon(ch, h, x0, y0, c0, c1) {           // glyph outline of the brand italic as a glowing tube
-  const grp = new THREE.Group(), cA = new THREE.Color(c0), cB = new THREE.Color(c1), parts = [];
-  GLYPHS[ch].forEach((pts, ci) => [[3.4, 1, 1, 0], [1.6, .975, .8, -9], [11, 1, .16, 0]].forEach(([r, sc, op, dz], li) => {
-    const P = pts.map(([u, v]) => new THREE.Vector3(x0 + u * h * sc + (1 - sc) * .36 * h - W / 2, H / 2 - (y0 - v * h * sc - (1 - sc) * .5 * h), dz));
-    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, true, 'catmullrom', .5), P.length * 2, r, li === 2 ? 8 : 12, true);
-    const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i++) { const k = clamp01((pos.getY(i) - (H / 2 - y0)) / h); const c = cA.clone().lerp(cB, k); col.set([c.r, c.g, c.b], i * 3); }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const m = li === 2 ? new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })
-      : new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: .0, roughness: .25, metalness: .1, transparent: op < 1, opacity: op });
-    if (li < 2) m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor.rgb*1.15;'); };
-    const mesh = new THREE.Mesh(g, m); grp.add(mesh); parts.push({ mesh, n: g.index.count, seg: P.length * 2, ci });
-  }));
-  grp.userData.parts = parts; return grp;
+// ---- mockup art drawn in 3D (Итоги года: the neon digits write themselves) ----------------------------
+const ART = (id, n) => ((window.WRAPPED_ART || {})[id] || {})[n];
+function neonPlane(ctx, id, n, [x, y, w, h], z) {
+  const k = 1 - z / DIST;                                  // keep the mockup size at this depth
+  const m = new THREE.ShaderMaterial({
+    uniforms: { map: { value: ctx.tex(ART(id, n)) }, ord: { value: ctx.tex(ART(id, n + '_t')) }, uP: { value: 0 }, uS: { value: -1 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform sampler2D map, ord; uniform float uP, uS;
+      void main(){
+        vec3 c = texture2D(map, vUv).rgb; float t = texture2D(ord, vUv).r;
+        float a = 1.0 - smoothstep(uP - 0.06, uP, t);                             // drawn up to uP
+        float pen = exp(-pow((t - uP)/0.035, 2.0))*step(uP, 1.0);                 // the glowing pen tip
+        float sw = exp(-pow((t - uS)/0.07, 2.0));                                 // a light runs along the stroke
+        gl_FragColor = vec4(c*(a*(1.0 + 0.7*sw) + 1.6*pen*smoothstep(0.02, 0.25, dot(c, vec3(0.33)))), 1.0);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+  });
+  const g = place(new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k), m), x + w / 2, y + h / 2, z, 0);
+  g.position.x *= k; g.position.y *= k; g.userData.base.p.copy(g.position); return g;
 }
-function iconTex(kind, bg) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
-  g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineWidth = 16; g.lineJoin = g.lineCap = 'round';
-  g.translate(128, 128);
-  if (kind === 'heart') { g.beginPath(); g.moveTo(0, 52); g.bezierCurveTo(-80, 0, -60, -70, 0, -30); g.bezierCurveTo(60, -70, 80, 0, 0, 52); g.fill();
-    g.fillStyle = bg; g.beginPath(); g.arc(-22, -18, 12, 0, 7); g.fill(); }
-  if (kind === 'basket') { g.beginPath(); g.moveTo(-66, -10); g.lineTo(66, -10); g.lineTo(48, 56); g.lineTo(-48, 56); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(-40, -14); g.lineTo(-14, -60); g.moveTo(40, -14); g.lineTo(14, -60); g.stroke();
-    g.strokeStyle = bg; g.lineWidth = 10; [-26, 0, 26].forEach(x => { g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 38); g.stroke(); }); }
-  if (kind === 'tag') { g.rotate(-.5); g.beginPath(); g.roundRect(-62, -40, 110, 80, 14); g.fill(); g.beginPath(); g.moveTo(48, -40); g.lineTo(78, 0); g.lineTo(48, 40); g.fill();
-    g.fillStyle = bg; g.beginPath(); g.moveTo(-6, -30); g.lineTo(-26, 6); g.lineTo(-4, 6); g.lineTo(-14, 32); g.lineTo(14, -6); g.lineTo(-6, -6); g.closePath(); g.fill(); }
-  if (kind === 'bag') { g.beginPath(); g.roundRect(-52, -24, 104, 88, 10); g.fill(); g.lineWidth = 12; g.beginPath(); g.arc(0, -24, 26, Math.PI, 0); g.stroke(); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-function bubble(kind, color, r) {
-  const grp = new THREE.Group();
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), new THREE.MeshPhysicalMaterial({ color, roughness: .22, clearcoat: 1,
-    clearcoatRoughness: .1, emissive: new THREE.Color(color), emissiveIntensity: .35, envMapIntensity: 1.1 }));
-  ball.scale.z = .55; grp.add(ball);
-  const ic = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.25, r * 1.25), new THREE.MeshBasicMaterial({ map: iconTex(kind, color), transparent: true, depthWrite: false }));
-  ic.position.z = r * .56; grp.add(ic); return grp;
+function badge(ctx, id, n, [x, y, w, h], z) {
+  const k = 1 - z / DIST;
+  const m = new THREE.MeshBasicMaterial({ map: ctx.tex(ART(id, n)), transparent: true, depthWrite: false, depthTest: false });
+  const g = place(new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k), m), x + w / 2, y + h / 2, z, 0);
+  g.position.x *= k; g.position.y *= k; g.userData.base.p.copy(g.position); return g;
 }
 
 // ---- stories -----------------------------------------------------------------------------
 const STORIES = {
-  itogi: {
-    palette: ['#05010a', '#1c0638', '#6a1a96', '#d04aa8'], bg: { mode: 'flow', bias: -.18, spot: [.5, .35, .5, .12] }, rim: '#ff4ad0',
-    build(root) {
-      const d = new THREE.Group(); root.add(d); place(d, 195, 426);
-      d.position.set(0, 0, 0); d.userData.base.p.set(0, 0, 0);
-      const digits = [neon('2', 250, 22, 600, '#ff2a1a', '#ff9a3a'), neon('0', 255, 172, 612, '#1aff5a', '#f0ff3a'),
-        neon('2', 230, 14, 822, '#ff1ad8', '#8a3aff'), neon('6', 222, 196, 702, '#ff5a0a', '#ffd43a')];
-      digits.forEach(g => d.add(g));
-      const icons = [['heart', '#f2413a', 130, 400, 34], ['basket', '#2fb34a', 256, 476, 32], ['tag', '#f0b000', 308, 668, 40], ['bag', '#7a3cff', 128, 742, 34]]
-        .map(([k, c, x, y, r], i) => place(bubble(k, c, r), x, y, 30 + i * 6));
-      icons.forEach(b => root.add(b));
-      return { d, digits, icons };
+  itogi: {                                         // the mockup's own neon digits and badges, written in 3D depth
+    bg: { amp: .12 }, rim: '#ff4ad0',
+    build(root, opt, ctx) {
+      const digits = [['d2a', [0, 326, 208, 502], 30], ['d0', [165, 326, 225, 325], -30], ['d2b', [3, 535, 387, 293], 50], ['d6', [198, 457, 192, 325], 0]]
+        .map(([n, b, z]) => neonPlane(ctx, 'itogi', n, b, z));
+      const badges = [['bHeart', [96, 366, 69, 69]], ['bBasket', [224, 444, 65, 65]], ['bCard', [268, 628, 81, 81]], ['bBag', [94, 708, 69, 69]]]
+        .map(([n, b], i) => badge(ctx, 'itogi', n, b, 80 + i * 10));
+      digits.forEach((d, i) => { d.renderOrder = i; root.add(d); }); badges.forEach((b, i) => { b.renderOrder = 10 + i; root.add(b); });
+      return { digits, badges };
     },
     animate(o, ms, R) {
       const t = ms / 1000;
-      o.digits.forEach((g, i) => {
-        const p = outCubic(prog(ms, R + 150 + i * 260, 1100)), id = clamp01((ms - R - 1500) / 900);
-        g.visible = ms > R + 150 + i * 260;
-        g.userData.parts.forEach(q => q.mesh.geometry.setDrawRange(0, Math.floor(q.n * p / 6) * 6));
-        g.position.z = 14 * Math.sin(t * 1.3 + i * 1.7) * id; g.position.y = 6 * Math.sin(t * 1.1 + i) * id;
+      o.digits.forEach((d, i) => {
+        const at = R + 150 + i * 300, u = d.material.uniforms, id = clamp01((ms - at - 900) / 900);
+        u.uP.value = 1.08 * (1 - Math.pow(1 - prog(ms, at, 1100), 2.2));
+        u.uS.value = ms > at + 1300 ? ((ms - at - 1300) / 2600 + i * .3) % 1.6 - .2 : -1;
+        const b = d.userData.base; d.visible = ms > at;
+        d.position.set(b.p.x, b.p.y + 6 * Math.sin(t * 1.3 + i * 1.7) * id, b.p.z + 25 * Math.sin(t * .9 + i) * id);
+        d.rotation.set(.07 * Math.sin(t * .7 + i) * id, .16 * Math.sin(t * .8 + i * 2) * id, .015 * Math.sin(t * .6 + i));
       });
-      o.d.rotation.y = .16 * Math.sin(t * .8) * clamp01((ms - R) / 1500); o.d.rotation.x = .07 * Math.sin(t * .6 + 1);
-      o.icons.forEach((b, i) => pose(b, ms, R + 1250 + i * 170, { dur: 900, z: 300, spin: 1.2, tilt: 0, roll: .4, s0: 0, zeta: .4, amp: 7, seed: i }));
+      o.badges.forEach((b, i) => pose(b, ms, R + 1500 + i * 170, { dur: 900, z: 0, spin: 0, tilt: 0, roll: .5, s0: 0, zeta: .38, amp: 6, seed: i + 3 }));
     },
   },
 
   dinara: {
-    palette: ['#1d1150', '#4a1a9e', '#a53091', '#ee6a40'], bg: { mode: 'flow' }, rim: '#ff6a9a',
+    bg: { amp: .12 }, rim: '#ff6a9a',
     build(root) {
-      const hR = place(glass(heart(200), 8, 6, frosted({ color: '#ffd0f2', att: '#ff4ac0', glow: '#e040b0', gi: .4 })), 342, 588, -60, -.45);
-      const hL = place(glass(heart(215), 8, 6, frosted({ color: '#e8d0ff', att: '#b060ff', glow: '#9a40e0', gi: .4 })), 52, 560, -90, .42);
-      const hC = place(glass(heart(300), 10, 6, frosted({ color: '#ffe0d0', att: '#ff6a3a', glow: '#ff4a1a', gi: .75 })), 196, 500, 0, -.18);
+      const hR = place(glass(heart(200), 8, 6, frosted({ color: '#ffd0f2', att: '#ff4ac0', glow: '#e040b0', gi: .3, core: { color: '#ff3cc0', r: 95, k: 1.2 } })), 342, 588, -60, -.45);
+      const hL = place(glass(heart(215), 8, 6, frosted({ color: '#e8d0ff', att: '#b060ff', glow: '#9a40e0', gi: .3, core: { color: '#a040ff', r: 100, k: 1.2 } })), 52, 560, -90, .42);
+      const hC = place(glass(heart(300), 10, 6, frosted({ color: '#ffe0d0', att: '#ff6a3a', glow: '#ff4a1a', gi: .3, core: { color: '#ff3a08', r: 175, y: 15, k: 1.8 } })), 196, 500, 0, -.18);
       [hR, hL, hC].forEach(m => root.add(m)); return { hR, hL, hC };
     },
     animate(o, ms, R) {
@@ -285,12 +264,12 @@ const STORIES = {
   },
 
   pays: {                                          // only the light: the headline is the art
-    palette: ['#0d6b66', '#31a69c', '#f74c06', '#fb9450'], bg: { mode: 'diag', bias: .2 }, rim: '#ff8a3c',
+    bg: { amp: .07, sway: .03, pivot: [.5, .5], scrim: [310, 560, .3] }, rim: '#ff8a3c',
     build() { return {}; }, animate() {},
   },
 
   friday: {
-    palette: ['#6f7cf0', '#fe3f86', '#fe6f4f', '#f2a6f0'], bg: { mode: 'flow', bias: .05 }, rim: '#ff6aa0',
+    bg: { amp: .12 }, rim: '#ff6aa0',
     build(root) {
       const pm = c => frosted({ color: c, att: '#ff6a6a', glow: '#ff5a7a', gi: .28, tr: .7 });
       const page = (w, h, r, x, y, z, c) => { const s = rrect(w, h, r); const g = extrude(s, 6, 5); g.translate(0, -h / 2, 0);  // hinge on the top edge
@@ -298,7 +277,7 @@ const STORIES = {
       const pages = [page(250, 262, 46, 248, 500, -90, '#ffd8d0'), page(150, 190, 36, 28, 468, -140, '#ffd0e0'),
         page(140, 160, 34, 372, 470, -160, '#ffd8c8'), page(262, 170, 40, 150, 680, -110, '#ffdcd0')];
       pages.forEach(p => root.add(p));
-      const hrt = place(glass(heart(290), 10, 6, frosted({ color: '#dcd0ff', att: '#6a3aff', glow: '#5a2aff', gi: .55 })), 262, 588, 40, -.55);
+      const hrt = place(glass(heart(290), 10, 6, frosted({ color: '#dcd0ff', att: '#6a3aff', glow: '#5a2aff', gi: .3, core: { color: '#6a2cff', r: 130, k: 2 } })), 262, 588, 40, -.55);
       root.add(hrt); return { pages, hrt };
     },
     animate(o, ms, R) {
@@ -309,7 +288,7 @@ const STORIES = {
   },
 
   purchase: {
-    palette: ['#14041f', '#4a1478', '#a43ccc', '#e8a2f2'], bg: { mode: 'flow', bias: -.05 }, rim: '#e070ff',
+    bg: { amp: .12 }, rim: '#e070ff',
     build(root) {
       const w = 290, h = 318, n = 11, d = 13, S = new THREE.Shape(), tw = w / n;
       S.moveTo(-w / 2, -h / 2);
@@ -318,7 +297,7 @@ const STORIES = {
       for (let i = n - 1; i >= 0; i--) { S.lineTo(-w / 2 + tw * (i + .5), h / 2 - d); S.lineTo(-w / 2 + tw * i, h / 2); }
       S.closePath();
       S.holes.push(new THREE.Path(starPts(120, 50).map(([x, y]) => new THREE.Vector2(x, y - 6))));
-      const rc = place(glass(S, 10, 5, frosted({ color: '#f0dcff', att: '#c070f0', glow: '#a040d0', gi: .3, tr: .66 })), 195, 565, 0, 0);
+      const rc = place(glass(S, 10, 5, frosted({ color: '#f0dcff', att: '#c070f0', glow: '#a040d0', gi: .2, tr: .66, core: { color: '#c860f0', r: 170, k: .7 } })), 195, 565, 0, 0);
       root.add(rc); return { rc };
     },
     animate(o, ms, R) {                            // fed up from below like a printed receipt, then turns slowly
@@ -327,7 +306,7 @@ const STORIES = {
   },
 
   taxi: {
-    palette: ['#08082a', '#e2701e', '#2cb2c6', '#f4b0d4'], bg: { mode: 'flow', lift: 1, bias: .1 }, rim: '#ffb040',
+    bg: { amp: .09, sway: .02, pivot: [.5, 1.0] }, rim: '#ffb040',
     build(root) {
       const car = place(new THREE.Group(), 195, 524, 0, 0); car.rotation.x = -.12; car.userData.base.r.x = -.12; root.add(car);
       const C = [195, 524];
@@ -354,16 +333,16 @@ const STORIES = {
   },
 
   gold: {                                          // only the light; the receipt is drawn by the app, money.mp4 when it opens
-    palette: ['#0b063d', '#2f42e0', '#0a86f4', '#9a6ae2'], bg: { mode: 'flow', spot: [.5, .74, .22, -.55] }, rim: '#5aa0ff',
+    bg: { amp: .12 }, rim: '#5aa0ff',
     build(root, opt) { return opt.money ? { rain: moneyRain(root) } : {}; },
     animate(o, ms, R, opt) { if (o.rain) o.rain(ms - opt.from); },
   },
 
   top: {
-    palette: ['#f2441c', '#fe7a40', '#fea867', '#ffd4bc'], bg: { mode: 'flow', bias: .05 }, rim: '#ffffff',
+    bg: { amp: .12, scrim: [110, 380, .2] }, rim: '#ffffff',
     build(root) {
       const m = (c, g) => frosted({ color: c, att: '#ffb080', glow: g, gi: .55, tr: .62, sheen: '#ffffff' });
-      const big = place(glass(star(152, 66), 12, 7, m('#fff2ea', '#ffd8c0')), 188, 556, 0, 0);
+      const big = place(glass(star(152, 66), 12, 7, frosted({ color: '#fff2ea', att: '#ffb080', glow: '#ffd8c0', gi: .3, tr: .62, sheen: '#ffffff', core: { color: '#ffffff', r: 120, k: 2.4 } })), 188, 556, 0, 0);
       const small = [[98, 461, 38, -.25], [309, 465, 44, .3], [40, 661, 56, .22], [334, 636, 32, -.1]]
         .map(([x, y, R, rz], i) => place(glass(star(R, R * .44), 7, 4, m('#ffe2d2', '#ffb090')), x, y, -60 - i * 20, rz));
       root.add(big); small.forEach(s => root.add(s)); return { big, small };
@@ -380,15 +359,15 @@ const STORIES = {
   },
 
   streak: {
-    palette: ['#040208', '#3a1050', '#de3a10', '#ffa040'], bg: { mode: 'flow', lift: 1, bias: -.08 }, rim: '#ff7a30',
+    bg: { amp: .1, sway: .02, pivot: [.5, 0] }, rim: '#ff7a30',
     build(root) {
-      const orange = () => frosted({ color: '#ffe0c8', att: '#ff8a3a', glow: '#ff6a1a', gi: .5, tr: .66 });
+      const orange = () => frosted({ color: '#ffe0c8', att: '#ff8a3a', glow: '#ff6a1a', gi: .25, tr: .66, core: { color: '#ff7a1a', r: 80, y: 60, k: 1.4 } });
       const f = (w, h, tip, x, y, z, mat, rz = 0) => { const m = place(glass(flame(w, h, tip), 9, 5, mat), x, y, z, rz);
         m.userData.p0 = m.geometry.attributes.position.array.slice(); m.userData.h = h; return m; };
       const back = f(135, 165, 8, 272, 540, -170, orange(), -.1);
       const left = f(150, 230, -10, 34, 672, -80, orange(), .15);
       const right = f(140, 190, 10, 332, 692, -60, orange(), -.12);
-      const main = f(250, 345, 30, 196, 700, 0, frosted({ color: '#f2d4ff', att: '#c040ff', glow: '#c834f0', gi: .7, tr: .62 }));
+      const main = f(250, 345, 30, 196, 700, 0, frosted({ color: '#f2d4ff', att: '#c040ff', glow: '#c834f0', gi: .3, tr: .62, core: { color: '#c42cff', r: 190, y: 150, k: 1.6 } }));
       const flames = [main, left, right, back]; flames.forEach(m => root.add(m)); return { flames };
     },
     animate(o, ms, R) {                            // rise from the base, then flicker: the tips sway and stretch
@@ -410,11 +389,11 @@ const STORIES = {
   },
 
   prime: {
-    palette: ['#0c0301', '#4b447b', '#e4631a', '#f2a6cc'], bg: { mode: 'beams' }, rim: '#ff8a3c',
+    bg: { amp: .05, sway: .045, pivot: [.5, .55] }, rim: '#ff8a3c',
     build(root) {
       const clock = place(new THREE.Group(), 200, 505, 0, 0); clock.rotation.y = -.34; clock.rotation.x = .1;
       clock.userData.base.r.copy(clock.rotation); root.add(clock);
-      clock.add(new THREE.Mesh(extrude(rrect(250, 250, 16), 10, 5), frosted({ color: '#ffd8b4', att: '#ff8030', glow: '#ff7020', gi: .45, tr: .66 })));
+      clock.add(new THREE.Mesh(extrude(rrect(250, 250, 16), 10, 5), frosted({ color: '#ffd8b4', att: '#ff8030', glow: '#ff7020', gi: .25, tr: .66, core: { color: '#ff8a2a', r: 150, k: 1.6 } })));
       const white = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .6, roughness: .3 });
       [0, 1, 2, 3].forEach(i => { const m = new THREE.Mesh(new THREE.BoxGeometry(3, 24, 3), white);
         const a = i * Math.PI / 2; m.position.set(100 * Math.sin(a), 100 * Math.cos(a), 10); m.rotation.z = -a; clock.add(m); });
@@ -433,7 +412,7 @@ const STORIES = {
   },
 
   sheikh: {
-    palette: ['#0a0a22', '#8c2410', '#f05a14', '#ffb85e'], bg: { mode: 'beams', spot: [.5, .45, .3, -.5], bias: .12 }, rim: '#ffa040',
+    bg: { amp: .1, sway: .03, pivot: [.5, 0] }, rim: '#ffa040',
     build(root) {
       const S = new THREE.Shape(); S.absarc(0, 0, 150, 0, Math.PI * 2, false);
       const m = new THREE.Path(); m.moveTo(-104, -12); m.lineTo(104, -12); m.absarc(0, -12, 104, 0, -Math.PI, true); S.holes.push(m);
@@ -467,7 +446,7 @@ const STORIES = {
   },
 
   valeriya: {
-    palette: ['#12012a', '#4510b0', '#9a62f4', '#dcc8ff'], bg: { mode: 'flow', lift: -1 }, rim: '#b080ff',
+    bg: { amp: .1 }, rim: '#b080ff',
     build(root) {
       const km = frosted({ color: '#ece2ff', att: '#a080ff', glow: '#7a50ff', gi: .22, tr: .7 });
       const kg = extrude(rrect(33, 46, 9), 10, 4), keys = [];
@@ -476,7 +455,7 @@ const STORIES = {
       });
       keys.push(place(new THREE.Mesh(extrude(rrect(194, 30, 9), 10, 4), km), 195, 677, -40, 0));
       keys.forEach(k => root.add(k));
-      const hrt = place(glass(heart(240), 10, 6, frosted({ color: '#d8dcff', att: '#5a5aff', glow: '#5a3aff', gi: .55 })), 178, 470, 40, -.2);
+      const hrt = place(glass(heart(240), 10, 6, frosted({ color: '#d8dcff', att: '#5a5aff', glow: '#5a3aff', gi: .3, core: { color: '#4a50ff', r: 110, k: 2 } })), 178, 470, 40, -.2);
       root.add(hrt); return { keys, hrt };
     },
     animate(o, ms, R) {                            // the keyboard pops in, someone types, the heart rises out of it and beats
@@ -492,14 +471,14 @@ const STORIES = {
   },
 
   yaraslav: {
-    palette: ['#050000', '#3a1000', '#a8360a', '#f09030'], bg: { mode: 'beams' }, rim: '#ff8a3c',
+    bg: { amp: .05, sway: .045, pivot: [.5, -.05] }, rim: '#ff8a3c',
     build(root) {
       const top = [195, 362], rt = [352, 493], ri = [298, 565], br = [326, 692], bi = [212, 624], bl = [124, 649],
         li = [119, 552], lt = [23, 470];
       const tl = isect(top, [150, 443], lt, [102, 459]), tr = isect(top, [250, 452], [292, 472], rt);
       const C = [205, 532];                                         // star centre in the mockup
       const st = new THREE.Group(); root.add(st); st.position.set(C[0] - W / 2, H / 2 - C[1], 0);
-      st.add(new THREE.Mesh(extrude(shapeOf([top, tr, rt, ri, br, bi, bl, li, lt, tl], C), 8, 6), frosted({ color: '#f6dcc8', att: '#e7b08a', glow: '#7a5a48' })));
+      st.add(new THREE.Mesh(extrude(shapeOf([top, tr, rt, ri, br, bi, bl, li, lt, tl], C), 8, 6), frosted({ color: '#f6dcc8', att: '#e7b08a', glow: '#7a5a48', core: { color: '#ff8a3a', r: 120, k: .9 } })));
       // sunglasses, sitting on the star
       const glasses = new THREE.Group(); st.add(glasses);
       const G0 = [200, 452]; glasses.position.set(G0[0] - C[0], -(G0[1] - C[1]), 30);
@@ -556,10 +535,12 @@ export function create(canvas, id, opt = {}) {
   const key = new THREE.DirectionalLight('#fff0e0', 2.2); key.position.set(-300, 500, 600); scene.add(key);
   const rim = new THREE.DirectionalLight(S.rim || '#ff8a3c', 1.2); rim.position.set(400, -200, -300); scene.add(rim);
   // background plane far behind, filling the view (seen through the glass)
-  const bgMat = background(S), bz = -1500, k = (dist - bz) / dist;
+  const tex = new THREE.Texture(), bgMat = background(S, tex), bz = -1500, k = (dist - bz) / dist;
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(W * k * 1.15, H * k * 1.15), bgMat); bg.position.z = bz; scene.add(bg);
   const root = new THREE.Group(); scene.add(root);
-  const o = S.build(root, opt);
+  const wait = [], ctx = { tex(url) { const t = new THREE.Texture(); wait.push(new Promise(res => { const im = new Image();
+    im.onload = () => { t.image = im; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; res(); }; im.src = url; })); return t; } };
+  const o = S.build(root, opt, ctx);
   // offscreen target → grain / vignette pass
   const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
   const pp = post(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pp), pscene = new THREE.Scene(); pscene.add(quad);
@@ -585,5 +566,10 @@ export function create(canvas, id, opt = {}) {
     renderer.setRenderTarget(rt); renderer.render(scene, cam);
     renderer.setRenderTarget(null); pp.uniforms.tex.value = rt.texture; renderer.render(pscene, ocam);
   }
-  return { seek, resize, dispose() { renderer.dispose(); } };
+  const ready = new Promise(res => {                // the background picture (data URL from stories/bg.js)
+    const im = new Image(); im.onload = () => { tex.image = im; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true; res(); };
+    im.src = (window.WRAPPED_BG || {})[id] || opt.bg;
+  }).then(() => Promise.all(wait));
+  return { seek, resize, ready, dispose() { renderer.dispose(); } };
 }

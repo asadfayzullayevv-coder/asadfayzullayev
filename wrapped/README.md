@@ -2,7 +2,7 @@
 
 13 сторис в стиле Spotify Wrapped. Каждая сторис — это **одно видео без текста** (фон и 3D-объекты) и
 **`text.json`**, по которому приложение само ставит все тексты поверх видео: тизер, заголовок, панчлайн,
-имя и цифры клиента. Одно видео подходит всем клиентам и всем трём языкам.
+имя и цифры клиента. В видео из интерфейса только логотип ANORBANK сверху (как в макетах). Одно видео подходит всем клиентам и всем трём языкам.
 
 Порядок: `itogi`, `dinara`, `pays`, `friday`, `purchase`, `taxi`, `gold`, `top`, `streak`, `prime`, `sheikh`, `valeriya`, `yaraslav`.
 
@@ -19,7 +19,7 @@
 
 | файл | что это |
 |---|---|
-| `video.mp4` | **для приложения.** 1080×2360, 30 к/с, HEVC (`hvc1`), 9,5 с, около 1–2 МБ. Только фон и 3D: ни текста, ни статус-бара, ни кнопок |
+| `video.mp4` | **для приложения.** 1080×2360, 30 к/с, HEVC (`hvc1`), 9,5 с, около 1–2 МБ. Фон, 3D и логотип: ни текста, ни статус-бара, ни кнопок |
 | `text.json` | **для приложения.** Все тексты: шрифт, позиция, анимация, поля данных |
 | `preview.mp4`, `poster.png` | посмотреть: видео + тексты, как в приложении (H.264, 540×1180) |
 | `gold/money.mp4` | купюры (сум) падают сверху после того, как вытянули чек |
@@ -77,14 +77,17 @@
 npm install                                  # three + esbuild (один раз)
 npm run build:3d                             # player/src/scene3d.js → player/scene3d.js
 python3 tools/textspec.py                    # tools/texts.py → stories/*/text.json, stories/text.js
+python3 tools/plates.py                      # фоны из макетов → stories/*/bg.jpg, stories/bg.js, stories/art.js
 node tools/render.js [id,id]                 # video.mp4 (gold: + money.mp4)
 node tools/render.js [id,id] --preview       # preview.mp4 + poster.png
 node tools/render.js --demo                  # gold/demo.mp4
 node tools/render.js --reel                  # stories/reel.mp4
 ```
 
-3D-сцены: `player/src/scene3d.js` — по одной функции `build` (стекло из форм макета) и `animate` на сторис.
-Фон — шейдер, повторяется каждые 7 с. `video.html?story=<id>` показывает видео-сцену в реальном времени.
+Фон каждой сторис — градиент из самого макета (`tools/plates.py` → `stories/<id>/bg.jpg`, `stories/bg.js`), в видео он
+течёт и дышит светом (шейдер, повторяется каждые 7 с). «Итоги года»: неоновые цифры и иконки из макета
+(`stories/art.js`) прорисовываются по ходу штриха.
+3D-сцены: `player/src/scene3d.js` — по одной функции `build` (стекло из форм макета) и `animate` на сторис. `video.html?story=<id>` показывает видео-сцену в реальном времени.
 
 Старый SVG-плеер (`index.html`, `player/wrapped.js`, `tools/scene.py`, `tools/timelines.py`) остался как
 исходник раскладки текста и цифр, приложению он не нужен.
