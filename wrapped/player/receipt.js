@@ -18,7 +18,8 @@
     : `font-family:${f.family},system-ui,sans-serif;font-size:${f.size}px;line-height:1;color:${f.color};`;
   const clamp01 = v => Math.max(0, Math.min(1, v));
   const outCubic = u => 1 - Math.pow(1 - u, 3);
-  const open = u => (u >= 1 ? 1 : 1 - Math.exp(-5.5 * u) * Math.cos(4.6 * u));     // a spring: a little past, then settles
+  // a spring from rest (no jump at the start): opens in ~0.3 of `opened`, ~1 % past, settled by the end
+  const open = u => (u >= 1 ? 1 : 1 - Math.exp(-7 * u) * (Math.cos(5 * u) + 1.4 * Math.sin(5 * u)));
   const group = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
   class WrappedReceiptPaper {

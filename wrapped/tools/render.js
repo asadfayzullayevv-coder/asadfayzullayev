@@ -4,6 +4,7 @@
 //                                               text, no UI (the app sets it from text.json). gold: + the receipt paper,
 //                                               and money.<lang>.mp4 (it opens, banknotes fall)
 //       --lang=ru,en                            only these languages      --keep  keep the masters (re-encode fast)
+//       gold --money-only                       only money.<lang>.mp4
 //   node tools/render.js [id,...] --preview     stories/<id>/preview.mp4 + poster.png — video.ru.mp4 with the text layer
 //                                               of overlay.html on top (what the app shows), H.264 540×1180, to look at
 //   node tools/render.js --demo                 stories/gold/demo.mp4 — the tab tapped, the receipt opens (money.ru.mp4), the app's
@@ -22,7 +23,7 @@ const ROOT = path.join(__dirname, '..'), FPS = 30, W = 1080, H = 2360, MAX = 1e6
 // smears, so these two are encoded by quality instead
 const BY_QUALITY = { itogi: 28, 'gold-money': 28 };
 const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel'), DEMO = ARGS.includes('--demo');
-const KEEP = ARGS.includes('--keep'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
+const KEEP = ARGS.includes('--keep'), MONEY_ONLY = ARGS.includes('--money-only'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
 const LANGS = opt('lang', 'ru,en,uz').split(','), TMP = process.env.WRAPPED_TMP || os.tmpdir();
 const TEXT = JSON.parse(fs.readFileSync(path.join(ROOT, 'stories', 'text.js'), 'utf8').replace(/^window\.WRAPPED_TEXT = /, '').replace(/;\s*$/, ''));
 const ORDER = Object.keys(TEXT);
@@ -106,8 +107,8 @@ async function encodeTo(src, over, out, sec, tag, key) {
 async function video(browser, id) {
   const dir = path.join(ROOT, 'stories', id), work = path.join(TMP, 'wrapped-' + id); fs.mkdirSync(work, { recursive: true });
   const say = (f, size, sec) => console.log('saved', `stories/${id}/${f}`, sec.toFixed(1) + 's', (size / 1e6).toFixed(3), 'MB');
-  const m = path.join(work, 'master.mkv'), sec = KEEP && fs.existsSync(m) ? TEXT[id].duration / 1000 : await master(browser, id, '', m);
-  for (const lang of LANGS) {
+  const m = path.join(work, 'master.mkv'), sec = (KEEP && fs.existsSync(m)) || MONEY_ONLY ? TEXT[id].duration / 1000 : await master(browser, id, '', m);
+  for (const lang of MONEY_ONLY ? [] : LANGS) {
     const t = path.join(work, 'teaser-' + lang); fs.rmSync(t, { recursive: true, force: true });
     await teaser(browser, id, lang, t);
     // gold: the app loops from loop.start, so a key frame there (instant seek)
