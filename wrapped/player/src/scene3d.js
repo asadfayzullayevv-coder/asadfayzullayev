@@ -137,8 +137,9 @@ const STORIES = {
       const g = spring(0.5)(prog(ms, R + 1050, 1100));
       o.glasses.visible = ms > R + 1050;
       o.glasses.position.y = o.gbase.y + 260 * (1 - g);
-      o.glasses.position.z = o.gbase.z + 520 * (1 - g);
-      o.glasses.rotation.x = -0.9 * (1 - g);
+      const gz = outCubic(prog(ms, R + 1050, 700));            // depth: no spring overshoot (it went through the star)
+      o.glasses.position.z = o.gbase.z + 520 * (1 - gz);
+      o.glasses.rotation.x = -0.9 * (1 - gz);
       const lk = prog(ms, R + 3900, 1300), look = Math.sin(lk * Math.PI);
       o.glasses.position.y -= 16 * look; o.glasses.rotation.x += 0.35 * look;
       o.glasses.rotation.z = 0.04 * Math.sin(t * 2.3) * idle;
