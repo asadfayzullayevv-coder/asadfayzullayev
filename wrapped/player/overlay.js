@@ -1,12 +1,13 @@
-/*  WrappedText — reference implementation of the text layer over video.mp4.
+/*  WrappedText — reference implementation of the text layer over teaser.mp4 + result.mp4.
  *
- *  video.mp4 holds only the picture: background, art and the logo — no words, so one video serves every
- *  client and every language. Every text is set by the app from text.json: the teaser in the app's
- *  language (teasers[lang]), then headline, punchline, name and numbers. Driven by the video clock:
+ *  The two clips (played back to back, gapless) hold only the picture: background, art and the logo — no
+ *  words, so one pair serves every client and every language. Every text is set by the app from text.json:
+ *  the teaser in the app's language (teasers[lang]), then headline, punchline, name and numbers. Driven by
+ *  the story clock, t = clips.<clip>.from + the playing clip's time:
  *
  *    const t = new WrappedText(host, { ...spec, elements: [...spec.teasers[lang], ...spec.elements] },
  *                              { top_sender: 'AZIZA.K', topups_count: 143 });
- *    every frame:  t.seek(video.currentTime * 1000);
+ *    every frame:  t.seek(clipFrom + video.currentTime * 1000);   // clipFrom: clips.teaser.from or clips.result.from
  *
  *  Native apps do the same: iOS AVPlayer + CATextLayer / UILabel, Android ExoPlayer + TextView,
  *  with the fonts, positions (points of the 390×852 stage), keyframes and easings of text.json.
