@@ -109,8 +109,8 @@ const frostedM = ({ color, att, glow, gi = .35, tr = .72, rough = .6, sheen = '#
   sheen: 0.2, sheenColor: new THREE.Color(sheen), sheenRoughness: 0.45, emissive: new THREE.Color(glow), emissiveIntensity: gi,
 });
 const darkGlass = () => new THREE.MeshPhysicalMaterial({
-  color: '#3c3c3c', transmission: 0.6, roughness: 0.3, thickness: 6, ior: 1.45, clearcoat: 1, clearcoatRoughness: 0.08,
-  envMapIntensity: .9, attenuationColor: new THREE.Color('#0c0c0c'), attenuationDistance: 5,
+  color: '#3c3c3c', transmission: 0.6, roughness: 0.18, thickness: 6, ior: 1.45, clearcoat: 0, specularIntensity: .2,
+  envMapIntensity: .12, attenuationColor: new THREE.Color('#0c0c0c'), attenuationDistance: 5,
 });
 const extrude = (shape, depth, bevel, seg = 48) => {
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * .8,
@@ -253,10 +253,10 @@ function fireworks(root, ctx, digits, origin, { EMB = 800, palette = null, size 
         q.xy += sw*0.2*sin(3.1416*e)*(rnd.z - 0.5)*2.0;                             // a little swirl on the way
         p = q; a = mix(a, 1.0, e)*(1.0 - clamp((t - g0 - gd - 0.08)/0.35, 0.0, 1.0));
       } else a *= 1.0 - clamp((t - 0.45 - 0.8*rnd.z)/0.6, 0.0, 1.0);             // embers fade as they fall
-      a *= 0.72 + 0.28*sin(t*40.0 + rnd.w*60.0);                                    // twinkle
+      a *= (0.72 + 0.28*sin(t*40.0 + rnd.w*60.0))*pow(smoothstep(0.0, 0.32, t), 2.0);        // twinkle; no white blob at the burst
       return p;
     }
-    vec3 tint(float e){ return mix(vec3(1.0, 0.86, 0.7), color, smoothstep(0.0, 0.3, uT)); }`;            // white-hot, then each its colour
+    vec3 tint(float e){ return mix(vec3(1.0, 0.86, 0.7), color, smoothstep(0.0, 0.18, uT)); }`;            // white-hot, then each its colour
   const head = new THREE.ShaderMaterial({
     uniforms: { uT: { value: -1 }, uO: { value: origin.clone() }, uPx: { value: 1 } },
     vertexShader: common + `
@@ -294,7 +294,7 @@ function fireworks(root, ctx, digits, origin, { EMB = 800, palette = null, size 
   const fmat = new THREE.ShaderMaterial({ uniforms: { uF: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: `varying vec2 vUv; uniform float uF; void main(){ float d = length(vUv - 0.5)*2.0;
-      gl_FragColor = vec4(vec3(1.0, 0.85, 0.7)*(exp(-d*d*60.0)*0.9 + exp(-d*d*7.0)*0.07)*smoothstep(1.0, 0.6, d)*uF, 1.0); }`,
+      gl_FragColor = vec4(vec3(1.0, 0.85, 0.7)*(exp(-d*d*140.0)*0.3 + exp(-d*d*9.0)*0.07)*smoothstep(1.0, 0.6, d)*uF, 1.0); }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
   const flash = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), fmat); flash.position.copy(origin); flash.renderOrder = 4; root.add(flash);
   const from = new THREE.Vector3(origin.x + 30, -H / 2 - 40, origin.z);
@@ -402,7 +402,7 @@ const STORIES = {
       const pages = [page(250, 262, 46, 248, 500, -90, '#ffd8d0'), page(150, 190, 36, 28, 468, -140, '#ffd0e0'),
         page(140, 160, 34, 372, 470, -160, '#ffd8c8'), page(262, 170, 40, 150, 680, -110, '#ffdcd0')];
       pages.forEach(p => root.add(p));
-      const hrt = place(glass(heart(290), 10, 6, frosted({ color: '#dcd0ff', att: '#6a3aff', glow: '#5a2aff', gi: .3, core: { color: '#6a2cff', r: 130, k: 2 } })), 262, 588, 40, -.55);
+      const hrt = place(glass(heart(290), 10, 6, frosted({ color: '#dcd0ff', att: '#6a3aff', glow: '#5a2aff', gi: .3, core: { color: '#6a2cff', r: 130, k: 2 } })), 266, 574, 40, .36);     // tip to the right, as in the mockup
       root.add(hrt); return { pages, hrt };
     },
     animate(o, ms, R) {

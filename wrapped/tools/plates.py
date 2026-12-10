@@ -138,7 +138,13 @@ def itogi_split():
         cv2.ellipse(badge, ((cx, cy), (ea, eb), ang), 255, -1)
     B = cv2.GaussianBlur(cv2.erode(M, np.ones((17, 17), np.uint8)), (0, 0), 9)          # what lies under the strokes
     L = enc(np.clip(lin(M / 255) - lin(B / 255), 0, 1)) * 255
-    L *= np.clip((yy - 333) / 12, 0, 1)[..., None]                                       # nothing from the text block
+    # nothing from the text block: the strokes (bright) start below it anyway; the dim light shafts behind them were
+    # cut off by it, so they fade in slowly — a short ramp would leave a hard horizontal edge across them
+    hue = cv2.cvtColor(np.clip(L / 255, 0, 1).astype(np.float32), cv2.COLOR_BGR2HSV)[..., 0]
+    st = np.clip((cv2.dilate(L.max(2), np.ones((5, 5), np.uint8)) - 40) / 50, 0, 1) * (1 - np.exp(-((hue - 265) / 32) ** 2))
+    st = cv2.GaussianBlur(st.astype(np.float32), (0, 0), 2)                              # (no digit up there is violet)
+    sh, lo = np.clip((yy - 333) / 12, 0, 1), np.clip((yy - 333) / 90, 0, 1)
+    L *= (st[..., None] * sh[..., None] + (1 - st[..., None]) * (lo * lo * (3 - 2 * lo))[..., None])
     L[835:, 95:295] = 0                                                                  # nor the home bar
     L = cv2.inpaint(np.clip(L, 0, 255).astype(np.uint8), badge, 6, cv2.INPAINT_TELEA).astype(np.float32)
     # background: badge glows and the text block painted out, then smoothed
@@ -154,6 +160,12 @@ def itogi_split():
     return bg, enc(Ll * k) * 255
 
 
+def edge(h, w, m):
+    """1 inside, falling smoothly to 0 over the last m px of an h×w layer"""
+    f = lambda n: (lambda t: t * t * (3 - 2 * t))(np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / m, 0, 1))
+    return (f(h)[:, None] * f(w)[None, :])[..., None].astype(np.float32)
+
+
 def itogi_digits(L):
     """the neon split into its four digits by colour and place (soft weights: the four add up to the whole)"""
     hsv = cv2.cvtColor(np.clip(L / 255, 0, 1).astype(np.float32), cv2.COLOR_BGR2HSV)
@@ -167,17 +179,23 @@ def itogi_digits(L):
         wts.append(box * (sat * np.exp(-(dh / 40) ** 2) + (1 - sat) * .5 + .02))
     tot = sum(wts)
     out = {}
+    # the layers sway in 3D, so light that reaches the screen edge must go on past it (fading), or a dark gap opens
+    P = 220
+    out_x = lambda n: (lambda t: 1 - t * t * (3 - 2 * t))(np.clip(np.maximum(P - np.arange(n + 2 * P), np.arange(n + 2 * P) - (P + n - 1)) / 60, 0, 1))
+    beyond = (out_x(H)[:, None] * out_x(W)[None, :])[..., None].astype(np.float32)
     for (n, _, _), w in zip(ITOGI_DIGITS, wts):
-        d = L * (w / tot)[..., None]
+        d = cv2.copyMakeBorder(L * (w / tot)[..., None], P, P, P, P, cv2.BORDER_REPLICATE) * beyond
         ys, xs = np.nonzero(d.max(2) > 14)
-        x0, y0 = max(xs.min() - 8, 0), max(ys.min() - 8, 0); x1, y1 = min(xs.max() + 9, W), min(ys.max() + 9, H)
-        crop = d[y0:y1, x0:x1]
-        big = cv2.resize(crop, ((x1 - x0) * UP, (y1 - y0) * UP), interpolation=cv2.INTER_LANCZOS4)
+        x0, y0, x1, y1 = xs.min() - 8, ys.min() - 8, xs.max() + 9, ys.max() + 9
+        big = cv2.resize(d[y0:y1, x0:x1], ((x1 - x0) * UP, (y1 - y0) * UP), interpolation=cv2.INTER_LANCZOS4)
         big = big + .5 * (big - cv2.GaussianBlur(big, (0, 0), 2.2))                    # crisp lines after the upscale
-        g0, g1 = max(x0 - 50, 0), max(y0 - 50, 0); g2, g3 = min(x1 + 50, W), min(y1 + 50, H)
+        big *= edge(*big.shape[:2], 6 * UP)                                             # no hard crop line when it sways
+        # the glow, cut where it is ~0 and faded to exactly 0 at its own border: its rectangle must never show
         glow = cv2.GaussianBlur(d, (0, 0), 9) * .6 + cv2.GaussianBlur(d, (0, 0), 26) * .9
-        out[n] = (np.clip(big, 0, 255), [int(x0), int(y0), int(x1 - x0), int(y1 - y0)],
-                  np.clip(glow[g1:g3, g0:g2] * 1.6, 0, 255), [int(g0), int(g1), int(g2 - g0), int(g3 - g1)])
+        g0, g1, g2, g3 = x0 - 100, y0 - 100, x1 + 100, y1 + 100
+        glow = glow[g1:g3, g0:g2] * edge(g3 - g1, g2 - g0, 40)
+        out[n] = (np.clip(big, 0, 255), [int(x0 - P), int(y0 - P), int(x1 - x0), int(y1 - y0)],
+                  np.clip(glow * 1.6, 0, 255), [int(g0 - P), int(g1 - P), int(g2 - g0), int(g3 - g1)])
     return out
 
 
