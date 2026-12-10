@@ -207,6 +207,111 @@ function litPlane(ctx, url, [x, y, w, h], z) {             // light added onto t
   const g = place(new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k), m), x + w / 2, y + h / 2, z, 0);
   g.position.x *= k; g.position.y *= k; g.userData.base.p.copy(g.position); return g;
 }
+// ---- New Year fireworks: a rocket climbs, bursts, and its sparks gather into the 2026 neon ---------------
+const rnd = i => hash(i * 1.618 + .37);
+function fireworks(root, ctx, digits, origin) {
+  const N = 1500, EMB = 800, tot = digits.length * N + EMB;
+  // every spark twice: the head (points) and its light trail (a line from where it was 50 ms ago)
+  const A = { target: new Float32Array(tot * 6), color: new Float32Array(tot * 6), rnd: new Float32Array(tot * 8), dig: new Float32Array(tot * 2), tail: new Float32Array(tot * 2) };
+  const put = (name, i, v) => { const n = v.length; A[name].set(v, 2 * i * n); A[name].set(v, (2 * i + 1) * n); };
+  for (let i = 0; i < tot; i++) { put('rnd', i, [rnd(i), rnd(i + 7e4), rnd(i + 1.4e5), rnd(i + 2.1e5)]); put('dig', i, [-1]); A.tail[2 * i + 1] = 1;
+    put('color', i, [1, .62 + .3 * rnd(i + 9e5), .3 + .35 * rnd(i + 8e5)]); }
+  const lg = new THREE.BufferGeometry(), pg = new THREE.BufferGeometry(), idx = [];
+  for (let i = 0; i < tot; i++) idx.push(2 * i);
+  lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tot * 6), 3));
+  for (const [k, n] of [['target', 3], ['color', 3], ['rnd', 4], ['dig', 1], ['tail', 1]]) { const at = new THREE.BufferAttribute(A[k], n); lg.setAttribute(k, at); pg.setAttribute(k, at); }
+  pg.setAttribute('position', lg.attributes.position); pg.setIndex(idx);
+  digits.forEach(({ url, rect: [x, y, w, h], z }, d) => ctx.img(url, im => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data, pick = [];
+    for (let j = 0; j < w * h; j++) { const l = Math.max(px[j * 4], px[j * 4 + 1], px[j * 4 + 2]); if (l > 70) pick.push(j); }
+    const k = 1 - z / DIST;
+    for (let n = 0; n < N; n++) {
+      const i = d * N + n, j = pick[Math.floor(rnd(i + 3e5) * pick.length)], u = j % w, v = Math.floor(j / w);
+      put('target', i, [(x + u + .5 - W / 2) * k, (H / 2 - y - v - .5) * k, z]);
+      const r = px[j * 4] / 255, gg = px[j * 4 + 1] / 255, b = px[j * 4 + 2] / 255, m = Math.max(r, gg, b, .01);
+      put('color', i, [r / m, gg / m, b / m]); put('dig', i, [d]);
+    }
+    for (const k of ['target', 'color', 'dig']) lg.attributes[k].needsUpdate = true;
+  }));
+  const common = `attribute vec3 target, color; attribute vec4 rnd; attribute float dig, tail;
+    uniform float uT, uPx; uniform vec3 uO; varying vec3 vC; varying float vA;
+    vec3 spark(float t, out float a, out float e){
+      float th = rnd.x*6.2832, cz = rnd.w*2.0 - 1.0, sz = sqrt(1.0 - cz*cz);
+      vec3 dir = vec3(cos(th)*sz, sin(th)*sz, 0.6*cz);                              // a shell of sparks
+      float sp = (fract(rnd.y*3.7) < 0.72 ? 440.0 : 250.0)*(0.9 + 0.2*fract(rnd.y*7.3)), dr = 2.6;
+      vec3 p = uO + dir*sp*(1.0 - exp(-dr*t))/dr + vec3(0.0, -55.0*t*t, 0.0);     // out, slowing, falling
+      a = exp(-t*2.0)*0.6 + 0.4; e = 0.0;
+      if (dig >= 0.0) {                                                            // then pulled into the digit
+        float g0 = 0.3 + 0.1*dig + 0.25*rnd.z, gd = 0.55 + 0.3*fract(rnd.y*13.1);
+        e = clamp((t - g0)/gd, 0.0, 1.0); e = e*e*(3.0 - 2.0*e);
+        vec3 q = mix(p, target, e);
+        vec2 sw = vec2(-(target.y - uO.y), target.x - uO.x);
+        q.xy += sw*0.2*sin(3.1416*e)*(rnd.z - 0.5)*2.0;                             // a little swirl on the way
+        p = q; a = mix(a, 1.0, e)*(1.0 - clamp((t - g0 - gd - 0.08)/0.35, 0.0, 1.0));
+      } else a *= 1.0 - clamp((t - 0.45 - 0.8*rnd.z)/0.6, 0.0, 1.0);             // embers fade as they fall
+      a *= 0.72 + 0.28*sin(t*40.0 + rnd.w*60.0);                                    // twinkle
+      return p;
+    }
+    vec3 tint(float e){ return mix(vec3(1.0, 0.86, 0.7), color, smoothstep(0.0, 0.3, uT)); }`;            // white-hot, then each its colour
+  const head = new THREE.ShaderMaterial({
+    uniforms: { uT: { value: -1 }, uO: { value: origin.clone() }, uPx: { value: 1 } },
+    vertexShader: common + `
+      void main(){ float a, e; vec3 p = spark(uT, a, e);
+        vec4 mv = modelViewMatrix*vec4(p, 1.0); gl_Position = projectionMatrix*mv;
+        gl_PointSize = uPx*(1.8 + 2.0*exp(-uT*1.8))*(${DIST.toFixed(1)}/-mv.z);
+        vC = tint(e); vA = uT > 0.0 ? a : 0.0; }`,
+    fragmentShader: `varying vec3 vC; varying float vA;
+      void main(){ float d = length(gl_PointCoord - 0.5);
+        gl_FragColor = vec4((vC*exp(-d*d*22.0) + vec3(1.0, 0.95, 0.85)*exp(-d*d*90.0)*0.5)*vA*1.3, 1.0); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+  });
+  const trail = new THREE.ShaderMaterial({ uniforms: head.uniforms,
+    vertexShader: common + `
+      void main(){ float a, e, a2, e2; spark(uT, a2, e2); float t = uT - tail*0.055*(1.0 - 0.7*e2); vec3 p = spark(max(t, 0.0), a, e);
+        gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0);
+        vC = tint(e); vA = uT > 0.0 ? a*(1.0 - tail) : 0.0; }`,
+    fragmentShader: `varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC*vA*1.2, 1.0); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+  });
+  const lines = new THREE.LineSegments(lg, trail), pts = new THREE.Points(pg, head);
+  lines.frustumCulled = pts.frustumCulled = false; lines.renderOrder = 5; pts.renderOrder = 6; root.add(lines); root.add(pts);
+  const mat = head;
+  // the rocket: a bright head with a trail of sparks
+  const TR = 40, rg = new THREE.BufferGeometry(), rpos = new Float32Array(TR * 3), ra = new Float32Array(TR);
+  rg.setAttribute('position', new THREE.BufferAttribute(rpos, 3)); rg.setAttribute('a', new THREE.BufferAttribute(ra, 1));
+  const rmat = new THREE.ShaderMaterial({ uniforms: { uPx: mat.uniforms.uPx },
+    vertexShader: `attribute float a; uniform float uPx; varying float vA;
+      void main(){ vA = a; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); gl_PointSize = uPx*(1.5 + 5.0*a); }`,
+    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5);
+      gl_FragColor = vec4(vec3(1.0, 0.82, 0.55)*exp(-d*d*16.0)*vA*1.8 + vec3(1.0)*exp(-d*d*70.0)*vA, 1.0); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  const rocket = new THREE.Points(rg, rmat); rocket.frustumCulled = false; rocket.renderOrder = 6; root.add(rocket);
+  // the flash of the burst
+  const fmat = new THREE.ShaderMaterial({ uniforms: { uF: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float uF; void main(){ float d = length(vUv - 0.5)*2.0;
+      gl_FragColor = vec4(vec3(1.0, 0.85, 0.7)*(exp(-d*d*60.0)*0.9 + exp(-d*d*7.0)*0.07)*smoothstep(1.0, 0.6, d)*uF, 1.0); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  const flash = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), fmat); flash.position.copy(origin); flash.renderOrder = 4; root.add(flash);
+  const from = new THREE.Vector3(origin.x + 30, -H / 2 - 40, origin.z);
+  return {
+    seek(ms, B, px) {                    // B: the burst time (ms)
+      mat.uniforms.uT.value = (ms - B) / 1000; mat.uniforms.uPx.value = px;
+      const up = 650, t0 = B - up;
+      rocket.visible = ms > t0 && ms < B + 60;
+      for (let j = 0; j < TR; j++) {
+        const tt = clamp01((ms - j * 9 - t0) / up), e = 1 - Math.pow(1 - tt, 2.2);
+        const wob = 6 * Math.sin(tt * 9) * (1 - tt);
+        rpos.set([from.x + (origin.x - from.x) * e + wob + (j ? (rnd(j + ms * .01) - .5) * j * .5 : 0), from.y + (origin.y - from.y) * e - (j ? j * .6 : 0), origin.z], j * 3);
+        ra[j] = (ms - j * 9 > t0 ? 1 : 0) * Math.pow(1 - j / TR, 1.6) * (j ? .55 + .45 * rnd(j * 3 + Math.floor(ms / 33)) : 1.2);
+      }
+      rg.attributes.position.needsUpdate = rg.attributes.a.needsUpdate = true;
+      const f = ms - B; fmat.uniforms.uF.value = f < 0 ? 0 : f < 60 ? f / 60 : Math.exp(-(f - 60) / 260);
+    },
+  };
+}
 // a neon tube starting up: it catches, drops out, catches again, then holds with a short over-bright flash
 const FLICK = [[0, 0], [30, .75], [70, .08], [120, .02], [150, .9], [210, .25], [250, .35], [290, 1]];
 function ignite(u) {
@@ -225,38 +330,40 @@ function badge(ctx, id, n, [x, y, w, h], z) {
 
 // ---- stories -----------------------------------------------------------------------------
 const STORIES = {
-  itogi: {                                         // the mockup's own neon digits, lit one by one, and its icon badges
+  itogi: {                                         // New Year fireworks burst and gather into the mockup's 2026 neon
     bg: { amp: .12, scrim: [100, 330, .1] }, rim: '#ff4ad0',
     build(root, opt, ctx) {
-      const A = n => ART('itogi', n);
-      const digits = [['d2a', 30], ['d0', -30], ['d2b', 50], ['d6', 0]].map(([n, z]) => {
+      const A = n => ART('itogi', n), Z = { d2a: 30, d0: -30, d2b: 50, d6: 0 };
+      const digits = Object.entries(Z).map(([n, z]) => {
         const glow = litPlane(ctx, A(n + '_g'), A(n + '_gr'), z - 4), tube = litPlane(ctx, A(n), A(n + '_r'), z);
         root.add(glow); root.add(tube); return { tube, glow };
       });
+      const fw = fireworks(root, ctx, Object.entries(Z).map(([n, z]) => ({ url: A(n), rect: A(n + '_r'), z })),
+        new THREE.Vector3(0, H / 2 - 560, 0));
       const badges = [['bHeart', 0], ['bBasket', 1], ['bCard', 3], ['bBag', 2]]
         .map(([n, d], i) => { const b = badge(ctx, 'itogi', n, A(n + '_r'), 80 + i * 10); b.renderOrder = 10 + i; root.add(b); return { b, d }; });
-      return { digits, badges };
+      return { digits, badges, fw, px: ctx.px };
     },
     animate(o, ms, R) {
-      const t = ms / 1000, at = i => R + 150 + i * 330;
+      const t = ms / 1000, B = R + 250, at = i => B + 1050 + i * 110;            // the burst; each digit lights as its sparks land
+      o.fw.seek(ms, B, o.px());
       o.digits.forEach(({ tube, glow }, i) => {
         const u = ms - at(i), b = ignite(u), id = clamp01((u - 300) / 900);
         const breathe = 1 + .06 * Math.sin(t * 2.1 + i * 1.9) * id;
         tube.material.uniforms.uB.value = b * breathe;
         glow.material.uniforms.uB.value = (.1 + 1.2 * Math.max(b - 1, 0)) * b * breathe;
-        const sw = ms - R - 1700;                                                   // glints every 3.5 s
+        const sw = ms - B - 2100;                                                   // then a glint every 3.5 s
         tube.material.uniforms.uS.value = sw > 0 ? 200 + ((sw % 3500) / 1600) * 900 : -999;
-        const a = spring(.55)(prog(ms, at(i), 1100));
         [tube, glow].forEach(m => {
           const p = m.userData.base.p; m.visible = u > 0;
-          m.position.set(p.x, p.y + 5 * Math.sin(t * 1.3 + i * 1.7) * id, p.z - 90 * (1 - a) + 20 * Math.sin(t * .9 + i) * id);
-          m.rotation.set(.05 * Math.sin(t * .7 + i) * id, .1 * Math.sin(t * .8 + i * 2) * id, .012 * Math.sin(t * .6 + i));
-          m.scale.setScalar(.96 + .04 * a);
+          m.position.set(p.x, p.y + 5 * Math.sin(t * 1.3 + i * 1.7) * id, p.z + 20 * Math.sin(t * .9 + i) * id);
+          m.rotation.set(.05 * Math.sin(t * .7 + i) * id, .1 * Math.sin(t * .8 + i * 2) * id, .012 * Math.sin(t * .6 + i) * id);
         });
       });
-      o.badges.forEach(({ b, d }, i) => pose(b, ms, at(d) + 160, { dur: 900, z: -60, spin: 0, tilt: 0, roll: .5, s0: .35, zeta: .42, amp: 5, seed: i + 3 }));
+      o.badges.forEach(({ b, d }, i) => pose(b, ms, at(d) + 280, { dur: 900, z: -60, spin: 0, tilt: 0, roll: .5, s0: .35, zeta: .42, amp: 5, seed: i + 3 }));
     },
   },
+
 
 
   dinara: {
@@ -550,7 +657,9 @@ export function create(canvas, id, opt = {}) {
   const tex = new THREE.Texture(), bgMat = background(S, tex), bz = -1500, k = (dist - bz) / dist;
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(W * k * 1.15, H * k * 1.15), bgMat); bg.position.z = bz; scene.add(bg);
   const root = new THREE.Group(); scene.add(root);
-  const wait = [], ctx = { tex(url) { const t = new THREE.Texture(); wait.push(new Promise(res => { const im = new Image();
+  const wait = [], ctx = { img(url, cb) { wait.push(new Promise(res => { const im = new Image(); im.onload = () => { cb(im); res(); }; im.src = url; })); },
+    px: () => renderer.getPixelRatio(),
+    tex(url) { const t = new THREE.Texture(); wait.push(new Promise(res => { const im = new Image();
     im.onload = () => { t.image = im; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; res(); }; im.src = url; })); return t; } };
   const o = S.build(root, opt, ctx);
   // offscreen target → grain / vignette pass
