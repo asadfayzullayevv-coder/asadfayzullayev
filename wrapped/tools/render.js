@@ -70,7 +70,11 @@ async function teaser(browser, id, lang, dir) {
 
 // x265 two-pass to a size: the bitrate that fills AIM bytes; again a little lower if the file came out over MAX
 // (BY_QUALITY stories: one pass at that crf, no size cap)
-function encode(src, over, out, sec, tag, key = []) {
+function encode(src, over, dest, sec, tag, key = []) {
+  const out = path.join(TMP, `${tag}.mp4`), size = encodeTo(src, over, out, sec, tag, key);
+  fs.copyFileSync(out, dest); fs.rmSync(out); return size;          // only a finished file lands in stories/
+}
+function encodeTo(src, over, out, sec, tag, key) {
   const graph = over ? ['-framerate', String(FPS), '-i', path.join(over, '%04d.png'), '-filter_complex',
     `[1]scale=${W}:${H}[t];[0][t]overlay=eof_action=pass:format=yuv444,format=yuv420p`] : ['-vf', 'format=yuv420p'];
   const log = path.join(TMP, `x265-${tag}`);
