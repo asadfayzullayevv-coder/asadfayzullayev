@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Итоги 2026 — видео + данные клиента поверх</title>
+<title>Итоги 2026 — видео + тексты приложения поверх</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; }
   .stage { position: relative; width: 390px; height: 852px; margin: 0 auto; overflow: hidden; }
@@ -14,16 +14,16 @@
 <!-- ?story=yaraslav&top_sender=AZIZA.K&topups_count=143   — any field from fields.json can be passed
      &render=1 — no video, transparent page, window.__ov.seek(ms) (used to make the comparison video) -->
 <div class="stage" id="stage"><video id="v" playsinline muted></video></div>
-<script src="stories/fields.js"></script>
+<script src="stories/text.js"></script>
 <script src="player/wrapped.js"></script>
 <script src="player/overlay.js"></script>
 <script>
   const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav';
-  const spec = window.WRAPPED_FIELDS[id], data = {};
+  const spec = window.WRAPPED_TEXT[id], data = {};
   for (const [k, v] of Q) if (!['story', 'render'].includes(k)) data[k] = v;
   const v = document.getElementById('v');
-  Promise.all([document.fonts.load("900 40px 'Anor Display Italic'").catch(() => {}), document.fonts.ready]).then(() => {
-    const ov = window.__ov = new WrappedOverlay(document.getElementById('stage'), spec, data);
+  Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
+    const ov = window.__ov = new WrappedText(document.getElementById('stage'), spec, data);
     if (Q.get('render') === '1') { document.documentElement.classList.add('render'); v.remove(); return; }
     v.src = `stories/${id}/${spec.video}`;
     v.play().catch(() => (document.body.onclick = () => v.play()));

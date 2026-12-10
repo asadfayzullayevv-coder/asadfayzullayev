@@ -1,8 +1,8 @@
 // Frame-exact preview video + poster for each story, from the same player the app would use.
 // Usage: node tools/render.js [id,id,...] [--clean]   (default: every story in stories/bundle.js)
 // Writes stories/<id>/preview.mp4 (780×1704, 30 fps, H.264, with demo UI) and poster.png.
-// --clean: stories/<id>/video.mp4 for the app — 1080×2360, HEVC (hvc1), no player UI and no
-//          personal lines (fields.json); the app draws those over the video.
+// --clean: stories/<id>/video.mp4 for the app — 1080×2360, HEVC (hvc1): background and art only,
+//          no player UI and no text; the app sets every text from text.json over the video.
 // Needs Playwright (Chromium) and ffmpeg.
 const path = require('path');
 const fs = require('fs');
@@ -33,10 +33,7 @@ async function story(browser, id) {
   const page = await browser.newPage({ viewport: { width: 390, height: 852 }, deviceScaleFactor: CLEAN ? 1080 / 390 : 2 });
   page.on('pageerror', e => console.error(id, 'page error:', e.message));
   let q = `?story=${id}&render=1`;
-  if (CLEAN) {
-    const f = path.join(ROOT, 'stories', id, 'fields.json');
-    q += '&clean=1&hide=' + (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).fields.map(x => x.line).join(',') : '');
-  }
+  if (CLEAN) q += '&clean=1';
   await page.goto('file://' + path.join(ROOT, 'index.html') + q);
   await page.waitForFunction(() => window.__wrapped);
   await page.evaluate(() => document.fonts.ready);
