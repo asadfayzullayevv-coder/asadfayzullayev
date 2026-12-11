@@ -182,7 +182,7 @@ def receipt():
         money=dict(video='money.mp4', crossfade=150, duration=13000, loop=dict(start=6000, end=13000)),
         # the tap: the left edge goes tab.x → paper.x by spring(t/dur), spring(u) = 1 − e^(−7u)·(cos 5u + 1.4·sin 5u), u ≥ 1 → 1
         open=dict(dur=600, spring='1 - exp(-7u)*(cos(5u) + 1.4*sin(5u))', hintFade=180, haptic='light'),
-        pager=dict(pageWidth=390, gesture='swipe | tap right/left half', snap=dict(dur=320, ease='out'), count='on the first show of a page, from 0'),
+        pager=dict(pageWidth=390, gesture='swipe only (taps navigate the stories)', snap=dict(dur=320, ease='out'), count='on the first show of a page, from 0'),
         dataIn=dict(at=560, dur=380, ease='out', fromY=10, stagger=70),
         labels=dict(count=dict(x=104, baseline=467, font=lab), amount=dict(x=104, baseline=633, font=lab)),
         fields=dict(

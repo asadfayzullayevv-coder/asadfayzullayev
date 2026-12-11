@@ -741,7 +741,7 @@
   },
   "pager": {
    "pageWidth": 390,
-   "gesture": "swipe | tap right/left half",
+   "gesture": "swipe only (taps navigate the stories)",
    "snap": {
     "dur": 320,
     "ease": "out"
