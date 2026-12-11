@@ -1,0 +1,858 @@
+{
+ "story": "gold",
+ "stage": [
+  390,
+  852
+ ],
+ "duration": 10000,
+ "reveal": 2500,
+ "shareAt": 5550,
+ "clips": {
+  "teaser": {
+   "file": "teaser.mp4",
+   "from": 0,
+   "to": 2500
+  },
+  "result": {
+   "file": "result.mp4",
+   "from": 2500,
+   "to": 10000
+  }
+ },
+ "teasers": {
+  "ru": [
+   {
+    "role": "teaser",
+    "text": "Где вы бывали",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "чаще всего?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 3,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Чек уже печатается…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ],
+  "en": [
+   {
+    "role": "teaser",
+    "text": "Where did you go",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "most often?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 4,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Printing the receipt…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "teaser",
+    "text": "Qaysi joylarga eng koʻp",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "bordingiz?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 4,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 2500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Chek chop etilmoqda…",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1250,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 2150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "elements": {
+  "ru": [
+   {
+    "role": "headline",
+    "text": "ЗОЛОТОЙ СОСТАВ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#ecae01",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       145.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "ВАШЕГО ГОДА",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       55,
+       150,
+       281,
+       78
+      ],
+      "from": {
+       "y": 58
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "en": [
+   {
+    "role": "headline",
+    "text": "GOLDEN LINEUP",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#ecae01",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       145.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "OF YOUR YEAR",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       55,
+       150,
+       281,
+       78
+      ],
+      "from": {
+       "y": 58
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "headline",
+    "text": "YILINGIZNING",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#ecae01",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       145.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "OLTIN TARKIBI",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       55,
+       150,
+       281,
+       78
+      ],
+      "from": {
+       "y": 58
+      },
+      "to": {}
+     }
+    ]
+   }
+  ]
+ },
+ "receipt": {
+  "about": "Чек рисует приложение поверх result.mp4: белая бумага с зубцами сверху и снизу, на ней до 3 строк — топ-3 мерчанта клиента (API `topShops[0..2].merchantName`, по убыванию числа оплат). Строка: подпись `label` («ТОП 1 -») своим цветом и под ней название заглавными. Строки идут сверху вниз, между ними пунктир. Высота бумаги зависит от строк: длинное название переносится на 2-ю строку (не больше 2, дальше уменьшать шрифт). Бумага «печатается»: выезжает вниз из-под линии `print.slot` (выше неё не видна), потом строки по очереди проявляются. Эталон: player/overlay.js (drawReceipt).",
+  "paper": {
+   "x": 14,
+   "width": 360,
+   "top": 298,
+   "color": "#ffffff",
+   "teeth": {
+    "edges": [
+     "top",
+     "bottom"
+    ],
+    "count": 10,
+    "depth": 15,
+    "about": "зубцы — треугольники шириной width / count; на верхнем крае остриё вверх на depth, на нижнем вниз; первый начинается с основания в x, остриё на x + 18"
+   }
+  },
+  "layout": {
+   "x": 32,
+   "maxWidth": 310,
+   "firstBaseline": 45,
+   "afterDivider": 50,
+   "nameGap": 43,
+   "nameLineGap": 36,
+   "dividerGap": 19,
+   "bottomGap": 15,
+   "maxNameLines": 2,
+   "about": "от paper.top (основание верхних зубцов): baseline подписи 1-й строки = top + firstBaseline; baseline названия = baseline подписи + nameGap, каждая следующая строка названия + nameLineGap; пунктир = последняя baseline названия + dividerGap; подпись следующей строки = пунктир + afterDivider; основание нижних зубцов = последняя baseline + bottomGap"
+  },
+  "label": {
+   "text": {
+    "ru": "ТОП {n} -",
+    "en": "TOP {n} -",
+    "uz": "TOP {n} -"
+   },
+   "font": {
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
+    "capHeight": 29,
+    "uppercase": true
+   },
+   "colors": [
+    "#EBAD02",
+    "#A8A8AD",
+    "#906E73"
+   ]
+  },
+  "name": {
+   "font": {
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
+    "capHeight": 29,
+    "uppercase": true,
+    "color": "#1D1D20"
+   }
+  },
+  "divider": {
+   "x0": 32,
+   "x1": 358,
+   "dash": [
+    3,
+    3
+   ],
+   "color": "#D4D4D8",
+   "width": 1
+  },
+  "print": {
+   "slot": 283,
+   "at": 3300,
+   "dur": 900,
+   "ease": "out",
+   "about": "бумага сдвигается от y − (высота бумаги + 2 × depth) до своего места; всё, что выше y = slot, обрезано"
+  },
+  "rows": {
+   "at": 3950,
+   "stagger": 300,
+   "dur": 500,
+   "ease": "out",
+   "nameDelay": 100,
+   "from": {
+    "y": 10,
+    "opacity": 0
+   },
+   "about": "строка n (0, 1, 2): подпись с at + n × stagger, название через nameDelay; из from к месту"
+  },
+  "empty": "0 мерчантов — тему не показывать; 1–2 — только эти строки, бумага короче",
+  "merchants": [
+   "KORZINKA",
+   "UZUM MARKET",
+   "MAHALLA BY GOSHT RESTAURANT"
+  ]
+ }
+}

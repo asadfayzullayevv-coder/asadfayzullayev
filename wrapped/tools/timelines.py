@@ -30,6 +30,7 @@ STORY = {
     'itogi':    dict(dur=7500, order=[], bg='drift'),
     'pays':     dict(dur=6500, order=[], bg='drift'),
     'yaraslav': dict(dur=7000, order=[], bg='beams'),
+    'gold':     dict(dur=9000, order=[], bg='drift'),
 }
 
 BG = {
