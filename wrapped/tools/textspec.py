@@ -161,8 +161,9 @@ def build(sid, geo):
     spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, clips=dict(teaser=dict(file='teaser.mp4', **{'from': 0}, to=R), result=dict(file='result.mp4', **{'from': R}, to=DUR.get(sid, 9500))), teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=allels)
     if sid in SHOW_IF: spec['showIf'] = SHOW_IF[sid]
     if sid == 'gold':
-        spec['receipt'] = receipt(); R_ = spec['receipt']['rows']
-        spec['shareAt'] = share = R_['at'] + 2 * R_['stagger'] + R_['nameDelay'] + R_['dur'] + 400   # the last name is in
+        spec['receipt'] = receipt(); A = spec['receipt']['animation']
+        spec['shareAt'] = share = A['at'] + 2 * A['stagger'] + A['nameDelay'] + A['dur'] + 400   # the last name is in
+        spec['showIf'] = dict(key='topShops', min=3, about='Показывать, только если в topShops 3 мерчанта и больше, иначе пропустить')
     d = os.path.join(ROOT, 'stories', sid); os.makedirs(d, exist_ok=True)
     json.dump(spec, open(os.path.join(d, 'text.json'), 'w'), ensure_ascii=False, indent=1)
     print(sid, len(els), 'texts + the teaser, share at', share)
@@ -174,35 +175,38 @@ SHOW_IF = {'taxi': dict(key='taxi_rides', gt=50, about='Сторис показ�
 
 
 def receipt():
-    """Золотой состав: the receipt with the client's top 3 merchants. The app draws it over result.mp4 (the video has
-    only the background: the names are the client's). Points of the 390×852 stage, story time (ms)."""
+    """Золотой состав: the receipt. The paper (white, teeth top and bottom, 2 dashed dividers) is in result.mp4: it is
+    printed out from under a slot line, then stands still. The app sets only the words in it: «ТОП n -» and the
+    client's top 3 merchants. Fixed slots: every row has room for a 2-line name. Points of the 390×852 stage, story ms."""
     r = CP.RECEIPT
     oq = dict(family='Oqim Sans', style='Bold', file='fonts/OqimSans-Bold.ttf', capHeight=29, uppercase=True)
+    B, first, after, gap, lgap, dgap, bgap = 277, 45, 50, 43, 36, 19, 15
+    rows, y = [], B
+    for i in range(3):
+        lb = y + (after if i else first); nb = [lb + gap, lb + gap + lgap]
+        rows.append(dict(label=dict(x=32, baseline=lb, oneLine=lb + lgap // 2),
+                         name=dict(x=32, maxWidth=310, baselines=nb, oneLine=lb + lgap // 2 + gap)))
+        y = nb[1] + dgap
+    bottom = y - dgap + bgap
+    at, stagger, dur, nd = 4300, 300, 500, 100
     return dict(
-        about='Чек рисует приложение поверх result.mp4: белая бумага с зубцами сверху и снизу, на ней до 3 строк — '
-              'топ-3 мерчанта клиента (API `topShops[0..2].merchantName`, по убыванию числа оплат). Строка: подпись '
-              '`label` («ТОП 1 -») своим цветом и под ней название заглавными. Строки идут сверху вниз, между ними '
-              'пунктир. Высота бумаги зависит от строк: длинное название переносится на 2-ю строку (не больше 2, '
-              'дальше уменьшать шрифт). Бумага «печатается»: выезжает вниз из-под линии `print.slot` (выше неё '
-              'не видна), потом строки по очереди проявляются. Эталон: player/overlay.js (drawReceipt).',
-        paper=dict(x=14, width=360, top=298, color='#ffffff',
-                   teeth=dict(edges=['top', 'bottom'], count=10, depth=15, about='зубцы — треугольники шириной '
-                              'width / count; на верхнем крае остриё вверх на depth, на нижнем вниз; первый начинается '
-                              'с основания в x, остриё на x + 18')),
-        layout=dict(x=32, maxWidth=310, firstBaseline=45, afterDivider=50, nameGap=43, nameLineGap=36, dividerGap=19,
-                    bottomGap=15, maxNameLines=2,
-                    about='от paper.top (основание верхних зубцов): baseline подписи 1-й строки = top + firstBaseline; '
-                          'baseline названия = baseline подписи + nameGap, каждая следующая строка названия + nameLineGap; '
-                          'пунктир = последняя baseline названия + dividerGap; подпись следующей строки = пунктир + '
-                          'afterDivider; основание нижних зубцов = последняя baseline + bottomGap'),
+        about='Бумага чека с пунктиром уже в result.mp4: печатается с `paper.print.at` до `paper.print.at + paper.print.dur`, '
+              'дальше стоит на месте до конца. Приложение ставит в неё только тексты, когда бумага уже стоит: подпись '
+              '`label.text[lang]` («ТОП 1 -») и название мерчанта заглавными. Места фиксированные: у каждой строки место '
+              'под название в 2 строки (`name.baselines`); название в 1 строку — подпись и название по `oneLine` '
+              '(блок по центру ячейки). Длиннее 2 строк — уменьшать шрифт. Строки по очереди: строка n (0, 1, 2) — '
+              'подпись с `at + n × stagger`, название через `nameDelay`; каждый текст поднимается из `from` за `dur`. '
+              'Эталон: player/overlay.js (receipt).',
+        paper=dict(x=14, width=360, top=B, bottom=bottom, teeth=dict(count=10, depth=15), dividers=[rows[1]['label']['baseline'] - after, rows[2]['label']['baseline'] - after],
+                   divider=dict(x0=32, x1=358, dash=[3, 3], color='#D4D4D8', width=1), color='#ffffff',
+                   print=dict(slot=B - 15, at=3300, dur=900, ease='out'),
+                   about='для справки: бумага в видео, приложение её не рисует. top / bottom — основания зубцов, '
+                         'остриё на 15 pt дальше; печать — бумага выезжает вниз из-под линии slot'),
+        rows=rows,
         label=dict(text={l: v for l, v in r['label'].items()}, font=oq, colors=['#EBAD02', '#A8A8AD', '#906E73']),
-        name=dict(font={**oq, 'color': '#1D1D20'}),
-        divider=dict(x0=32, x1=358, dash=[3, 3], color='#D4D4D8', width=1),
-        print=dict(slot=283, at=3300, dur=900, ease='out', about='бумага сдвигается от y − (высота бумаги + 2 × depth) '
-                   'до своего места; всё, что выше y = slot, обрезано'),
-        rows=dict(at=3950, stagger=300, dur=500, ease='out', nameDelay=100, **{'from': {'y': 10, 'opacity': 0}},
-                  about='строка n (0, 1, 2): подпись с at + n × stagger, название через nameDelay; из from к месту'),
-        empty='0 мерчантов — тему не показывать; 1–2 — только эти строки, бумага короче',
+        name=dict(font={**oq, 'color': '#1D1D20'}, maxLines=2),
+        animation=dict(at=at, stagger=stagger, dur=dur, ease='out', nameDelay=nd, **{'from': {'y': 10, 'opacity': 0}}),
+        showIf='topShops: 3 мерчанта и больше, иначе тему не показывать',
         merchants=r['merchants'],
     )
 

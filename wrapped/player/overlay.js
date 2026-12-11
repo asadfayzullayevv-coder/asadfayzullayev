@@ -74,49 +74,31 @@
           make(g, w, x); x += ws[i] + sp;
         });
       });
-      if (spec.receipt) this.receipt(spec.receipt, data.shops ? String(data.shops).split(',') : spec.receipt.merchants, defs);
+      if (spec.receipt) this.receipt(spec.receipt, data.shops ? String(data.shops).split(',') : spec.receipt.merchants);
       this.seek(0);
     }
-    // Золотой состав: the receipt with the top 3 merchants (text.json "receipt") — white paper, teeth top and bottom,
-    // rows «ТОП n -» + name; it is printed out from under the slot line, then the rows come in one by one
-    receipt(R, names, defs) {
-      const P = R.paper, L = R.layout, tw = P.width / P.teeth.count, d = P.teeth.depth;
+    // Золотой состав: the paper of the receipt is in result.mp4 (printed out, then still); here only its words —
+    // «ТОП n -» and the names, in fixed slots (text.json "receipt"), one row after another
+    receipt(R, names) {
       // Oqim Sans where it is loaded (cap height = 0.744 em; the font is not in the repo), else the look-alike Anor Display
       const oqim = document.fonts.check("700 20px 'Oqim Sans'");
       const font = f => oqim ? { style: "font-family:'Oqim Sans';font-weight:700;white-space:pre", size: f.capHeight / 0.744 }
-        : { style: `font-family:'Anor Display Upright';font-weight:900;white-space:pre`, size: f.capHeight / 0.7 };
-      const lf = font(R.label.font), nf = font(R.name.font);
+        : { style: "font-family:'Anor Display Upright';font-weight:900;white-space:pre", size: f.capHeight / 0.7 };
+      const lf = font(R.label.font), nf = font(R.name.font), A = R.animation;
       const text = (parent, s, x, y, size, style, color) => { const t = el('text', parent); t.setAttribute('x', x); t.setAttribute('y', y);
         t.setAttribute('fill', color); t.style.cssText = style + `;font-size:${size}px`; t.textContent = s; return t; };
       const width = (s, size) => { const t = text(this.svg, s, 0, 0, size, nf.style, '#000'), w = t.getComputedTextLength(); t.remove(); return w; };
-      const wrap = (s, size) => s.split(' ').reduce((ls, w) => { const c = ls.length ? ls[ls.length - 1] + ' ' + w : w;
-        if (ls.length && width(c, size) <= L.maxWidth) ls[ls.length - 1] = c; else ls.push(w); return ls; }, []);
-      // layout: rows from the top of the paper down, the paper as tall as its rows
-      let y = P.top, rows = [];
       names.slice(0, 3).forEach((name, i) => {
-        let size = nf.size, lines = wrap(name.toUpperCase(), size);
-        while (lines.length > L.maxNameLines || lines.some(l => width(l, size) > L.maxWidth)) { size *= .94; lines = wrap(name.toUpperCase(), size); }
-        const lb = y + (i ? L.afterDivider : L.firstBaseline), nb = lines.map((_, k) => lb + L.nameGap + k * L.nameLineGap);
-        rows.push({ i, lb, nb, lines, size }); y = nb[nb.length - 1] + L.dividerGap;
-      });
-      const bottom = y - L.dividerGap + L.bottomGap, H = bottom - P.top + 2 * d;
-      // the slot: nothing above it shows; the paper slides down out of it
-      const cp = el('clipPath', defs); cp.id = 'wt-receipt'; const r = el('rect', cp);
-      r.setAttribute('x', 0); r.setAttribute('y', R.print.slot); r.setAttribute('width', 390); r.setAttribute('height', 852 - R.print.slot);
-      const clip = el('g', this.svg); clip.setAttribute('clip-path', 'url(#wt-receipt)');
-      const g = this.track(clip, { at: R.print.at, dur: R.print.dur, ease: R.print.ease, from: { y: -H }, to: {} }, { x: 195, baseline: P.top });
-      let path = `M${P.x} ${P.top}`;
-      for (let k = 0; k < P.teeth.count; k++) path += `L${P.x + k * tw + tw / 2} ${P.top - d}L${P.x + (k + 1) * tw} ${P.top}`;
-      path += `L${P.x + P.width} ${bottom}`;
-      for (let k = P.teeth.count - 1; k >= 0; k--) path += `L${P.x + k * tw + tw / 2} ${bottom + d}L${P.x + k * tw} ${bottom}`;
-      const paper = el('path', g); paper.setAttribute('d', path + 'Z'); paper.setAttribute('fill', P.color);
-      rows.forEach(({ i, lb, nb, lines, size }) => {
-        if (i) { const ln = el('line', g), D = R.divider, yy = lb - L.afterDivider;
-          [['x1', D.x0], ['x2', D.x1], ['y1', yy], ['y2', yy], ['stroke', D.color], ['stroke-width', D.width], ['stroke-dasharray', D.dash.join(' ')]].forEach(([k, v]) => ln.setAttribute(k, v)); }
-        const at = R.rows.at + i * R.rows.stagger, tr = { at, dur: R.rows.dur, ease: R.rows.ease, from: R.rows.from, to: {} };
-        text(this.track(g, tr, { x: L.x, baseline: lb }), R.label.text[this.lang].replace('{n}', i + 1), L.x, lb, lf.size, lf.style, R.label.colors[i]);
-        const ng = this.track(g, { ...tr, at: at + R.rows.nameDelay }, { x: L.x, baseline: nb[0] });
-        lines.forEach((l, k) => text(ng, l, L.x, nb[k], size, nf.style, R.name.font.color));
+        const row = R.rows[i], max = row.name.maxWidth, up = name.toUpperCase();
+        const wrap = size => up.split(' ').reduce((ls, w) => { const c = ls.length ? ls[ls.length - 1] + ' ' + w : w;
+          if (ls.length && width(c, size) <= max) ls[ls.length - 1] = c; else ls.push(w); return ls; }, []);
+        let size = nf.size, lines = wrap(size);
+        while (lines.length > R.name.maxLines || lines.some(l => width(l, size) > max)) { size *= .94; lines = wrap(size); }
+        const one = lines.length === 1, lb = one ? row.label.oneLine : row.label.baseline, nb = one ? [row.name.oneLine] : row.name.baselines;
+        const at = A.at + i * A.stagger, tr = { at, dur: A.dur, ease: A.ease, from: A.from, to: {} };
+        text(this.track(this.svg, tr, { x: row.label.x, baseline: lb }), R.label.text[this.lang].replace('{n}', i + 1), row.label.x, lb, lf.size, lf.style, R.label.colors[i]);
+        const g = this.track(this.svg, { ...tr, at: at + A.nameDelay }, { x: row.name.x, baseline: nb[0] });
+        lines.forEach((l, k) => text(g, l, row.name.x, nb[k], size, nf.style, R.name.font.color));
       });
     }
     track(parent, tr, p) {
