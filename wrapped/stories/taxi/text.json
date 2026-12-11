@@ -479,7 +479,7 @@
    },
    {
     "role": "beat",
-    "text": "Kamarlarni taqing.",
+    "text": "Kamarni taqib oling.",
     "font": {
      "family": "Inter Display",
      "weight": 500,
@@ -526,7 +526,7 @@
   "ru": [
    {
     "role": "headline",
-    "text": "{taxi_rides} ПОЕЗДОК",
+    "text": "{taxi_rides} ПОЕЗДКИ",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold Italic",
@@ -1009,7 +1009,7 @@
    },
    {
     "role": "headline",
-    "text": "PIYODA? YO‘Q,",
+    "text": "PIYODA YURISH?",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold",
@@ -1045,7 +1045,7 @@
    },
    {
     "role": "headline",
-    "text": "ESHITMAGANMIZ",
+    "text": "YO‘Q, ESHITMAGANMIZ",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold",
@@ -1110,7 +1110,7 @@
    },
    {
     "role": "punchline",
-    "text": "lekin butun shaharni shamoldek aylandingiz!",
+    "text": "lekin butun shaharni taksida aylanibsiz!",
     "font": {
      "family": "Inter",
      "weight": 400,

@@ -6,7 +6,7 @@
  ],
  "duration": 9500,
  "reveal": 2500,
- "shareAt": 4920,
+ "shareAt": 5030,
  "clips": {
   "teaser": {
    "file": "teaser.mp4",
@@ -23,7 +23,7 @@
   "ru": [
    {
     "role": "teaser",
-    "text": "А кто чаще всех",
+    "text": "А кто чаще всего",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -251,7 +251,7 @@
    },
    {
     "role": "teaser",
-    "text": "your balance most?",
+    "text": "your balance most often?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -418,7 +418,7 @@
    },
    {
     "role": "teaser",
-    "text": "eng koʻp toʻldirdi?",
+    "text": "eng koʻp marta toʻldirdi?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -642,7 +642,7 @@
    },
    {
     "role": "punchline",
-    "text": "{topups_count} раз закинул(а) кэш! Перешлите человеку без",
+    "text": "{topups_count} раз закинул(а) кэш! Перешлите человеку, без",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -681,7 +681,7 @@
    },
    {
     "role": "punchline",
-    "text": "которого ваш баланс давно бы ушел в минус",
+    "text": "которого ваш баланс давно бы ушёл в минус",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -867,7 +867,7 @@
    },
    {
     "role": "punchline",
-    "text": "who keeps your balance out of the red",
+    "text": "without whom your balance would be in the red",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -942,7 +942,7 @@
    },
    {
     "role": "headline",
-    "text": "KAYFIYATINGIZGA",
+    "text": "KAYFIYATINGIZNING",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold",
@@ -978,7 +978,7 @@
    },
    {
     "role": "headline",
-    "text": "INVESTOR",
+    "text": "INVESTORI",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold",
@@ -1053,7 +1053,7 @@
    },
    {
     "role": "punchline",
-    "text": "insonga yuboring — usiz balans minusda edi",
+    "text": "insonga yuboring — usiz balansingiz",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1070,6 +1070,35 @@
     "animation": [
      {
       "at": 3820,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "allaqachon minusga tushardi",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 336.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3930,
       "dur": 700,
       "ease": "out",
       "from": {

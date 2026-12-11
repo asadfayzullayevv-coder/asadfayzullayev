@@ -357,7 +357,7 @@
   "uz": [
    {
     "role": "teaser",
-    "text": "Qayerda eng koʻp",
+    "text": "Qaysi joylarga eng koʻp",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -418,7 +418,7 @@
    },
    {
     "role": "teaser",
-    "text": "boʻldingiz?",
+    "text": "bordingiz?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -438,7 +438,7 @@
       "ease": "spring(0.62)",
       "stagger": 70,
       "per": "word",
-      "first": 3,
+      "first": 4,
       "from": {
        "y": 24,
        "opacity": 0
@@ -603,7 +603,7 @@
    },
    {
     "role": "punchline",
-    "text": "Топ 5 мерчантов с самым большим",
+    "text": "Топ-5 мест, где вы совершили",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -632,7 +632,7 @@
    },
    {
     "role": "punchline",
-    "text": "количеством покупок",
+    "text": "больше всего покупок",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -740,7 +740,7 @@
    },
    {
     "role": "punchline",
-    "text": "Your top 5 merchants by",
+    "text": "Your top 5 places by",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -906,7 +906,7 @@
    },
    {
     "role": "punchline",
-    "text": "eng yaxshi 5 ta doʻkon",
+    "text": "TOP-5 savdo nuqtasi",
     "font": {
      "family": "Inter",
      "weight": 400,

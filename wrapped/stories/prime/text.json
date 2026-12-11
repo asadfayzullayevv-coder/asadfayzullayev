@@ -526,7 +526,7 @@
   "ru": [
    {
     "role": "headline",
-    "text": "{prime_from}-{prime_to}",
+    "text": "{prime_from}–{prime_to}",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold Italic",
@@ -643,7 +643,7 @@
    },
    {
     "role": "punchline",
-    "text": "Если бы у вашей карты было своё шоу на ТВ оно",
+    "text": "Если бы у вашей карты было своё шоу на ТВ,",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -672,7 +672,7 @@
    },
    {
     "role": "punchline",
-    "text": "бы выходило ровно в это время",
+    "text": "оно бы выходило ровно в это время",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -703,7 +703,7 @@
   "en": [
    {
     "role": "headline",
-    "text": "{prime_from}-{prime_to}",
+    "text": "{prime_from}–{prime_to}",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold Italic",
@@ -880,7 +880,7 @@
   "uz": [
    {
     "role": "headline",
-    "text": "{prime_from}-{prime_to}",
+    "text": "{prime_from}–{prime_to}",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold Italic",
@@ -997,7 +997,7 @@
    },
    {
     "role": "punchline",
-    "text": "Agar kartangizning oʻz teleshousi boʻlganida,",
+    "text": "Agar kartangizning oʻz telekoʻrsatuvi boʻlganida,",
     "font": {
      "family": "Inter",
      "weight": 400,

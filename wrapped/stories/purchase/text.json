@@ -251,7 +251,7 @@
    },
    {
     "role": "teaser",
-    "text": "biggest purchase?",
+    "text": "most expensive purchase?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -479,7 +479,7 @@
    },
    {
     "role": "beat",
-    "text": "Bizning esimizda.",
+    "text": "Biz esa eslaymiz.",
     "font": {
      "family": "Inter Display",
      "weight": 500,
@@ -671,7 +671,7 @@
    },
    {
     "role": "punchline",
-    "text": "Столько стоила ваша самая дорогая покупка в",
+    "text": "Столько стоила ваша самая дорогая покупка",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -700,7 +700,7 @@
    },
    {
     "role": "punchline",
-    "text": "{max_purchase_month}. Идеальный повод для гордости!",
+    "text": "в {max_purchase_month}. Идеальный повод для гордости!",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -879,7 +879,7 @@
    },
    {
     "role": "punchline",
-    "text": "That’s what your biggest purchase cost",
+    "text": "That’s what your most expensive purchase cost",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1087,7 +1087,7 @@
    },
    {
     "role": "punchline",
-    "text": "Eng qimmat xaridingiz {max_purchase_month} oyida",
+    "text": "Eng qimmat xaridingiz uchun {max_purchase_month} oyida",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1119,7 +1119,7 @@
    },
    {
     "role": "punchline",
-    "text": "shuncha turdi. Faxrlansangiz arziydi!",
+    "text": "shuncha pul sarflagansiz. Faxrlanishga arziydi!",
     "font": {
      "family": "Inter",
      "weight": 400,

@@ -84,7 +84,7 @@
    },
    {
     "role": "teaser",
-    "text": "гуляли на широкую?",
+    "text": "жили на широкую ногу?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -905,7 +905,7 @@
    },
    {
     "role": "punchline",
-    "text": "say rahmat to you!",
+    "text": "thank you!",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -980,7 +980,7 @@
    },
    {
     "role": "headline",
-    "text": "SHAYX REJIMINI",
+    "text": "SHEYX REJIMIGA",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold",
@@ -1016,7 +1016,7 @@
    },
    {
     "role": "headline",
-    "text": "YOQDINGIZ",
+    "text": "O‘TDINGIZ",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold",
@@ -1052,7 +1052,7 @@
    },
    {
     "role": "punchline",
-    "text": "Bu oyda kartadan pullar eng chiroyli",
+    "text": "Bu oy kartangizdagi pulni ayamay sarfladingiz.",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1081,7 +1081,7 @@
    },
    {
     "role": "punchline",
-    "text": "uchib ketdi. Doʻkonlar, kafelar va doʻstlar",
+    "text": "Doʻkonlar, kafelar va doʻstlar hali ham",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1110,7 +1110,7 @@
    },
    {
     "role": "punchline",
-    "text": "hali ham sizga rahmat aytishmoqda!",
+    "text": "sizga rahmat aytishmoqda!",
     "font": {
      "family": "Inter",
      "weight": 400,

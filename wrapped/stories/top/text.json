@@ -190,7 +190,7 @@
   "en": [
    {
     "role": "teaser",
-    "text": "How active a client",
+    "text": "How active are you",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -251,7 +251,7 @@
    },
    {
     "role": "teaser",
-    "text": "are you?",
+    "text": "as a customer?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -526,7 +526,7 @@
   "ru": [
    {
     "role": "headline",
-    "text": "ТОП {top_percent}%",
+    "text": "ТОП-{top_percent}%",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold Italic",
@@ -570,7 +570,7 @@
    },
    {
     "role": "headline",
-    "text": "АКТИВНЫХ",
+    "text": "САМЫХ АКТИВНЫХ",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold Italic",
@@ -792,7 +792,7 @@
    },
    {
     "role": "headline",
-    "text": "CLIENTS",
+    "text": "CUSTOMERS",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold Italic",
@@ -828,7 +828,7 @@
    },
    {
     "role": "punchline",
-    "text": "Every payment is a step up the ranking.",
+    "text": "Every payment moves you up the rankings.",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1009,7 +1009,7 @@
    },
    {
     "role": "punchline",
-    "text": "Har bir toʻlov — reytingda bir qadam yuqori.",
+    "text": "Har bir toʻlov — reytingda yuqoriga bir qadam.",
     "font": {
      "family": "Inter",
      "weight": 400,

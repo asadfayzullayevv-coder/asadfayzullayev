@@ -84,7 +84,7 @@
    },
    {
     "role": "teaser",
-    "text": "вы приложили карту?",
+    "text": "вы платили картой?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -251,7 +251,7 @@
    },
    {
     "role": "teaser",
-    "text": "did you tap your card?",
+    "text": "did you pay by card?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -357,7 +357,7 @@
   "uz": [
    {
     "role": "teaser",
-    "text": "Bir yilda necha marta",
+    "text": "Bu yil necha marta",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -418,7 +418,7 @@
    },
    {
     "role": "teaser",
-    "text": "karta bilan toʻladingiz?",
+    "text": "kartangiz bilan toʻladingiz?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -599,7 +599,7 @@
    },
    {
     "role": "headline",
-    "text": "ОПЛАТ",
+    "text": "ОПЛАТЫ",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold Italic",
@@ -664,7 +664,7 @@
    },
    {
     "role": "punchline",
-    "text": "и покупок - из этих маленьких шагов и",
+    "text": "и покупок — из этих маленьких шагов и",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -693,7 +693,7 @@
    },
    {
     "role": "punchline",
-    "text": "сложился ваш большой 2026",
+    "text": "сложился ваш большой 2026-й",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -862,7 +862,7 @@
    },
    {
     "role": "punchline",
-    "text": "and purchases — these small steps added up",
+    "text": "and purchases — all those small steps",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -891,7 +891,7 @@
    },
    {
     "role": "punchline",
-    "text": "to your big 2026",
+    "text": "made 2026 a big year for you",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1031,7 +1031,7 @@
    },
    {
     "role": "punchline",
-    "text": "Ertalabki qahvadan tortib katta oʻtkazma",
+    "text": "Ertalabki qahvadan tortib yirik oʻtkazmalar",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1060,7 +1060,7 @@
    },
    {
     "role": "punchline",
-    "text": "va xaridlargacha — mana shu kichik qadamlar",
+    "text": "va xaridlargacha — shu kichik qadamlar",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1089,7 +1089,7 @@
    },
    {
     "role": "punchline",
-    "text": "sizning katta 2026-yilingizni yaratdi",
+    "text": "2026-yilingizni oʻzgacha qildi",
     "font": {
      "family": "Inter",
      "weight": 400,

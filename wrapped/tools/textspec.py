@@ -142,9 +142,16 @@ def build(sid, geo):
     for lang, tr in CP.I18N.items():
         src = tr[sid]; d = {**data, **src.get('data', {})}
         texts = ([src['pre']] if cp.get('pre') else []) + [h for h, _ in src['head']] + src['sub']
-        assert len(texts) == len(els), (sid, lang)
+        # a punchline may take more lines than in Russian (a longer language): the extra lines go below, 20 pt apart, 110 ms later
+        extra = len(src['sub']) - len(cp['sub']); assert extra >= 0 and len(src['head']) == len(cp['head']), (sid, lang)
+        base = list(els)
+        for j in range(1, extra + 1):
+            e = json.loads(json.dumps(els[-1])); e.pop('count', None); e['position']['baseline'] += 20 * j
+            for tr in e['animation']: tr['at'] += 110 * j
+            base.append(e)
+        share = max(share, t + 110 * (len(src['sub']) - 1) + 1100)
         out = []
-        for e, text in zip(els, texts):
+        for e, text in zip(base, texts):
             e = json.loads(json.dumps(e)); e['text'] = text
             keys = re.findall(r'\{(\w+)\}', text)
             e.pop('data', None)

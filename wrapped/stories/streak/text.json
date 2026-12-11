@@ -251,7 +251,7 @@
    },
    {
     "role": "teaser",
-    "text": "did your card work?",
+    "text": "did your card work nonstop?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -933,7 +933,7 @@
     ],
     "data": {
      "streak_start": "November 1",
-     "streak_end": "18"
+     "streak_end": "November 18"
     }
    },
    {
@@ -1174,7 +1174,7 @@
    },
    {
     "role": "punchline",
-    "text": "sizni koʻrib quvonchdan chiyillab turdi.",
+    "text": "sizni koʻrib quvonchdan signal berardi.",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1203,7 +1203,7 @@
    },
    {
     "role": "punchline",
-    "text": "Mana barqaror munosabatlar namunasi!",
+    "text": "Mana, barqaror munosabatlarning ideal namunasi!",
     "font": {
      "family": "Inter",
      "weight": 400,

@@ -312,7 +312,7 @@
    },
    {
     "role": "beat",
-    "text": "We kept a record.",
+    "text": "We kept track.",
     "font": {
      "family": "Inter Display",
      "weight": 500,
@@ -357,7 +357,7 @@
   "uz": [
    {
     "role": "teaser",
-    "text": "Yil uchib oʻtdi.",
+    "text": "Yil bir zumda oʻtdi.",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -438,7 +438,7 @@
       "ease": "spring(0.62)",
       "stagger": 70,
       "per": "word",
-      "first": 3,
+      "first": 4,
       "from": {
        "y": 24,
        "opacity": 0
@@ -479,7 +479,7 @@
    },
    {
     "role": "beat",
-    "text": "Biz hammasini yozib oldik.",
+    "text": "Hammasini yozib oldik.",
     "font": {
      "family": "Inter Display",
      "weight": 500,
@@ -603,7 +603,7 @@
    },
    {
     "role": "punchline",
-    "text": "Столько оплат переводов и покупок выдержит",
+    "text": "Столько оплат, переводов и покупок выдержит",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -877,7 +877,7 @@
    },
    {
     "role": "punchline",
-    "text": "Bunchalik toʻlov, oʻtkazma va xaridlarga",
+    "text": "Buncha toʻlov, oʻtkazma va xaridga",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -906,7 +906,7 @@
    },
    {
     "role": "punchline",
-    "text": "har qanday karta ham bardosh bera olmaydi",
+    "text": "har qanday karta ham dosh bera olmaydi",
     "font": {
      "family": "Inter",
      "weight": 400,

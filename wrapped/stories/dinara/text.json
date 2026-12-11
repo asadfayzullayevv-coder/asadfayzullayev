@@ -145,7 +145,7 @@
    },
    {
     "role": "beat",
-    "text": "Угадаете с одного раза.",
+    "text": "Угадаете с первой попытки.",
     "font": {
      "family": "Inter Display",
      "weight": 500,
@@ -251,7 +251,7 @@
    },
    {
     "role": "teaser",
-    "text": "as person of the year?",
+    "text": "as its person of the year?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -312,7 +312,7 @@
    },
    {
     "role": "beat",
-    "text": "You’ll get it in one.",
+    "text": "You’ll get it on your first try.",
     "font": {
      "family": "Inter Display",
      "weight": 500,
@@ -642,7 +642,7 @@
    },
    {
     "role": "punchline",
-    "text": "Столько оплат переводов и покупок выдержит",
+    "text": "Столько оплат, переводов и покупок выдержит",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -994,7 +994,7 @@
    },
    {
     "role": "punchline",
-    "text": "Bunchalik toʻlov, oʻtkazma va xaridlarga",
+    "text": "Buncha toʻlov, oʻtkazma va xaridga",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1023,7 +1023,7 @@
    },
    {
     "role": "punchline",
-    "text": "har qanday karta ham bardosh bera olmaydi",
+    "text": "har qanday karta ham dosh bera olmaydi",
     "font": {
      "family": "Inter",
      "weight": 400,

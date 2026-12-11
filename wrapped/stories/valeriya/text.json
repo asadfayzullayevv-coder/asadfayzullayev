@@ -84,7 +84,7 @@
    },
    {
     "role": "teaser",
-    "text": "чаще всех?",
+    "text": "чаще всего?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -251,7 +251,7 @@
    },
    {
     "role": "teaser",
-    "text": "money to most?",
+    "text": "money to most often?",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -312,7 +312,7 @@
    },
    {
     "role": "beat",
-    "text": "This person surely knows.",
+    "text": "They know who they are.",
     "font": {
      "family": "Inter Display",
      "weight": 500,
@@ -357,7 +357,7 @@
   "uz": [
    {
     "role": "teaser",
-    "text": "Kimga eng koʻp",
+    "text": "Kimga eng koʻp marta",
     "font": {
      "family": "Inter Display",
      "weight": 700,
@@ -438,7 +438,7 @@
       "ease": "spring(0.62)",
       "stagger": 70,
       "per": "word",
-      "first": 3,
+      "first": 4,
       "from": {
        "y": 24,
        "opacity": 0
@@ -479,7 +479,7 @@
    },
    {
     "role": "beat",
-    "text": "Bu inson aniq biladi.",
+    "text": "Oʻsha inson buni aniq biladi.",
     "font": {
      "family": "Inter Display",
      "weight": 500,
@@ -642,7 +642,7 @@
    },
    {
     "role": "punchline",
-    "text": "{transfers_count} переводов! Скинь тому самому человеку —",
+    "text": "{transfers_count} переводов! Отправьте тому самому человеку —",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -681,7 +681,7 @@
    },
    {
     "role": "punchline",
-    "text": "пора напомнить кто тут главный спонсор",
+    "text": "пора напомнить, кто тут главный спонсор",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -867,7 +867,7 @@
    },
    {
     "role": "punchline",
-    "text": "time to remind who the main sponsor is",
+    "text": "time to remind them who the real sponsor is",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -942,7 +942,7 @@
    },
    {
     "role": "headline",
-    "text": "O‘TKAZMALARDA",
+    "text": "O‘TKAZMALARINGIZDA",
     "font": {
      "family": "Oqim Sans",
      "style": "Bold",
@@ -1053,7 +1053,7 @@
    },
    {
     "role": "punchline",
-    "text": "kim asosiy homiy ekanini eslatib qoʻying",
+    "text": "bu yerda kim bosh homiy ekanini eslatib qoʻying",
     "font": {
      "family": "Inter",
      "weight": 400,
