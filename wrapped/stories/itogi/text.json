@@ -527,9 +527,9 @@
    "role": "headline",
    "text": "ИТОГИ",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 60,
     "color": "#b02650",
     "uppercase": true
@@ -568,9 +568,9 @@
    "role": "headline",
    "text": "ГОДА",
    "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
     "capHeight": 60,
     "color": "#ffffff",
     "uppercase": true

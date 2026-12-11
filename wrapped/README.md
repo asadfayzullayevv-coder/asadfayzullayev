@@ -40,8 +40,10 @@
 - Трек анимации: `at`, `dur`, `ease` (`out`, `in`, `inOut`, `linear`, `spring(0.45)` — затухающая пружина),
   `from`/`to` или `keys` (`x`, `y`, `scale`, `opacity`), `origin`. `per: "word"` — трек на каждое слово со `stagger` мс
   между словами (`first` — сколько слов было в предыдущих строках); `clip` — слова выезжают из-под этого прямоугольника.
-- Шрифты: заголовки — **Anor Display** (`fonts/AnorDisplay-Upright.otf`, `-Italic.otf`, собран из букв макетов),
-  `capHeight` — высота заглавных в pt (размер шрифта = capHeight / 0,7). Остальное — Inter / Inter Display.
+- Шрифты: заголовки и цифры чека — **Oqim Sans** Bold / Bold Italic (`fonts/OqimSans-Bold.ttf`, `OqimSans-BoldItalic.ttf`,
+  передаются разработчикам отдельно, в репозитории их нет), `capHeight` — высота заглавных в pt (размер шрифта = capHeight / 0,744).
+  Превью в репозитории набраны его двойником Anor Display (`fonts/AnorDisplay-*.otf`, собран из букв макетов, cap = 0,7 em).
+  Остальное — Inter / Inter Display.
 - `duration`, `reveal`, `shareAt` — длина, момент раскрытия, когда показать «Поделиться».
 
 Эталон слоя текста — `player/overlay.js` (`WrappedText`), страница `overlay.html?story=yaraslav&top_sender=AZIZA.K&topups_count=143`.
@@ -67,7 +69,7 @@
 - `pager` — мерчанты листаются как сторис: свайп (бумага едет за пальцем) или тап по правой / левой половине чека,
   бумага сдвигается ровно на `pageWidth` (390). На первой странице видны зубцы слева, со второй бумага на всю ширину.
 - На каждой странице: подписи `labels` (`text[язык].count`, `.amount`) и данные `fields`: `logo` (60×60, `contain`), `name`
-  (Anor Display, заглавными, длинное имя сжимается до `maxWidth`), `count` и `amount` (Anor Display, набегают от 0 за
+  (Oqim Sans, заглавными, длинное имя сжимается до `maxWidth`), `count` и `amount` (Oqim Sans, набегают от 0 за
   `countUp.dur` при первом показе страницы, сумма с пробелами по три цифры: `89 120 990`). Первая страница появляется с
   `dataIn.at` (`fromY`, `stagger`). До 5 мерчантов (`merchants.max`), пример — `merchants.example`.
 - `money.loop` — доиграв до `loop.end`, `money.mp4` продолжается с `loop.start` (купюры уже упали, фон течёт — без шва).

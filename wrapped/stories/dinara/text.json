@@ -527,9 +527,9 @@
    "role": "headline",
    "text": "{client_name} —",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 37,
     "color": "#ecae01",
     "uppercase": true
@@ -571,9 +571,9 @@
    "role": "headline",
    "text": "ВЫ ЧЕЛОВЕК ГОДА",
    "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
     "capHeight": 37,
     "color": "#ffffff",
     "uppercase": true
@@ -607,9 +607,9 @@
    "role": "headline",
    "text": "ПО ВЕРСИИ БАНКА",
    "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
     "capHeight": 37,
     "color": "#ffffff",
     "uppercase": true

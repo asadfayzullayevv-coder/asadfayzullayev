@@ -527,9 +527,9 @@
    "role": "headline",
    "text": "{payments_count}",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 76,
     "color": "#ecae01",
     "uppercase": true
@@ -600,9 +600,9 @@
    "role": "headline",
    "text": "ОПЛАТ",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 75,
     "color": "#ffffff",
     "uppercase": true

@@ -527,9 +527,9 @@
    "role": "headline",
    "text": "{taxi_rides} ПОЕЗДОК",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 37,
     "color": "#f2ad00",
     "uppercase": true
@@ -600,9 +600,9 @@
    "role": "headline",
    "text": "ПЕШКОМ? НЕ, НЕ",
    "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
     "capHeight": 37,
     "color": "#ffffff",
     "uppercase": true
@@ -636,9 +636,9 @@
    "role": "headline",
    "text": "СЛЫШАЛИ",
    "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
     "capHeight": 37,
     "color": "#ffffff",
     "uppercase": true

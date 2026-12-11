@@ -12,8 +12,8 @@
   const css = (e, s) => (e.style.cssText += s, e);
   const div = (p, s = '') => css(p.appendChild(document.createElement('div')), 'position:absolute;' + s);
   const cap = f => f.capHeight || f.size * .72;
-  const font = f => f.family === 'Anor Display'
-    ? `font-family:'Anor Display ${f.style}';font-weight:900;font-size:${f.capHeight / .7}px;line-height:1;color:${f.color};`
+  const font = f => f.family === 'Oqim Sans'                     // in the app Oqim Sans (capHeight / 0.744); here its look-alike
+    ? `font-family:'Anor Display ${/Italic/.test(f.style) ? 'Italic' : 'Upright'}';font-weight:900;font-size:${f.capHeight / .7}px;line-height:1;color:${f.color};`
     : `font-family:${f.family},system-ui,sans-serif;font-size:${f.size}px;line-height:1;color:${f.color};`;
   const clamp01 = v => Math.max(0, Math.min(1, v));
   const outCubic = u => 1 - Math.pow(1 - u, 3);

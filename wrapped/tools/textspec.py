@@ -9,7 +9,7 @@ points of the 390×852 stage, times are ms from the start of the video.
 Each element:
   role       teaser | beat (in `teasers`) | pre | headline | punchline
   text       the text; {key} is a field from the API, `data` holds the example value from the mockup
-  font       family, style, capHeight (brand font: size it so capital letters are this tall) or size
+  font       family, style, capHeight (brand font Oqim Sans: size it so capital letters are this tall, size = capHeight / 0.744) or size
   position   x (centre), baseline, maxWidth: shrink the font to fit
   animation  tracks: at, dur, ease, from/to or keys (x, y, scale, opacity), origin [x, y];
              per: "word" → the track runs on every word with `stagger` ms between them
@@ -104,7 +104,7 @@ def build(sid, geo):
         col = (cp['colors'][k] if k < len(cp['colors']) else '#ffffff') if 'colors' in cp else l['color']
         keys = re.findall(r'\{(\w+)\}', text)
         e = dict(role='headline', text=text,
-                 font=dict(family='Anor Display', style='Italic' if italic else 'Upright', file=f'fonts/AnorDisplay-{"Italic" if italic else "Upright"}.otf',
+                 font=dict(family='Oqim Sans', style='Bold Italic' if italic else 'Bold', file=f'fonts/OqimSans-{"BoldItalic" if italic else "Bold"}.ttf',
                            capHeight=l['cap'], color=col, uppercase=True),
                  position=dict(x=195, baseline=l['base'], maxWidth=358))
         if keys: e['data'] = {key: data[key] for key in keys}
@@ -152,7 +152,7 @@ def receipt():
     tap money.mp4 (banknotes fall behind it) and the receipt opens: one long paper, a page per merchant, paged like stories.
     Points of the 390×852 stage; on every page its coordinates are the screen's."""
     r = CP.RECEIPT
-    num = dict(family='Anor Display', style='Upright', capHeight=26, color='#1a1a1a')
+    num = dict(family='Oqim Sans', style='Bold', file='fonts/OqimSans-Bold.ttf', capHeight=26, color='#1a1a1a')
     lab = dict(family='Inter', size=15, color='#6b6b6b')
     return dict(
         about='Чек рисует приложение поверх видео (в видео его нет: он листается). Одна длинная бумага, на ней страница на '

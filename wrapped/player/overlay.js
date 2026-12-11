@@ -33,8 +33,9 @@
         const val = k => data[k] ?? (e.data || {})[k];                  // personal data, example from the mockup
         if (e.data) text = text.replace(/\{(\w+)\}/g, (m, k) => (e.count && k === e.count.key ? m : val(k)));
         if (ft.uppercase) text = text.toUpperCase();
-        const style = ft.family === 'Anor Display'
-          ? `font-family:'Anor Display ${ft.style}';font-weight:900`
+        // the app sets Oqim Sans (size = capHeight / 0.744); these previews stand in its look-alike Anor Display (cap = 0.7 em)
+        const style = ft.family === 'Oqim Sans'
+          ? `font-family:'Anor Display ${/Italic/.test(ft.style) ? 'Italic' : 'Upright'}';font-weight:900`
           : `font-family:'${ft.family}',Inter,system-ui,sans-serif;font-weight:${ft.weight}` +
             (ft.letterSpacing ? `;letter-spacing:${ft.letterSpacing}px` : '') + (ft.tabularNumbers ? ';font-variant-numeric:tabular-nums' : '');
         let size = ft.capHeight ? ft.capHeight / 0.7 : ft.size;        // Anor Display: cap height = 0.7 em

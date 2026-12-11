@@ -527,9 +527,9 @@
    "role": "headline",
    "text": "ТОП {top_percent}%",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 58,
     "color": "#dd3730",
     "uppercase": true
@@ -571,9 +571,9 @@
    "role": "headline",
    "text": "АКТИВНЫХ",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 61,
     "color": "#dd3730",
     "uppercase": true
@@ -612,9 +612,9 @@
    "role": "headline",
    "text": "КЛИЕНТОВ",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 60,
     "color": "#ffffff",
     "uppercase": true

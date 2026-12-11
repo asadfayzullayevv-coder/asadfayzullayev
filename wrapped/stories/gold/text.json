@@ -527,9 +527,9 @@
    "role": "headline",
    "text": "ЗОЛОТОЙ СОСТАВ",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 37,
     "color": "#ecae01",
     "uppercase": true
@@ -568,9 +568,9 @@
    "role": "headline",
    "text": "ВАШЕГО ГОДА",
    "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
     "capHeight": 37,
     "color": "#ffffff",
     "uppercase": true
@@ -789,8 +789,9 @@
     "baseline": 425,
     "maxWidth": 270,
     "font": {
-     "family": "Anor Display",
-     "style": "Upright",
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
      "capHeight": 26,
      "color": "#1a1a1a",
      "uppercase": true
@@ -801,8 +802,9 @@
     "x": 104,
     "baseline": 520,
     "font": {
-     "family": "Anor Display",
-     "style": "Upright",
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
      "capHeight": 26,
      "color": "#1a1a1a"
     },
@@ -815,8 +817,9 @@
     "x": 104,
     "baseline": 670,
     "font": {
-     "family": "Anor Display",
-     "style": "Upright",
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
      "capHeight": 26,
      "color": "#1a1a1a"
     },

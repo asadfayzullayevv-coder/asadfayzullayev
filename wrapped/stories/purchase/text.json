@@ -527,9 +527,9 @@
    "role": "headline",
    "text": "{max_purchase} СУМ",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 37,
     "color": "#dd34d8",
     "uppercase": true
@@ -600,9 +600,9 @@
    "role": "headline",
    "text": "КРАСИВО ЖИТЬ НЕ",
    "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
     "capHeight": 37,
     "color": "#ffffff",
     "uppercase": true
@@ -636,9 +636,9 @@
    "role": "headline",
    "text": "ЗАПРЕТИШЬ!",
    "font": {
-    "family": "Anor Display",
-    "style": "Upright",
-    "file": "fonts/AnorDisplay-Upright.otf",
+    "family": "Oqim Sans",
+    "style": "Bold",
+    "file": "fonts/OqimSans-Bold.ttf",
     "capHeight": 37,
     "color": "#ffffff",
     "uppercase": true

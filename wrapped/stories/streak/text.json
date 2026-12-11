@@ -556,9 +556,9 @@
    "role": "headline",
    "text": "{streak_days} ДНЕЙ",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 37,
     "color": "#e001ec",
     "uppercase": true
@@ -629,9 +629,9 @@
    "role": "headline",
    "text": "БЕЗ ВЫХОДНЫХ",
    "font": {
-    "family": "Anor Display",
-    "style": "Italic",
-    "file": "fonts/AnorDisplay-Italic.otf",
+    "family": "Oqim Sans",
+    "style": "Bold Italic",
+    "file": "fonts/OqimSans-BoldItalic.ttf",
     "capHeight": 37,
     "color": "#e001ec",
     "uppercase": true
