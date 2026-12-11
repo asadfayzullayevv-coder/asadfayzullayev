@@ -29,8 +29,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import texts as CP
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-REVEAL = 2500
-DUR = dict(gold=10000)                           # default 9500
+REVEAL = 3500                                    # the teaser: 3.5 s (the question ~2 s, the beat ~1 s on screen)
+DUR = dict(gold=11000)                           # default 10500 (the result: 7 s, gold 7.5 s)
 MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
 
 
@@ -77,7 +77,7 @@ def teaser(hook, beat):
         first += len(line.split())
     els.append(dict(role='beat', text=beat, font=dict(family='Inter Display', weight=500, size=CP.TEASER['beat'], color='#ffffff', opacity=.82),
                     position=dict(x=195, baseline=403.5 + 33 * len(hook) - 1, maxWidth=358),
-                    animation=[T(1250, 700, 'out', **{'from': {'y': 10, 'opacity': 0}, 'to': {}})] + exit_))
+                    animation=[T(1400, 700, 'out', **{'from': {'y': 10, 'opacity': 0}, 'to': {}})] + exit_))
     return els
 
 
@@ -158,7 +158,7 @@ def build(sid, geo):
             if 'count' in e: assert e['count']['key'] in keys, (sid, lang, text)
             out.append(e)
         allels[lang] = out
-    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, clips=dict(teaser=dict(file='teaser.mp4', **{'from': 0}, to=R), result=dict(file='result.mp4', **{'from': R}, to=DUR.get(sid, 9500))), teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=allels)
+    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 10500), reveal=R, shareAt=share, clips=dict(teaser=dict(file='teaser.mp4', **{'from': 0}, to=R), result=dict(file='result.mp4', **{'from': R}, to=DUR.get(sid, 10500))), teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=allels)
     if sid in SHOW_IF: spec['showIf'] = SHOW_IF[sid]
     if sid == 'gold':
         spec['receipt'] = receipt(); A = spec['receipt']['animation']
@@ -188,7 +188,7 @@ def receipt():
                          name=dict(x=32, maxWidth=310, baselines=nb, oneLine=lb + lgap // 2 + gap)))
         y = nb[1] + dgap
     bottom = y - dgap + bgap
-    at, stagger, dur, nd = 4300, 300, 500, 100
+    R = REVEAL; at, stagger, dur, nd = R + 1800, 300, 500, 100
     return dict(
         about='Бумага чека с пунктиром уже в result.mp4: печатается с `paper.print.at` до `paper.print.at + paper.print.dur`, '
               'дальше стоит на месте до конца. Приложение ставит в неё только тексты, когда бумага уже стоит: подпись '
@@ -199,7 +199,7 @@ def receipt():
               'Эталон: player/overlay.js (receipt).',
         paper=dict(x=14, width=360, top=B, bottom=bottom, teeth=dict(count=10, depth=15), dividers=[rows[1]['label']['baseline'] - after, rows[2]['label']['baseline'] - after],
                    divider=dict(x0=32, x1=358, dash=[3, 3], color='#D4D4D8', width=1), color='#ffffff',
-                   print=dict(slot=B - 15, at=3300, dur=900, ease='out'),
+                   print=dict(slot=B - 15, at=R + 800, dur=900, ease='out'),
                    about='для справки: бумага в видео, приложение её не рисует. top / bottom — основания зубцов, '
                          'остриё на 15 pt дальше; печать — бумага выезжает вниз из-под линии slot'),
         rows=rows,
@@ -207,7 +207,7 @@ def receipt():
         name=dict(font={**oq, 'color': '#1D1D20'}, maxLines=2),
         animation=dict(at=at, stagger=stagger, dur=dur, ease='out', nameDelay=nd, **{'from': {'y': 10, 'opacity': 0}}),
         showIf='topShops: 3 мерчанта и больше, иначе тему не показывать',
-        money=dict(at=3300, about='в result.mp4: с этого момента сверху падают купюры 100 000 сум (18 штук, за бумагой чека), последние уходят вниз к ≈ 9000 мс; приложению ничего делать не надо'),
+        money=dict(at=R + 800, about=f'в result.mp4: с этого момента сверху падают купюры 100 000 сум (18 штук, за бумагой чека), последние уходят вниз к ≈ {R + 6500} мс; приложению ничего делать не надо'),
         merchants=r['merchants'],
     )
 
