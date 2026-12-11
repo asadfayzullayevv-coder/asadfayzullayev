@@ -522,190 +522,564 @@
    }
   ]
  },
- "elements": [
-  {
-   "role": "headline",
-   "text": "{top_sender}",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold Italic",
-    "file": "fonts/OqimSans-BoldItalic.ttf",
-    "capHeight": 37,
-    "color": "#dd3730",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 167,
-    "maxWidth": 358
-   },
-   "data": {
-    "top_sender": "YARASLAV.M"
-   },
-   "animation": [
-    {
-     "at": 2500,
-     "dur": 1000,
-     "ease": "spring(0.45)",
-     "origin": [
-      195,
-      148.5
-     ],
-     "from": {
-      "scale": 1.7
-     },
-     "to": {}
+ "elements": {
+  "ru": [
+   {
+    "role": "headline",
+    "text": "{top_sender}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#dd3730",
+     "uppercase": true
     },
-    {
-     "at": 2500,
-     "dur": 260,
-     "ease": "out",
-     "from": {
-      "opacity": 0
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "data": {
+     "top_sender": "YARASLAV.M"
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "ИНВЕСТОР В ВАШЕ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       18,
+       150,
+       355,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "НАСТРОЕНИЕ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3150,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       64,
+       195,
+       262,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "{topups_count} раз закинул(а) кэш! Перешлите человеку без",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3710,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "topups_count": 98
+    },
+    "count": {
+     "key": "topups_count",
+     "from": 0,
+     "at": 3860,
+     "dur": 1100,
+     "ease": "out"
     }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "ИНВЕСТОР В ВАШЕ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold",
-    "file": "fonts/OqimSans-Bold.ttf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
    },
-   "position": {
-    "x": 195,
-    "baseline": 220,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 2920,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      18,
-      150,
-      355,
-      73
-     ],
-     "from": {
-      "y": 53
-     },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "НАСТРОЕНИЕ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold",
-    "file": "fonts/OqimSans-Bold.ttf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 265,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 3150,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      64,
-      195,
-      262,
-      73
-     ],
-     "from": {
-      "y": 53
-     },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "punchline",
-   "text": "{topups_count} раз закинул(а) кэш! Перешлите человеку без",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 296.0,
-    "maxWidth": 374
-   },
-   "animation": [
-    {
-     "at": 3710,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
-     },
-     "to": {}
-    }
-   ],
-   "data": {
-    "topups_count": 98
-   },
-   "count": {
-    "key": "topups_count",
-    "from": 0,
-    "at": 3860,
-    "dur": 1100,
-    "ease": "out"
+   {
+    "role": "punchline",
+    "text": "которого ваш баланс давно бы ушел в минус",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3820,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
    }
-  },
-  {
-   "role": "punchline",
-   "text": "которого ваш баланс давно бы ушел в минус",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 316.0,
-    "maxWidth": 374
-   },
-   "animation": [
-    {
-     "at": 3820,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
+  ],
+  "en": [
+   {
+    "role": "headline",
+    "text": "{top_sender}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#dd3730",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "top_sender": "YARASLAV.M"
     }
-   ]
-  }
- ]
+   },
+   {
+    "role": "headline",
+    "text": "INVESTOR IN",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       18,
+       150,
+       355,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "YOUR MOOD",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3150,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       64,
+       195,
+       262,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "{topups_count} top-ups! Send this to the person",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3710,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "count": {
+     "key": "topups_count",
+     "from": 0,
+     "at": 3860,
+     "dur": 1100,
+     "ease": "out"
+    },
+    "data": {
+     "topups_count": 98
+    }
+   },
+   {
+    "role": "punchline",
+    "text": "who keeps your balance out of the red",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3820,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "headline",
+    "text": "{top_sender}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#dd3730",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "top_sender": "YARASLAV.M"
+    }
+   },
+   {
+    "role": "headline",
+    "text": "KAYFIYATINGIZGA",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       18,
+       150,
+       355,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "INVESTOR",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3150,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       64,
+       195,
+       262,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "{topups_count} marta pul tashladi! Buni oʻsha",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3710,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "count": {
+     "key": "topups_count",
+     "from": 0,
+     "at": 3860,
+     "dur": 1100,
+     "ease": "out"
+    },
+    "data": {
+     "topups_count": 98
+    }
+   },
+   {
+    "role": "punchline",
+    "text": "insonga yuboring — usiz balans minusda edi",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3820,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ]
+ }
 }

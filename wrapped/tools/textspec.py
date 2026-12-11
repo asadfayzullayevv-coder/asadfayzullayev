@@ -3,7 +3,8 @@
 A story is two clips played back to back (gapless: AVQueuePlayer / ExoPlayer playlist): `clips.teaser` (0 … reveal) and
 `clips.result` (reveal … end). They hold only the picture: background, art and the bank logo — no words, so one file
 serves every client and every language. Times in text.json run over the whole story: t = clip.from + clip time. The app draws every text itself from this layout: `teasers` (step 1, the same for every client:
-{ru, en, uz} — take the app's language) and `elements` (headline, punchline, personal data). Coordinates are
+{ru, en, uz} — take the app's language) and `elements` (headline, punchline, personal data — also {ru, en, uz}: the same
+lines with the same positions and timings in every language, only text / data change). Coordinates are
 points of the 390×852 stage, times are ms from the start of the video.
 
 Each element:
@@ -136,7 +137,22 @@ def build(sid, geo):
         if cnt: e['count'] = dict(key=cnt[0], **{'from': 0}, at=a + 150, dur=1100, ease='out')
         els.append(e)
     share = t + 110 * (len(cp['sub']) - 1) + 1100
-    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, clips=dict(teaser=dict(file='teaser.mp4', **{'from': 0}, to=R), result=dict(file='result.mp4', **{'from': R}, to=DUR.get(sid, 9500))), teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=els)
+    # the same lines in the other languages: same layout and timings, only text / data / count change
+    allels = {'ru': els}
+    for lang, tr in CP.I18N.items():
+        src = tr[sid]; d = {**data, **src.get('data', {})}
+        texts = ([src['pre']] if cp.get('pre') else []) + [h for h, _ in src['head']] + src['sub']
+        assert len(texts) == len(els), (sid, lang)
+        out = []
+        for e, text in zip(els, texts):
+            e = json.loads(json.dumps(e)); e['text'] = text
+            keys = re.findall(r'\{(\w+)\}', text)
+            e.pop('data', None)
+            if keys: e['data'] = {key: d[key] for key in keys}
+            if 'count' in e: assert e['count']['key'] in keys, (sid, lang, text)
+            out.append(e)
+        allels[lang] = out
+    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, clips=dict(teaser=dict(file='teaser.mp4', **{'from': 0}, to=R), result=dict(file='result.mp4', **{'from': R}, to=DUR.get(sid, 9500))), teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=allels)
     if sid in SHOW_IF: spec['showIf'] = SHOW_IF[sid]
     if sid in LOOP: spec['loop'] = LOOP[sid]
     if sid == 'gold':

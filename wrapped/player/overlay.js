@@ -5,7 +5,7 @@
  *  the teaser in the app's language (teasers[lang]), then headline, punchline, name and numbers. Driven by
  *  the story clock, t = clips.<clip>.from + the playing clip's time:
  *
- *    const t = new WrappedText(host, { ...spec, elements: [...spec.teasers[lang], ...spec.elements] },
+ *    const t = new WrappedText(host, { ...spec, lang, elements: [...spec.teasers[lang], ...spec.elements[lang]] },
  *                              { top_sender: 'AZIZA.K', topups_count: 143 });
  *    every frame:  t.seek(clipFrom + video.currentTime * 1000);   // clipFrom: clips.teaser.from or clips.result.from
  *
@@ -15,12 +15,13 @@
 (function (G) {
   const { ease, easeFn, frames } = G.WrappedEase;
   const NS = 'http://www.w3.org/2000/svg';
-  const fmt = v => (/^\d{5,}$/.test(String(v)) ? String(v).replace(/\B(?=(\d{3})+$)/g, '\u00a0') : String(v));  // 12 000 982, 1904
+  // numbers: ru / uz 12 000 982 and 1904 (no-break space from 5 digits), en 12,000,982 and 1,904
+  const fmt = (v, lang) => (lang === 'en' ? /^\d{4,}$/ : /^\d{5,}$/).test(String(v)) ? String(v).replace(/\B(?=(\d{3})+$)/g, lang === 'en' ? ',' : '\u00a0') : String(v);
   const el = (tag, parent) => { const e = document.createElementNS(NS, tag); parent.appendChild(e); return e; };
 
   class WrappedText {
     constructor(host, spec, data = {}) {
-      this.anims = []; this.counts = [];
+      this.anims = []; this.counts = []; this.lang = spec.lang;
       const svg = this.svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('viewBox', `0 0 ${spec.stage[0]} ${spec.stage[1]}`);
       svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
@@ -45,14 +46,14 @@
           t.style.cssText = style + `;font-size:${size}px;white-space:pre`; t.textContent = s; return t;
         };
         // fit: one measuring pass, then shrink the font if the line is too wide
-        const probe = make(svg, e.count ? text.replace(new RegExp(`\\{${e.count.key}\\}`, 'i'), fmt(val(e.count.key))) : text, 0), full = probe.getComputedTextLength(); probe.remove();
+        const probe = make(svg, e.count ? text.replace(new RegExp(`\\{${e.count.key}\\}`, 'i'), fmt(val(e.count.key), spec.lang)) : text, 0), full = probe.getComputedTextLength(); probe.remove();
         if (full > p.maxWidth) size *= p.maxWidth / full;
         const lineT = e.animation.filter(t => !t.per), wordT = e.animation.filter(t => t.per === 'word');
         let parent = svg;
         lineT.forEach(tr => (parent = this.track(parent, tr, p)));     // one nested layer per line track
         if (!wordT.length || e.count) {
           const t = make(parent, text, p.x); t.setAttribute('text-anchor', 'middle');
-          if (e.count) this.counts.push({ t, e, text, v: +String(val(e.count.key)).replace(/\s/g, ''), E: easeFn(e.count.ease) });
+          if (e.count) this.counts.push({ t, e, text, v: +String(val(e.count.key)).replace(/[\s,]/g, ''), E: easeFn(e.count.ease) });
           return;
         }
         // words: measured, laid out centred, each with its own layers
@@ -91,7 +92,7 @@
       for (const c of this.counts) {
         const k = c.e.count, q = Math.min(Math.max((ms - k.at) / k.dur, 0), 1);
         const v = q >= 1 ? c.v : Math.round(k.from + (c.v - k.from) * c.E(q));
-        c.t.textContent = c.text.replace(new RegExp(`\\{${k.key}\\}`, 'i'), fmt(v));        // the text may be upper-cased
+        c.t.textContent = c.text.replace(new RegExp(`\\{${k.key}\\}`, 'i'), fmt(v, this.lang));        // the text may be upper-cased
       }
     }
     destroy() { this.anims.forEach(a => a.cancel()); this.svg.remove(); }

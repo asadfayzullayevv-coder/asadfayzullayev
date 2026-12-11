@@ -522,212 +522,630 @@
    }
   ]
  },
- "elements": [
-  {
-   "role": "headline",
-   "text": "{max_purchase} СУМ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold Italic",
-    "file": "fonts/OqimSans-BoldItalic.ttf",
-    "capHeight": 37,
-    "color": "#dd34d8",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 167,
-    "maxWidth": 358
-   },
-   "data": {
-    "max_purchase": "12 000 982"
-   },
-   "animation": [
-    {
-     "at": 2500,
-     "dur": 1000,
-     "ease": "spring(0.45)",
-     "origin": [
-      195,
-      148.5
-     ],
-     "from": {
-      "scale": 1.7
-     },
-     "to": {}
+ "elements": {
+  "ru": [
+   {
+    "role": "headline",
+    "text": "{max_purchase} СУМ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#dd34d8",
+     "uppercase": true
     },
-    {
-     "at": 2500,
-     "dur": 260,
-     "ease": "out",
-     "from": {
-      "opacity": 0
-     },
-     "to": {}
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
     },
-    {
-     "at": 4120,
-     "dur": 520,
-     "ease": "out",
-     "fill": "none",
-     "origin": [
-      195,
-      148.5
-     ],
-     "keys": [
-      {
-       "scale": 1
+    "data": {
+     "max_purchase": "12 000 982"
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
       },
-      {
-       "t": 0.3,
-       "scale": 1.1
+      "to": {}
+     },
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
       },
-      {
-       "scale": 1
-      }
-     ]
+      "to": {}
+     },
+     {
+      "at": 4120,
+      "dur": 520,
+      "ease": "out",
+      "fill": "none",
+      "origin": [
+       195,
+       148.5
+      ],
+      "keys": [
+       {
+        "scale": 1
+       },
+       {
+        "t": 0.3,
+        "scale": 1.1
+       },
+       {
+        "scale": 1
+       }
+      ]
+     }
+    ],
+    "count": {
+     "key": "max_purchase",
+     "from": 0,
+     "at": 2620,
+     "dur": 1500,
+     "ease": "out"
     }
-   ],
-   "count": {
-    "key": "max_purchase",
-    "from": 0,
-    "at": 2620,
-    "dur": 1500,
-    "ease": "out"
+   },
+   {
+    "role": "headline",
+    "text": "КРАСИВО ЖИТЬ НЕ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3650,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       18,
+       150,
+       355,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "ЗАПРЕТИШЬ!",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3880,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       64,
+       195,
+       262,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "Столько стоила ваша самая дорогая покупка в",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4440,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "{max_purchase_month}. Идеальный повод для гордости!",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4550,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "max_purchase_month": "марте"
+    }
    }
-  },
-  {
-   "role": "headline",
-   "text": "КРАСИВО ЖИТЬ НЕ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold",
-    "file": "fonts/OqimSans-Bold.ttf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 220,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 3650,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      18,
-      150,
-      355,
-      73
-     ],
-     "from": {
-      "y": 53
+  ],
+  "en": [
+   {
+    "role": "headline",
+    "text": "{max_purchase} UZS",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#dd34d8",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "ЗАПРЕТИШЬ!",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold",
-    "file": "fonts/OqimSans-Bold.ttf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 265,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 3880,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      64,
-      195,
-      262,
-      73
-     ],
-     "from": {
-      "y": 53
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 4120,
+      "dur": 520,
+      "ease": "out",
+      "fill": "none",
+      "origin": [
+       195,
+       148.5
+      ],
+      "keys": [
+       {
+        "scale": 1
+       },
+       {
+        "t": 0.3,
+        "scale": 1.1
+       },
+       {
+        "scale": 1
+       }
+      ]
+     }
+    ],
+    "count": {
+     "key": "max_purchase",
+     "from": 0,
+     "at": 2620,
+     "dur": 1500,
+     "ease": "out"
+    },
+    "data": {
+     "max_purchase": "12,000,982"
     }
-   ]
-  },
-  {
-   "role": "punchline",
-   "text": "Столько стоила ваша самая дорогая покупка в",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
    },
-   "position": {
-    "x": 195,
-    "baseline": 296.0,
-    "maxWidth": 374
+   {
+    "role": "headline",
+    "text": "LIVING WELL",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3650,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       18,
+       150,
+       355,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
    },
-   "animation": [
-    {
-     "at": 4440,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
-     },
-     "to": {}
+   {
+    "role": "headline",
+    "text": "IS NO CRIME!",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3880,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       64,
+       195,
+       262,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "That’s what your biggest purchase cost",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4440,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "in {max_purchase_month}. A perfect reason to be proud!",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4550,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "max_purchase_month": "March"
     }
-   ]
-  },
-  {
-   "role": "punchline",
-   "text": "{max_purchase_month}. Идеальный повод для гордости!",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 316.0,
-    "maxWidth": 374
-   },
-   "animation": [
-    {
-     "at": 4550,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
-     },
-     "to": {}
-    }
-   ],
-   "data": {
-    "max_purchase_month": "марте"
    }
-  }
- ]
+  ],
+  "uz": [
+   {
+    "role": "headline",
+    "text": "{max_purchase} SO‘M",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#dd34d8",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 4120,
+      "dur": 520,
+      "ease": "out",
+      "fill": "none",
+      "origin": [
+       195,
+       148.5
+      ],
+      "keys": [
+       {
+        "scale": 1
+       },
+       {
+        "t": 0.3,
+        "scale": 1.1
+       },
+       {
+        "scale": 1
+       }
+      ]
+     }
+    ],
+    "count": {
+     "key": "max_purchase",
+     "from": 0,
+     "at": 2620,
+     "dur": 1500,
+     "ease": "out"
+    },
+    "data": {
+     "max_purchase": "12 000 982"
+    }
+   },
+   {
+    "role": "headline",
+    "text": "YASHASHNI",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3650,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       18,
+       150,
+       355,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "BILASIZ!",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3880,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       64,
+       195,
+       262,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "Eng qimmat xaridingiz {max_purchase_month} oyida",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4440,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "max_purchase_month": "mart"
+    }
+   },
+   {
+    "role": "punchline",
+    "text": "shuncha turdi. Faxrlansangiz arziydi!",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4550,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ]
+ }
 }

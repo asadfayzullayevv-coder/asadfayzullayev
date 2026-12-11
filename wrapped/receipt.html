@@ -29,7 +29,7 @@
   const RENDER = Q.get('render') === '1', stage = document.getElementById('stage'), v = document.getElementById('v'), m = document.getElementById('m');
   const TAP = 6000, NEXT = [3300, 5300, 7300];   // the demo: tap on the tab at 6 s of the story; next merchant at these ms of money
   Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
-    const text = new WrappedText(stage, { ...spec, elements: [...spec.teasers[lang], ...spec.elements] }, {});
+    const text = new WrappedText(stage, { ...spec, lang, elements: [...spec.teasers[lang], ...spec.elements[lang]] }, {});
     const layer = document.createElement('div'); layer.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     stage.insertBefore(layer, document.getElementById('f'));
     const rc = new WrappedReceipt(layer, R, R.merchants.example, lang);

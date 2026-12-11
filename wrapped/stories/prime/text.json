@@ -522,181 +522,537 @@
    }
   ]
  },
- "elements": [
-  {
-   "role": "headline",
-   "text": "{prime_from}-{prime_to}",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold Italic",
-    "file": "fonts/OqimSans-BoldItalic.ttf",
-    "capHeight": 37,
-    "color": "#f97316",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 167,
-    "maxWidth": 358
-   },
-   "data": {
-    "prime_from": "20:25",
-    "prime_to": "21:25"
-   },
-   "animation": [
-    {
-     "at": 2500,
-     "dur": 1000,
-     "ease": "spring(0.45)",
-     "origin": [
-      195,
-      148.5
-     ],
-     "from": {
-      "scale": 1.7
-     },
-     "to": {}
+ "elements": {
+  "ru": [
+   {
+    "role": "headline",
+    "text": "{prime_from}-{prime_to}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#f97316",
+     "uppercase": true
     },
-    {
-     "at": 2500,
-     "dur": 260,
-     "ease": "out",
-     "from": {
-      "opacity": 0
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "data": {
+     "prime_from": "20:25",
+     "prime_to": "21:25"
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "ПРАЙМ-ТАЙМ ВАШИХ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold",
-    "file": "fonts/OqimSans-Bold.ttf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
    },
-   "position": {
-    "x": 195,
-    "baseline": 220,
-    "maxWidth": 358
+   {
+    "role": "headline",
+    "text": "ПРАЙМ-ТАЙМ ВАШИХ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       1,
+       143,
+       389,
+       79
+      ],
+      "from": {
+       "y": 59
+      },
+      "to": {}
+     }
+    ]
    },
-   "animation": [
-    {
-     "at": 2920,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      1,
-      143,
-      389,
-      79
-     ],
-     "from": {
-      "y": 59
+   {
+    "role": "headline",
+    "text": "ОПЛАТ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3090,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       118,
+       195,
+       155,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "Если бы у вашей карты было своё шоу на ТВ оно",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3650,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "бы выходило ровно в это время",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3760,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "en": [
+   {
+    "role": "headline",
+    "text": "{prime_from}-{prime_to}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#f97316",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "prime_from": "20:25",
+     "prime_to": "21:25"
     }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "ОПЛАТ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold",
-    "file": "fonts/OqimSans-Bold.ttf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
    },
-   "position": {
-    "x": 195,
-    "baseline": 265,
-    "maxWidth": 358
+   {
+    "role": "headline",
+    "text": "YOUR PAYMENTS’",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       1,
+       143,
+       389,
+       79
+      ],
+      "from": {
+       "y": 59
+      },
+      "to": {}
+     }
+    ]
    },
-   "animation": [
-    {
-     "at": 3090,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      118,
-      195,
-      155,
-      73
-     ],
-     "from": {
-      "y": 53
+   {
+    "role": "headline",
+    "text": "PRIME TIME",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3090,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       118,
+       195,
+       155,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "If your card had its own TV show,",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3650,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "it would air exactly at this time",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3760,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "headline",
+    "text": "{prime_from}-{prime_to}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#f97316",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       148.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "prime_from": "20:25",
+     "prime_to": "21:25"
     }
-   ]
-  },
-  {
-   "role": "punchline",
-   "text": "Если бы у вашей карты было своё шоу на ТВ оно",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
    },
-   "position": {
-    "x": 195,
-    "baseline": 296.0,
-    "maxWidth": 374
+   {
+    "role": "headline",
+    "text": "TO‘LOVLARINGIZ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       1,
+       143,
+       389,
+       79
+      ],
+      "from": {
+       "y": 59
+      },
+      "to": {}
+     }
+    ]
    },
-   "animation": [
-    {
-     "at": 3650,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
-     },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "punchline",
-   "text": "бы выходило ровно в это время",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
+   {
+    "role": "headline",
+    "text": "PRAYM-TAYMI",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3090,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       118,
+       195,
+       155,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
    },
-   "position": {
-    "x": 195,
-    "baseline": 316.0,
-    "maxWidth": 374
+   {
+    "role": "punchline",
+    "text": "Agar kartangizning oʻz teleshousi boʻlganida,",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3650,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
    },
-   "animation": [
-    {
-     "at": 3760,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
-     },
-     "to": {}
-    }
-   ]
-  }
- ]
+   {
+    "role": "punchline",
+    "text": "u aynan shu vaqtda efirga uzatilardi",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3760,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ]
+ }
 }

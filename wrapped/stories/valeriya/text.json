@@ -522,190 +522,564 @@
    }
   ]
  },
- "elements": [
-  {
-   "role": "headline",
-   "text": "{top_recipient}",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold Italic",
-    "file": "fonts/OqimSans-BoldItalic.ttf",
-    "capHeight": 37,
-    "color": "#782aff",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 167,
-    "maxWidth": 358
-   },
-   "data": {
-    "top_recipient": "VALERIYA.M"
-   },
-   "animation": [
-    {
-     "at": 2500,
-     "dur": 1000,
-     "ease": "spring(0.45)",
-     "origin": [
-      195,
-      150.0
-     ],
-     "from": {
-      "scale": 1.7
-     },
-     "to": {}
+ "elements": {
+  "ru": [
+   {
+    "role": "headline",
+    "text": "{top_recipient}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#782aff",
+     "uppercase": true
     },
-    {
-     "at": 2500,
-     "dur": 260,
-     "ease": "out",
-     "from": {
-      "opacity": 0
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "data": {
+     "top_recipient": "VALERIYA.M"
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       150.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "ТОП-1 В ВАШИХ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       48,
+       150,
+       295,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "ПЕРЕВОДАХ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3150,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       72,
+       195,
+       247,
+       78
+      ],
+      "from": {
+       "y": 58
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "{transfers_count} переводов! Скинь тому самому человеку —",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3710,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "transfers_count": 185
+    },
+    "count": {
+     "key": "transfers_count",
+     "from": 0,
+     "at": 3860,
+     "dur": 1100,
+     "ease": "out"
     }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "ТОП-1 В ВАШИХ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold",
-    "file": "fonts/OqimSans-Bold.ttf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
    },
-   "position": {
-    "x": 195,
-    "baseline": 220,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 2920,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      48,
-      150,
-      295,
-      73
-     ],
-     "from": {
-      "y": 53
-     },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "ПЕРЕВОДАХ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold",
-    "file": "fonts/OqimSans-Bold.ttf",
-    "capHeight": 37,
-    "color": "#ffffff",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 265,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 3150,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      72,
-      195,
-      247,
-      78
-     ],
-     "from": {
-      "y": 58
-     },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "punchline",
-   "text": "{transfers_count} переводов! Скинь тому самому человеку —",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 296.0,
-    "maxWidth": 374
-   },
-   "animation": [
-    {
-     "at": 3710,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
-     },
-     "to": {}
-    }
-   ],
-   "data": {
-    "transfers_count": 185
-   },
-   "count": {
-    "key": "transfers_count",
-    "from": 0,
-    "at": 3860,
-    "dur": 1100,
-    "ease": "out"
+   {
+    "role": "punchline",
+    "text": "пора напомнить кто тут главный спонсор",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3820,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
    }
-  },
-  {
-   "role": "punchline",
-   "text": "пора напомнить кто тут главный спонсор",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 316.0,
-    "maxWidth": 374
-   },
-   "animation": [
-    {
-     "at": 3820,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
+  ],
+  "en": [
+   {
+    "role": "headline",
+    "text": "{top_recipient}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#782aff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       150.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "top_recipient": "VALERIYA.M"
     }
-   ]
-  }
- ]
+   },
+   {
+    "role": "headline",
+    "text": "NO. 1 IN YOUR",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       48,
+       150,
+       295,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "TRANSFERS",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3150,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       72,
+       195,
+       247,
+       78
+      ],
+      "from": {
+       "y": 58
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "{transfers_count} transfers! Send this to them —",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3710,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "count": {
+     "key": "transfers_count",
+     "from": 0,
+     "at": 3860,
+     "dur": 1100,
+     "ease": "out"
+    },
+    "data": {
+     "transfers_count": 185
+    }
+   },
+   {
+    "role": "punchline",
+    "text": "time to remind who the main sponsor is",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3820,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "headline",
+    "text": "{top_recipient}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 37,
+     "color": "#782aff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 167,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       150.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "top_recipient": "VALERIYA.M"
+    }
+   },
+   {
+    "role": "headline",
+    "text": "O‘TKAZMALARDA",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 220,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       48,
+       150,
+       295,
+       73
+      ],
+      "from": {
+       "y": 53
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "TOP-1",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold",
+     "file": "fonts/OqimSans-Bold.ttf",
+     "capHeight": 37,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 265,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3150,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       72,
+       195,
+       247,
+       78
+      ],
+      "from": {
+       "y": 58
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "{transfers_count} ta oʻtkazma! Oʻsha insonga yuboring —",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 296.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3710,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "count": {
+     "key": "transfers_count",
+     "from": 0,
+     "at": 3860,
+     "dur": 1100,
+     "ease": "out"
+    },
+    "data": {
+     "transfers_count": 185
+    }
+   },
+   {
+    "role": "punchline",
+    "text": "kim asosiy homiy ekanini eslatib qoʻying",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 316.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3820,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ]
+ }
 }

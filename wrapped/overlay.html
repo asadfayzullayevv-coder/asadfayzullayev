@@ -25,7 +25,7 @@
   for (const [k, v] of Q) if (!['story', 'render', 'lang'].includes(k)) data[k] = v;
   const v = document.getElementById('v'), r = document.getElementById('r'), C = spec.clips;
   Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
-    const ov = window.__ov = new WrappedText(document.getElementById('stage'), { ...spec, elements: [...spec.teasers[Q.get('lang') || 'ru'], ...spec.elements] }, data); ov.duration = spec.duration;
+    const ov = window.__ov = new WrappedText(document.getElementById('stage'), { ...spec, lang: Q.get('lang') || 'ru', elements: [...spec.teasers[Q.get('lang') || 'ru'], ...spec.elements[Q.get('lang') || 'ru']] }, data); ov.duration = spec.duration;
     if (Q.get('render') === '1') { document.documentElement.classList.add('render'); v.remove(); r.remove(); return; }
     v.src = `stories/${id}/${C.teaser.file}`; r.src = `stories/${id}/${C.result.file}`;
     let res = false;                                  // the teaser ends → the result goes on at once (the app: one playlist)

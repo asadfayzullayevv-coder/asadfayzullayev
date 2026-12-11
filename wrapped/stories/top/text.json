@@ -522,185 +522,549 @@
    }
   ]
  },
- "elements": [
-  {
-   "role": "headline",
-   "text": "ТОП {top_percent}%",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold Italic",
-    "file": "fonts/OqimSans-BoldItalic.ttf",
-    "capHeight": 58,
-    "color": "#dd3730",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 188,
-    "maxWidth": 358
-   },
-   "data": {
-    "top_percent": 10
-   },
-   "animation": [
-    {
-     "at": 2500,
-     "dur": 1000,
-     "ease": "spring(0.45)",
-     "origin": [
-      195,
-      157.5
-     ],
-     "from": {
-      "scale": 1.7
-     },
-     "to": {}
+ "elements": {
+  "ru": [
+   {
+    "role": "headline",
+    "text": "ТОП {top_percent}%",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 58,
+     "color": "#dd3730",
+     "uppercase": true
     },
-    {
-     "at": 2500,
-     "dur": 260,
-     "ease": "out",
-     "from": {
-      "opacity": 0
-     },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "АКТИВНЫХ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold Italic",
-    "file": "fonts/OqimSans-BoldItalic.ttf",
-    "capHeight": 61,
-    "color": "#dd3730",
-    "uppercase": true
-   },
-   "position": {
-    "x": 195,
-    "baseline": 249,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 2920,
-     "dur": 1000,
-     "ease": "spring(0.45)",
-     "origin": [
-      195,
-      220.5
-     ],
-     "from": {
-      "scale": 1.7
-     },
-     "to": {}
+    "position": {
+     "x": 195,
+     "baseline": 188,
+     "maxWidth": 358
     },
-    {
-     "at": 2920,
-     "dur": 260,
-     "ease": "out",
-     "from": {
-      "opacity": 0
+    "data": {
+     "top_percent": 10
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       157.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "headline",
-   "text": "КЛИЕНТОВ",
-   "font": {
-    "family": "Oqim Sans",
-    "style": "Bold Italic",
-    "file": "fonts/OqimSans-BoldItalic.ttf",
-    "capHeight": 60,
-    "color": "#ffffff",
-    "uppercase": true
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
    },
-   "position": {
-    "x": 195,
-    "baseline": 309,
-    "maxWidth": 358
-   },
-   "animation": [
-    {
-     "at": 3340,
-     "dur": 900,
-     "ease": "spring(0.62)",
-     "stagger": 90,
-     "per": "word",
-     "clip": [
-      33,
-      215,
-      333,
-      97
-     ],
-     "from": {
-      "y": 77
+   {
+    "role": "headline",
+    "text": "АКТИВНЫХ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 61,
+     "color": "#dd3730",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 249,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       220.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
-    }
-   ]
-  },
-  {
-   "role": "punchline",
-   "text": "Каждая оплата — шаг вверх в рейтинге.",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
+     {
+      "at": 2920,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
    },
-   "position": {
-    "x": 195,
-    "baseline": 340.0,
-    "maxWidth": 374
+   {
+    "role": "headline",
+    "text": "КЛИЕНТОВ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 60,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 309,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3340,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       33,
+       215,
+       333,
+       97
+      ],
+      "from": {
+       "y": 77
+      },
+      "to": {}
+     }
+    ]
    },
-   "animation": [
-    {
-     "at": 3900,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
+   {
+    "role": "punchline",
+    "text": "Каждая оплата — шаг вверх в рейтинге.",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 340.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3900,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "В 2027 году поднимемся ещё выше!",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 360.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4010,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "en": [
+   {
+    "role": "headline",
+    "text": "TOP {top_percent}%",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 58,
+     "color": "#dd3730",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 188,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       157.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "top_percent": 10
     }
-   ]
-  },
-  {
-   "role": "punchline",
-   "text": "В 2027 году поднимемся ещё выше!",
-   "font": {
-    "family": "Inter",
-    "weight": 400,
-    "size": 15,
-    "letterSpacing": -0.08,
-    "color": "#ffffff",
-    "tabularNumbers": true
    },
-   "position": {
-    "x": 195,
-    "baseline": 360.0,
-    "maxWidth": 374
-   },
-   "animation": [
-    {
-     "at": 4010,
-     "dur": 700,
-     "ease": "out",
-     "from": {
-      "y": 12,
-      "opacity": 0
+   {
+    "role": "headline",
+    "text": "MOST ACTIVE",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 61,
+     "color": "#dd3730",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 249,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       220.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
      },
-     "to": {}
+     {
+      "at": 2920,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "CLIENTS",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 60,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 309,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3340,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       33,
+       215,
+       333,
+       97
+      ],
+      "from": {
+       "y": 77
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "Every payment is a step up the ranking.",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 340.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3900,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "In 2027 we’ll climb even higher!",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 360.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4010,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "headline",
+    "text": "TOP {top_percent}%",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 58,
+     "color": "#dd3730",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 188,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       157.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 2500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ],
+    "data": {
+     "top_percent": 10
     }
-   ]
-  }
- ]
+   },
+   {
+    "role": "headline",
+    "text": "ENG FAOL",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 61,
+     "color": "#dd3730",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 249,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 2920,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       220.5
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 2920,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "headline",
+    "text": "MIJOZLAR",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 60,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 309,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3340,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       33,
+       215,
+       333,
+       97
+      ],
+      "from": {
+       "y": 77
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "Har bir toʻlov — reytingda bir qadam yuqori.",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 340.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 3900,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "2027-yilda yanada yuqoriga chiqamiz!",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 360.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 4010,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ]
+ }
 }
