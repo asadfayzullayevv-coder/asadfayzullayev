@@ -207,7 +207,7 @@ def receipt():
         name=dict(font={**oq, 'color': '#1D1D20'}, maxLines=2),
         animation=dict(at=at, stagger=stagger, dur=dur, ease='out', nameDelay=nd, **{'from': {'y': 10, 'opacity': 0}}),
         showIf='topShops: 3 мерчанта и больше, иначе тему не показывать',
-        money=dict(at=3300, about='в result.mp4: с этого момента сверху сыплются купюры (30 штук, за бумагой чека), последние уходят вниз к ≈ 8800 мс; приложению ничего делать не надо'),
+        money=dict(at=3300, about='в result.mp4: с этого момента сверху падают купюры 100 000 сум (18 штук, за бумагой чека), последние уходят вниз к ≈ 9000 мс; приложению ничего делать не надо'),
         merchants=r['merchants'],
     )
 
