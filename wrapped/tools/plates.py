@@ -5,7 +5,7 @@ The 3D page lets this picture flow (scene3d.js), so the video keeps the colours 
 
     python3 tools/plates.py
 """
-import os, json, base64
+import os, json, base64, subprocess, tempfile
 import numpy as np, cv2
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -209,6 +209,21 @@ def edge(h, w, m):
     return (f(h)[:, None] * f(w)[None, :])[..., None].astype(np.float32)
 
 
+# the mockup is 1× (390 px wide) and the video 2.77×: stretched, its thin neon lines go soft and step. With ESRGAN set to
+# realesrgan-ncnn-vulkan (Real-ESRGAN, github.com/xinntao/Real-ESRGAN, its models/ beside it) the digits are upscaled 4×
+# by realesr-animevideov3, which redraws the lines sharp and smooth; without it: Lanczos and an unsharp mask
+ESRGAN = os.environ.get('ESRGAN')
+
+
+def upscale4(img):
+    if not ESRGAN: return None
+    with tempfile.TemporaryDirectory() as t:
+        cv2.imwrite(os.path.join(t, 'i.png'), np.clip(img, 0, 255).astype(np.uint8))
+        subprocess.run([ESRGAN, '-i', os.path.join(t, 'i.png'), '-o', os.path.join(t, 'o.png'), '-n', 'realesr-animevideov3', '-s', '4'],
+                       check=True, capture_output=True, cwd=os.path.dirname(ESRGAN))
+        return cv2.imread(os.path.join(t, 'o.png')).astype(np.float32)
+
+
 def itogi_digits(L):
     """the neon split into its four digits by colour and place (soft weights: the four add up to the whole)"""
     hsv = cv2.cvtColor(np.clip(L / 255, 0, 1).astype(np.float32), cv2.COLOR_BGR2HSV)
@@ -230,8 +245,12 @@ def itogi_digits(L):
         d = cv2.copyMakeBorder(L * (w / tot)[..., None], P, P, P, P, cv2.BORDER_REPLICATE) * beyond
         ys, xs = np.nonzero(d.max(2) > 14)
         x0, y0, x1, y1 = xs.min() - 8, ys.min() - 8, xs.max() + 9, ys.max() + 9
-        big = cv2.resize(d[y0:y1, x0:x1], ((x1 - x0) * UP, (y1 - y0) * UP), interpolation=cv2.INTER_LANCZOS4)
-        big = big + .5 * (big - cv2.GaussianBlur(big, (0, 0), 2.2))                    # crisp lines after the upscale
+        size = ((x1 - x0) * UP, (y1 - y0) * UP)
+        hi = upscale4(d[y0:y1, x0:x1])
+        if hi is not None: big = cv2.resize(hi, size, interpolation=cv2.INTER_AREA)       # redrawn sharp, then down to 3×
+        else:
+            big = cv2.resize(d[y0:y1, x0:x1], size, interpolation=cv2.INTER_LANCZOS4)
+            big = big + .5 * (big - cv2.GaussianBlur(big, (0, 0), 2.2))                  # crisp lines after the upscale
         big *= edge(*big.shape[:2], 6 * UP)                                             # no hard crop line when it sways
         # the glow, cut where it is ~0 and faded to exactly 0 at its own border: its rectangle must never show
         glow = cv2.GaussianBlur(d, (0, 0), 9) * .6 + cv2.GaussianBlur(d, (0, 0), 26) * .9
