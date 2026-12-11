@@ -669,7 +669,7 @@
    },
    {
     "role": "punchline",
-    "text": "С {streak_start} по {streak_end} терминалы пикали при виде",
+    "text": "С {streak_start} по {streak_end} вы решали все дела прямо",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -702,7 +702,7 @@
    },
    {
     "role": "punchline",
-    "text": "вас от радости. Вот он — идеальный пример",
+    "text": "в приложении Anorbank. Вот он — идеальный",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -731,7 +731,7 @@
    },
    {
     "role": "punchline",
-    "text": "стабильных отношений",
+    "text": "пример стабильных отношений",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -905,7 +905,7 @@
    },
    {
     "role": "punchline",
-    "text": "From {streak_start} to {streak_end}, terminals",
+    "text": "From {streak_start} to {streak_end}, you handled",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -938,7 +938,7 @@
    },
    {
     "role": "punchline",
-    "text": "beeped with joy every time they saw you.",
+    "text": "everything right in the Anorbank app.",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1141,7 +1141,7 @@
    },
    {
     "role": "punchline",
-    "text": "{streak_start}dan {streak_end}gacha terminallar",
+    "text": "{streak_start}dan {streak_end}gacha barcha ishlaringizni",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1174,7 +1174,7 @@
    },
    {
     "role": "punchline",
-    "text": "sizni koʻrib quvonchdan signal berardi.",
+    "text": "Anorbank ilovasida hal qildingiz. Mana,",
     "font": {
      "family": "Inter",
      "weight": 400,
@@ -1203,7 +1203,7 @@
    },
    {
     "role": "punchline",
-    "text": "Mana, barqaror munosabatlarning ideal namunasi!",
+    "text": "barqaror munosabatlarning ideal namunasi!",
     "font": {
      "family": "Inter",
      "weight": 400,
