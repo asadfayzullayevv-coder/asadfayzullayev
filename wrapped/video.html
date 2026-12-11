@@ -9,10 +9,9 @@
 </style></head>
 <body>
 <!-- ?story=yaraslav            what goes into stories/<id>/teaser.mp4 + result.mp4 (tools/render.js), plays in real time
-     &money=1 (gold)           banknotes fall (the app's receipt lies over them) → money.mp4
      &render=1                 no clock: window.__v.seek(ms)
-     No words and no UI in the video: one file for every language. The app sets every text (the teaser too) and the
-     gold receipt from text.json. -->
+     No words and no UI in the video: one file for every language. The app sets every text (the teaser too) from
+     text.json. -->
 <canvas id="c"></canvas>
 <div id="logo"></div>    <!-- and the bank logo, as in the mockups -->
 <script src="stories/text.js"></script>
@@ -21,14 +20,13 @@
 <script src="player/logo.js"></script>
 <script src="player/scene3d.js"></script>
 <script>
-  const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav', money = Q.get('money') === '1';
+  const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav';
   const spec = window.WRAPPED_TEXT[id];
   document.getElementById('logo').innerHTML = window.WRAPPED_LOGO;
-  const from = money ? spec.loop.start : 0;
-  const s = Scene3D.create(document.getElementById('c'), id, { reveal: spec.reveal, money, from });
-  const duration = money ? spec.receipt.money.duration : spec.duration;
+  const s = Scene3D.create(document.getElementById('c'), id, { reveal: spec.reveal, from: 0 });
+  const duration = spec.duration;
   s.ready.then(() => {
-    window.__v = { duration, seek: ms => s.seek(from + ms) };
+    window.__v = { duration, seek: ms => s.seek(ms) };
     if (Q.get('render') === '1') return;
     const t0 = performance.now();
     (function loop() { __v.seek((performance.now() - t0) % duration); requestAnimationFrame(loop); })();

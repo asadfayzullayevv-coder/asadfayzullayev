@@ -2,15 +2,11 @@
 //   node tools/render.js [id,id,...]            stories/<id>/teaser.mp4 + result.mp4 (cut at the reveal, played back to
 //                                               back) — 1080×2360 HEVC Main10 (hvc1), both together under 1 MB: background, 3D art and
 //                                               the bank logo; no words, no UI (one file for every language: the app sets
-//                                               every text, the teaser too, from text.json). gold: + money.mp4 (banknotes
-//                                               fall; the app's receipt lies over them)
-//       --keep                                  keep the masters (re-encode fast)       gold --money-only   only money.mp4
+//                                               every text, the teaser too, from text.json)
+//       --keep                                  keep the masters (re-encode fast)
 //   node tools/render.js [id,...] --preview     stories/<id>/preview.mp4 + poster.png — teaser + result with the text layer
 //                                               of overlay.html on top (what the app shows, ru), full size, HEVC Main10, to look at
-//   node tools/render.js --demo                 stories/gold/demo.mp4 — what the app does over teaser + result → money.mp4: the receipt tab
-//                                               tapped, the receipt opens, the merchants paged like stories (receipt.html)
 //   node tools/render.js --reel                 stories/reel.mp4 — the demo with texts: every preview.mp4 in story order
-//                                               (gold: demo.mp4)
 // How: the picture is filmed into a near-lossless master, then x265 two-pass at the bitrate that lands the story just
 // under 1 MB (MAX), checked, with an IDR key frame at the reveal; there it is cut in two without re-encoding.
 // Needs Playwright (Chromium) and ffmpeg.
@@ -20,13 +16,13 @@ let playwright;
 try { playwright = require('playwright'); } catch { playwright = require('/opt/node22/lib/node_modules/playwright'); }
 
 const ROOT = path.join(__dirname, '..'), FPS = 30, W = 1080, H = 2360, MAX = 1e6, AIM = 968e3;
-// itogi: thousands of firework sparks, gold money: fast banknotes full of fine print — in 1 MB they go to blocks and
-// smears, so these two get a bigger budget (bytes): the sizes they had at crf 28 in 8 bit
-const BUDGET = { itogi: 3.75e6, 'gold-money': 2.85e6 };
+// itogi: thousands of firework sparks — in 1 MB they go to blocks and smears, so it gets a bigger budget (bytes):
+// the size it had at crf 28 in 8 bit
+const BUDGET = { itogi: 3.75e6 };
 const budget = tag => BUDGET[Object.keys(BUDGET).sort((a, b) => b.length - a.length).find(k => tag.startsWith(k))];
 const limits = tag => (budget(tag) ? [budget(tag) * .968, budget(tag)] : [AIM, MAX]);       // [aim, max]
-const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel'), DEMO = ARGS.includes('--demo');
-const KEEP = ARGS.includes('--keep'), MONEY_ONLY = ARGS.includes('--money-only'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
+const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel');
+const KEEP = ARGS.includes('--keep'), opt = (k, d) => (ARGS.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
 const TMP = process.env.WRAPPED_TMP || os.tmpdir();
 const TEXT = JSON.parse(fs.readFileSync(path.join(ROOT, 'stories', 'text.js'), 'utf8').replace(/^window\.WRAPPED_TEXT = /, '').replace(/;\s*$/, ''));
 const ORDER = Object.keys(TEXT);
@@ -101,10 +97,10 @@ async function encodeTo(src, over, out, sec, tag, key) {
 async function video(browser, id) {
   const dir = path.join(ROOT, 'stories', id), work = path.join(TMP, 'wrapped-' + id); fs.mkdirSync(work, { recursive: true });
   const say = (f, size, sec) => console.log('saved', `stories/${id}/${f}`, sec.toFixed(1) + 's', (size / 1e6).toFixed(3), 'MB');
-  const m = path.join(work, 'master.mkv'), sec = (KEEP && fs.existsSync(m)) || MONEY_ONLY ? TEXT[id].duration / 1000 : await master(browser, id, '', m);
-  if (!MONEY_ONLY) {
-    // an IDR at the reveal: the cut between teaser.mp4 and result.mp4; gold: and at loop.start (the app loops from there)
-    const R = TEXT[id].reveal / 1000, ks = [R, ...(TEXT[id].loop ? [TEXT[id].loop.start / 1000] : [])];
+  const m = path.join(work, 'master.mkv'), sec = KEEP && fs.existsSync(m) ? TEXT[id].duration / 1000 : await master(browser, id, '', m);
+  {
+    // an IDR at the reveal: the cut between teaser.mp4 and result.mp4
+    const R = TEXT[id].reveal / 1000, ks = [R];
     const full = path.join(TMP, `${id}-full.mp4`), size = await encodeTo(m, null, full, sec, id, ['-force_key_frames', ks.join(','), '-forced-idr', '1']);
     const t = path.join(TMP, `${id}-teaser.mp4`), r = path.join(TMP, `${id}-result.mp4`);
     // the teaser: the frames before the IDR — in decode order too (no leading pictures), so a frame count cuts it exactly
@@ -115,12 +111,6 @@ async function video(browser, id) {
     fs.copyFileSync(t, path.join(dir, 'teaser.mp4')); fs.copyFileSync(r, path.join(dir, 'result.mp4'));        // only whole files
     [full, t, r].forEach(f => fs.rmSync(f));
     say('teaser.mp4', st, R); say('result.mp4', sr, sec - R);
-  }
-  if (id === 'gold') {                            // the receipt opens, the money falls: money.mp4
-    const M = TEXT.gold.receipt.money, mm = path.join(work, 'money.mkv');
-    const ms = KEEP && fs.existsSync(mm) ? M.duration / 1000 : await master(browser, id, '&money=1', mm);
-    const key = ['-force_key_frames', String(M.loop.start / 1000), '-forced-idr', '1'];      // the app loops it from there
-    say('money.mp4', await encode(mm, null, path.join(dir, 'money.mp4'), ms, 'gold-money', key), ms);
   }
   if (!KEEP) fs.rmSync(work, { recursive: true, force: true });
 }
@@ -138,22 +128,9 @@ async function preview(browser, id) {
   console.log('saved', `stories/${id}/preview.mp4`, (fs.statSync(path.join(dir, 'preview.mp4')).size / 1e6).toFixed(2), 'MB');
 }
 
-async function demo(browser) {                  // what the app shows: the tab is tapped, the receipt opens, the words and data come in, swipes
-  const dir = path.join(ROOT, 'stories', 'gold'), tmp = fs.mkdtempSync(path.join(TMP, 'wrapped-demo-'));
-  const tap = 6.0;                                // receipt.html TAP
-  await frames(browser, 'receipt.html?render=1', W / 390, 0, { type: 'png', omitBackground: true },
-    (b, f) => fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.png'), b));
-  await ff('-i', path.join(dir, 'teaser.mp4'), '-i', path.join(dir, 'result.mp4'), '-i', path.join(dir, 'money.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
-    '-filter_complex', `[0][1]concat=n=2:v=1:a=0,trim=0:${tap + .15},setpts=PTS-STARTPTS,settb=AVTB[a];[2]setpts=PTS-STARTPTS,settb=AVTB[b];[a][b]xfade=transition=fade:duration=0.15:offset=${tap}[bg];[3]scale=${W}:${H}[t];[bg][t]overlay=shortest=1:format=yuv444,format=yuv420p10le`,
-    ...SHOW, path.join(dir, 'demo.mp4'));
-  fs.rmSync(tmp, { recursive: true, force: true });
-  console.log('saved stories/gold/demo.mp4', (fs.statSync(path.join(dir, 'demo.mp4')).size / 1e6).toFixed(2), 'MB');
-}
-
 (async () => {
-  if (DEMO) { const b = await playwright.chromium.launch(); await demo(b); return b.close(); }
-  if (REEL) {                                   // the demo with texts: every preview.mp4 in order, gold — its demo.mp4
-    const files = ORDER.map(id => path.join(ROOT, 'stories', id, id === 'gold' ? 'demo.mp4' : 'preview.mp4'));
+  if (REEL) {                                   // the demo with texts: every preview.mp4 in order
+    const files = ORDER.map(id => path.join(ROOT, 'stories', id, 'preview.mp4'));
     const list = path.join(TMP, 'reel.txt'); fs.writeFileSync(list, files.map(f => `file '${f}'\n`).join(''));
     await ff('-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-tag:v', 'hvc1', '-movflags', '+faststart', path.join(ROOT, 'stories', 'reel.mp4'));
     return console.log('saved stories/reel.mp4', (fs.statSync(path.join(ROOT, 'stories', 'reel.mp4')).size / 1e6).toFixed(2), 'MB');
