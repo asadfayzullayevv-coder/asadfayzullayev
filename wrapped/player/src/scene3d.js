@@ -192,11 +192,22 @@ function moneyRain(root, ctx, n = 30) {
 
 // ---- mockup art in 3D (Итоги года: the neon digits light up like real tubes) ----------------------------
 const ART = (id, n) => ((window.WRAPPED_ART || {})[id] || {})[n];
+// a slow drift field over the mockup (pixels in, pixels out): each digit floats on its own, yet two layers that share a
+// point of light move it the same way, so no seam opens where digits meet
+const WOB = [[3.4, .012, 1.7, 0], [1.6, .007, -1.1, 0], [3.4, .011, 1.3, 1], [1.6, .008, .9, 2.1], [16, .009, 1.2, 0]];
+const wob = (x, y, t, w) => { const f = ([a, k, s, ph], v) => a * Math.sin(v * k + t * s + ph) * w;
+  return [f(WOB[0], y) + f(WOB[1], x), f(WOB[2], x) + f(WOB[3], y), f(WOB[4], x + y)]; };
+const wobGLSL = 'vec3 wob(vec2 p){ return uW*vec3(' + [[0, 'p.y', 1, 'p.x'], [2, 'p.x', 3, 'p.y']].map(([i, u, j, v]) =>
+  [[i, u], [j, v]].map(([n, c]) => { const [a, k, sp, ph] = WOB[n]; return `${a.toFixed(3)}*sin(${c}*${k.toFixed(4)}+uT*${sp.toFixed(3)}+${ph.toFixed(3)})`; }).join('+'))
+  .concat(`${WOB[4][0].toFixed(3)}*sin((p.x+p.y)*${WOB[4][1].toFixed(4)}+uT*${WOB[4][2].toFixed(3)})`).join(',') + '); }';
 function litPlane(ctx, url, [x, y, w, h], z) {             // light added onto the scene (the mockup neon, or its glow)
   const k = 1 - z / DIST;                                  // keep the mockup size at this depth
   const m = new THREE.ShaderMaterial({
-    uniforms: { map: { value: ctx.tex(url) }, uB: { value: 0 }, uS: { value: -999 }, uR: { value: new THREE.Vector4(x, y, w, h) } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    uniforms: { map: { value: ctx.tex(url) }, uB: { value: 0 }, uS: { value: -999 }, uR: { value: new THREE.Vector4(x, y, w, h) },
+      uT: { value: 0 }, uW: { value: 0 }, uK: { value: k } },
+    vertexShader: `varying vec2 vUv; uniform vec4 uR; uniform float uT, uW, uK; ${wobGLSL}
+      void main(){ vUv = uv; vec3 d = wob(uR.xy + vec2(uv.x, 1.0 - uv.y)*uR.zw);
+        gl_Position = projectionMatrix*modelViewMatrix*vec4(position + vec3(uK*d.x, -uK*d.y, d.z), 1.0); }`,
     fragmentShader: `varying vec2 vUv; uniform sampler2D map; uniform float uB, uS; uniform vec4 uR;
       void main(){
         vec3 c = texture2D(map, vUv).rgb;
@@ -206,7 +217,7 @@ function litPlane(ctx, url, [x, y, w, h], z) {             // light added onto t
       }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
   });
-  const g = place(new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k), m), x + w / 2, y + h / 2, z, 0);
+  const g = place(new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k, Math.ceil(w / 6), Math.ceil(h / 6)), m), x + w / 2, y + h / 2, z, 0);
   g.position.x *= k; g.position.y *= k; g.userData.base.p.copy(g.position); return g;
 }
 // ---- New Year fireworks: a rocket climbs, bursts, and its sparks gather into the 2026 neon ---------------
@@ -326,7 +337,7 @@ function ignite(u) {
 function badge(ctx, id, n, [x, y, w, h], z) {
   const k = 1 - z / DIST;
   const m = new THREE.MeshBasicMaterial({ map: ctx.tex(ART(id, n)), transparent: true, depthWrite: false, depthTest: false });
-  const g = place(new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k), m), x + w / 2, y + h / 2, z, 0);
+  const g = place(new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k, Math.ceil(w / 6), Math.ceil(h / 6)), m), x + w / 2, y + h / 2, z, 0);
   g.position.x *= k; g.position.y *= k; g.userData.base.p.copy(g.position); return g;
 }
 
@@ -351,7 +362,8 @@ const STORIES = {
       // each icon badge rides on its digit (a child of its neon, just in front): it always covers the mended stroke under it
       const zs = Object.values(Z), badges = [['bHeart', 0], ['bBasket', 1], ['bCard', 3], ['bBag', 2]].map(([n, d], i) => {
         const b = badge(ctx, 'itogi', n, A(n + '_r'), zs[d] + 1), t = digits[d].tube;
-        b.position.sub(t.position); b.userData.base.p.copy(b.position); b.renderOrder = 10 + i; t.add(b); return { b, d };
+        b.position.sub(t.position); b.userData.base.p.copy(b.position); b.renderOrder = 10 + i; t.add(b);
+        const [x, y, w, h] = A(n + '_r'); return { b, d, c: [x + w / 2, y + h / 2], k: 1 - (zs[d] + 1) / DIST };
       });
       return { digits, badges, fw, far, sway, px: ctx.px };
     },
@@ -369,9 +381,12 @@ const STORIES = {
         tube.visible = glow.visible = u > 0;
       });
       const sw = clamp01((ms - at(3) - 300) / 900);                              // once all four are lit
+      o.digits.forEach(({ tube, glow }) => [tube, glow].forEach(m => { m.material.uniforms.uT.value = t; m.material.uniforms.uW.value = sw; }));
       o.sway.position.set(0, 5 * Math.sin(t * 1.3) * sw, 20 * Math.sin(t * .9) * sw);
       o.sway.rotation.set(.05 * Math.sin(t * .7) * sw, .1 * Math.sin(t * .8) * sw, .012 * Math.sin(t * .6) * sw);
-      o.badges.forEach(({ b, d }) => {                                            // pops in place as its digit lights up
+      o.badges.forEach(({ b, d, c, k }) => {                                      // pops in place as its digit lights up
+        const [dx, dy, dz] = wob(c[0], c[1], t, sw);                                // and drifts with the neon under it
+        b.position.copy(b.userData.base.p).add(new THREE.Vector3(k * dx, -k * dy, dz));
         const a = spring(.42)(prog(ms, at(d) + 60, 700)), s = .6 + .4 * a;
         b.visible = ms >= at(d) + 60; b.scale.set(s, s, 1); b.rotation.z = .5 * (1 - a);
       });
