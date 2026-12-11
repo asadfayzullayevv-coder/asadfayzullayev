@@ -41,7 +41,8 @@
   const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav';
   const spec = window.WRAPPED_TEXT[id];
   document.getElementById('logo').innerHTML = window.WRAPPED_LOGO;
-  const s = Scene3D.create(document.getElementById('c'), id, { reveal: spec.reveal, from: 0 });
+  // gold: banknotes fall from the top, behind the receipt paper, from receipt.money.at
+  const s = Scene3D.create(document.getElementById('c'), id, spec.receipt ? { reveal: spec.reveal, money: true, from: spec.receipt.money.at } : { reveal: spec.reveal, from: 0 });
   const duration = spec.duration;
   const paper = spec.receipt ? receiptPaper(spec.receipt.paper) : () => {};
   s.ready.then(() => {

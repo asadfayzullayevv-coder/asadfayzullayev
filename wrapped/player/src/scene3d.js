@@ -163,7 +163,7 @@ function pose(o, ms, at, { dur = 1300, z = -1100, spin = -2.2, tilt = .4, roll =
 }
 
 // ---- banknotes: the 100 000 so'm note (stories/gold/bill-100000.jpg) for the money rain ----------------------
-function moneyRain(root, ctx, n = 30) {
+function moneyRain(root, ctx, n = 18) {
   const mat = new THREE.MeshPhysicalMaterial({ map: ctx.tex(ART('gold', 'bill')), roughness: .5, clearcoat: .35, clearcoatRoughness: .3,
     side: THREE.DoubleSide, envMapIntensity: .8 });
   mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',     // the back is not mirrored
@@ -172,7 +172,7 @@ function moneyRain(root, ctx, n = 30) {
   const bills = [];
   for (let i = 0; i < n; i++) {
     const g = new THREE.PlaneGeometry(150, 81, 14, 4), m = new THREE.Mesh(g, kinds[0]);
-    m.userData = { p0: g.attributes.position.array.slice(), x: 20 + 350 * hash(i + 1), at: i * 45 + 120 * hash(i + 9),
+    m.userData = { p0: g.attributes.position.array.slice(), x: 20 + 350 * hash(i + 1), at: i * 80 + 120 * hash(i + 9),
       v: 250 + 110 * hash(i + 3), z: -260 + 420 * hash(i + 5), w: 1.6 + 1.4 * hash(i + 7), ph: 6.3 * hash(i + 11), flip: hash(i + 13) > .5 ? 1 : -1 };
     root.add(m); bills.push(m);
   }
