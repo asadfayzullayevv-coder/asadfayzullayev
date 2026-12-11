@@ -137,6 +137,7 @@ def build(sid, geo):
         els.append(e)
     share = t + 110 * (len(cp['sub']) - 1) + 1100
     spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 9500), reveal=R, shareAt=share, clips=dict(teaser=dict(file='teaser.mp4', **{'from': 0}, to=R), result=dict(file='result.mp4', **{'from': R}, to=DUR.get(sid, 9500))), teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=els)
+    if sid in SHOW_IF: spec['showIf'] = SHOW_IF[sid]
     if sid in LOOP: spec['loop'] = LOOP[sid]
     if sid == 'gold':
         spec['receipt'] = receipt()
@@ -145,6 +146,10 @@ def build(sid, geo):
     json.dump(spec, open(os.path.join(d, 'text.json'), 'w'), ensure_ascii=False, indent=1)
     print(sid, len(els), 'texts + the teaser, share at', share)
     return spec
+
+
+# show the story only to clients for whom it says something: taxi — more than 50 rides a year
+SHOW_IF = {'taxi': dict(key='taxi_rides', gt=50, about='Сторис показывать только если поездок на такси больше 50, иначе пропустить')}
 
 
 def receipt():

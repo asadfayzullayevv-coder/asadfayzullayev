@@ -45,6 +45,8 @@
   Превью в репозитории набраны его двойником Anor Display (`fonts/AnorDisplay-*.otf`, собран из букв макетов, cap = 0,7 em).
   Остальное — Inter / Inter Display.
 - `duration`, `reveal`, `shareAt` — длина, момент раскрытия, когда показать «Поделиться».
+- `showIf` — когда показывать сторис: `{"key": "taxi_rides", "gt": 50}` — только если значение больше 50, иначе сторис
+  пропускается (сейчас только «Такси»: показываем клиентам, у которых больше 50 поездок).
 
 Эталон слоя текста — `player/overlay.js` (`WrappedText`), страница `overlay.html?story=yaraslav&top_sender=AZIZA.K&topups_count=143`.
 Нативно: iOS — `AVPlayerLayer` + `CATextLayer`/`UILabel` с `CAKeyframeAnimation`; Android — ExoPlayer + `TextView`
