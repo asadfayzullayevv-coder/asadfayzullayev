@@ -4,14 +4,13 @@
  *  No text and no UI here: the app sets every text over the video (text.json).
  *
  *    const s = Scene3D.create(canvas, 'yaraslav', { reveal: 2500 }); s.seek(ms);
- *    Scene3D.create(canvas, 'gold', { money: true })  → the banknotes falling behind the opened receipt
  *  Build: npm run build:3d  →  player/scene3d.js
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const W = 390, H = 852, DIST = H / 2 / Math.tan(Math.PI / 12);   // camera distance (fov 30)
-export const PERIOD = 7000;                    // the background flow repeats every 7 s (gold loops on it)
+export const PERIOD = 7000;                    // the background flow repeats every 7 s
 const spring = z => { const w = 6.9 / z, wd = w * Math.sqrt(Math.max(1 - z * z, 1e-4));
   return t => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t))); };
 const outCubic = t => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
@@ -160,34 +159,6 @@ function pose(o, ms, at, { dur = 1300, z = -1100, spin = -2.2, tilt = .4, roll =
     b.r.z + roll * (1 - a) + id * .045 * Math.sin(t * .7 + k));
   const sc = s0 + (1 - s0) * a; o.scale.set(b.s.x * sc, b.s.y * sc, b.s.z * sc);
   return a;
-}
-
-// ---- banknotes: the 100 000 so'm note (stories/gold/bill-100000.jpg) for the money rain ----------------------
-function moneyRain(root, ctx, n = 18) {
-  const mat = new THREE.MeshPhysicalMaterial({ map: ctx.tex(ART('gold', 'bill')), roughness: .5, clearcoat: .35, clearcoatRoughness: .3,
-    side: THREE.DoubleSide, envMapIntensity: .8 });
-  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',     // the back is not mirrored
-    'vec2 muv = gl_FrontFacing ? vMapUv : vec2(1.0 - vMapUv.x, vMapUv.y); diffuseColor *= texture2D(map, muv);'); };
-  const kinds = [mat];
-  const bills = [];
-  for (let i = 0; i < n; i++) {
-    const g = new THREE.PlaneGeometry(150, 81, 14, 4), m = new THREE.Mesh(g, kinds[0]);
-    m.userData = { p0: g.attributes.position.array.slice(), x: 20 + 350 * hash(i + 1), at: i * 80 + 120 * hash(i + 9),
-      v: 250 + 110 * hash(i + 3), z: -260 + 420 * hash(i + 5), w: 1.6 + 1.4 * hash(i + 7), ph: 6.3 * hash(i + 11), flip: hash(i + 13) > .5 ? 1 : -1 };
-    root.add(m); bills.push(m);
-  }
-  return function (ms) {                                // ms from the moment the receipt opened (all gone by 6 s: then it loops)
-    for (const m of bills) {
-      const u = m.userData, t = (ms - u.at) / 1000;
-      m.visible = t > 0; if (!m.visible) continue;
-      const y = -90 + u.v * t, sw = Math.sin(u.w * t + u.ph);
-      m.position.set(u.x - W / 2 + 46 * sw, H / 2 - y, u.z);
-      m.rotation.set(.9 * Math.sin(u.w * .7 * t + u.ph), u.flip * 1.3 * t, .55 * Math.cos(u.w * t + u.ph));
-      const p = m.geometry.attributes.position, a = p.array;          // the paper bends as it falls
-      for (let j = 0; j < a.length; j += 3) a[j + 2] = u.p0[j + 2] + 9 * Math.sin(a[j] / 150 * 3.4 + u.w * 2 * t + u.ph) + .0011 * a[j] * a[j] * sw;
-      p.needsUpdate = true; m.geometry.computeVertexNormals();
-    }
-  };
 }
 
 // ---- mockup art in 3D (Итоги года: the neon digits light up like real tubes) ----------------------------
@@ -478,12 +449,6 @@ const STORIES = {
         m.position.z = 12 + 6 * (1 - spring(.4)(on));
       });
     },
-  },
-
-  gold: {                                          // only the light (the receipt paper is drawn in video.html); money: the rain
-    bg: { amp: .12 }, rim: '#5aa0ff',
-    build(root, opt, ctx) { return opt.money ? { rain: moneyRain(root, ctx) } : {}; },
-    animate(o, ms, R, opt) { if (o.rain) o.rain(ms - opt.from); },
   },
 
   top: {

@@ -12,7 +12,7 @@ Stories with a mockup on disk (source/) take positions, sizes and colours from i
 SUB = dict(size=15, spacing=-.08, family="Inter, 'SF Pro Text', system-ui, sans-serif", weight=400)
 TEASER = dict(size=27, beat=15, family="'Inter Display', Inter, system-ui, sans-serif", weight=700, lh=33)
 
-ORDER = ['itogi', 'dinara', 'pays', 'friday', 'purchase', 'taxi', 'top', 'streak', 'prime', 'sheikh', 'valeriya', 'yaraslav', 'gold']
+ORDER = ['itogi', 'dinara', 'pays', 'friday', 'purchase', 'taxi', 'top', 'streak', 'prime', 'sheikh', 'valeriya', 'yaraslav']
 
 COPY = {
     'itogi': dict(
@@ -49,10 +49,6 @@ COPY = {
         sub=['Кажется, в этом году вы прошли 0 шагов', 'пешком, зато объехали весь город с ветерком!'],
         data=dict(taxi_rides=194),
         count=['taxi_rides']),
-    'gold': dict(
-        teaser=(['Где вы бывали', 'чаще всего?'], 'Чек уже печатается…'),
-        head=[('ЗОЛОТОЙ СОСТАВ', 1), ('ВАШЕГО ГОДА', 0)],
-        sub=[]),
     'top': dict(
         teaser=(['Насколько вы', 'активный клиент?'], 'Сейчас сравним.'),
         head=[('ТОП-{top_percent}%', 1), ('САМЫХ АКТИВНЫХ', 1), ('КЛИЕНТОВ', 1)],
@@ -90,7 +86,6 @@ COPY = {
         count=['topups_count']),
 }
 
-# Золотой состав (the last story): the receipt is drawn by the app (it holds the client's top 3 merchants); see text.json "receipt"
 # the teaser in the other languages (Russian: COPY[...]['teaser']). Uzbek: Latin script, oʻ gʻ with U+02BB, ʼ U+02BC
 TEASERS = {
     'en': {
@@ -100,7 +95,6 @@ TEASERS = {
         'friday': (['Which day of the week', 'do you love most?'], 'The calendar remembers.'),
         'purchase': (['Remember your', 'most expensive purchase?'], 'We do.'),
         'taxi': (['How many times', 'did you call a taxi?'], 'Buckle up.'),
-        'gold': (['Where did you go', 'most often?'], 'Printing the receipt…'),
         'top': (['How active are you', 'as a customer?'], 'Let’s compare.'),
         'streak': (['How many days in a row', 'did your card work nonstop?'], 'It deserves a vacation.'),
         'prime': (['When is your card', 'at its busiest?'], 'Going live…'),
@@ -115,7 +109,6 @@ TEASERS = {
         'friday': (['Haftaning qaysi kunini', 'eng yaxshi koʻrasiz?'], 'Taqvim hammasini eslaydi.'),
         'purchase': (['Eng qimmat xaridingiz', 'esingizdami?'], 'Biz esa eslaymiz.'),
         'taxi': (['Necha marta', 'taksi chaqirdingiz?'], 'Kamarni taqib oling.'),
-        'gold': (['Qaysi joylarga eng koʻp', 'bordingiz?'], 'Chek chop etilmoqda…'),
         'top': (['Siz qanchalik', 'faol mijozsiz?'], 'Hozir solishtiramiz.'),
         'streak': (['Kartangiz ketma-ket', 'necha kun dam olmadi?'], 'Unga taʼtil kerak.'),
         'prime': (['Kartangiz qachon', 'eng faol ishlaydi?'], 'Efirga chiqamiz…'),
@@ -126,12 +119,6 @@ TEASERS = {
 }
 TEASERS['ru'] = {sid: c['teaser'] for sid, c in COPY.items()}
 LANGS = ['ru', 'en', 'uz']
-
-RECEIPT = dict(
-    # the labels on the receipt (the app puts the row number in {n}); the names come from the API
-    label=dict(ru='ТОП {n} -', en='TOP {n} -', uz='TOP {n} -'),
-    merchants=['KORZINKA', 'UZUM MARKET', 'MAHALLA BY GOSHT RESTAURANT'],      # example, as in the mockup
-)
 
 # where the brand-font digits can be cut from (legacy SVG pipeline: tools/scene.py)
 DIGIT_SOURCES = [('pays', 0, '1904'), ('coffee', 0, '194'), ('streak', 1, '18'), ('days', 0, '212')]
@@ -156,7 +143,6 @@ I18N = {
                  data=dict(max_purchase='12,000,982', max_purchase_month='March')),
         'taxi': dict(head=[('{taxi_rides} RIDES', 1), ('WALKING? NEVER', 0), ('HEARD OF IT', 0)],
                  sub=['Looks like you walked 0 steps this year,', 'but rode around the whole city in style!']),
-        'gold': dict(head=[('GOLDEN LINEUP', 1), ('OF YOUR YEAR', 0)], sub=[]),
         'top': dict(head=[('TOP {top_percent}%', 1), ('MOST ACTIVE', 1), ('CUSTOMERS', 1)],
                  sub=['Every payment moves you up the rankings.', 'In 2027 we’ll climb even higher!']),
         'streak': dict(pre='Your card worked',
@@ -188,7 +174,6 @@ I18N = {
                  data=dict(max_purchase_month='mart')),
         'taxi': dict(head=[('{taxi_rides} TA SAFAR', 1), ('PIYODA YURISH?', 0), ('YO‘Q, ESHITMAGANMIZ', 0)],
                  sub=['Bu yil piyoda 0 qadam yurganga oʻxshaysiz,', 'lekin butun shaharni taksida aylanibsiz!']),
-        'gold': dict(head=[('YILINGIZNING', 1), ('OLTIN TARKIBI', 0)], sub=[]),
         'top': dict(head=[('TOP {top_percent}%', 1), ('ENG FAOL', 1), ('MIJOZLAR', 1)],
                  sub=['Har bir toʻlov — reytingda yuqoriga bir qadam.', '2027-yilda yanada yuqoriga chiqamiz!']),
         'streak': dict(pre='Kartangiz ketma-ket',

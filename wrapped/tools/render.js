@@ -18,7 +18,7 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
 const ROOT = path.join(__dirname, '..'), FPS = 30, W = 1080, H = 2360, MAX = 1e6, AIM = 968e3;
 // itogi: thousands of firework sparks — in 1 MB they go to blocks and smears, so it gets a bigger budget (bytes):
 // the size it had at crf 28 in 8 bit
-const BUDGET = { itogi: 3.75e6, gold: 1.5e6 };       // gold: falling banknotes full of fine print
+const BUDGET = { itogi: 3.75e6 };                   // itogi: thousands of firework sparks
 const budget = tag => BUDGET[Object.keys(BUDGET).sort((a, b) => b.length - a.length).find(k => tag.startsWith(k))];
 const limits = tag => (budget(tag) ? [budget(tag) * .968, budget(tag)] : [AIM, MAX]);       // [aim, max]
 const ARGS = process.argv.slice(2), PREVIEW = ARGS.includes('--preview'), REEL = ARGS.includes('--reel');

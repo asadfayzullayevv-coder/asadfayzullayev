@@ -9,8 +9,6 @@
   /* brand font, built from the mockup letters (tools/font.py) */
   @font-face { font-family: 'Anor Display Italic'; font-weight: 900; src: url(fonts/AnorDisplay-Italic.otf); }
   @font-face { font-family: 'Anor Display Upright'; font-weight: 900; src: url(fonts/AnorDisplay-Upright.otf); }
-  /* the app font, for the gold receipt; not in the repo (licence): put fonts/OqimSans-Bold.ttf here to use it */
-  @font-face { font-family: 'Oqim Sans'; font-weight: 700; src: url(fonts/OqimSans-Bold.ttf); }
 </style></head>
 <body>
 <!-- ?story=yaraslav&top_sender=AZIZA.K&topups_count=143   — any field from fields.json can be passed
@@ -26,7 +24,7 @@
   const spec = window.WRAPPED_TEXT[id], data = {};
   for (const [k, v] of Q) if (!['story', 'render', 'lang'].includes(k)) data[k] = v;
   const v = document.getElementById('v');
-  Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'", "700 40px 'Oqim Sans'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
+  Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
     const ov = window.__ov = new WrappedText(document.getElementById('stage'), { ...spec, lang: Q.get('lang') || 'ru', elements: [...spec.teasers[Q.get('lang') || 'ru'], ...spec.elements[Q.get('lang') || 'ru']] }, data); ov.duration = spec.duration;
     if (Q.get('render') === '1') { document.documentElement.classList.add('render'); v.remove(); return; }
     v.src = `stories/${id}/${spec.video}`;

@@ -74,32 +74,7 @@
           make(g, w, x); x += ws[i] + sp;
         });
       });
-      if (spec.receipt) this.receipt(spec.receipt, data.shops ? String(data.shops).split(',') : spec.receipt.merchants);
       this.seek(0);
-    }
-    // Золотой состав: the paper of the receipt is in video.mp4 (printed out, then still); here only its words —
-    // «ТОП n -» and the names, in fixed slots (text.json "receipt"), one row after another
-    receipt(R, names) {
-      // Oqim Sans where it is loaded (cap height = 0.744 em; the font is not in the repo), else the look-alike Anor Display
-      const oqim = document.fonts.check("700 20px 'Oqim Sans'");
-      const font = f => oqim ? { style: "font-family:'Oqim Sans';font-weight:700;white-space:pre", size: f.capHeight / 0.744 }
-        : { style: "font-family:'Anor Display Upright';font-weight:900;white-space:pre", size: f.capHeight / 0.7 };
-      const lf = font(R.label.font), nf = font(R.name.font), A = R.animation;
-      const text = (parent, s, x, y, size, style, color) => { const t = el('text', parent); t.setAttribute('x', x); t.setAttribute('y', y);
-        t.setAttribute('fill', color); t.style.cssText = style + `;font-size:${size}px`; t.textContent = s; return t; };
-      const width = (s, size) => { const t = text(this.svg, s, 0, 0, size, nf.style, '#000'), w = t.getComputedTextLength(); t.remove(); return w; };
-      names.slice(0, 3).forEach((name, i) => {
-        const row = R.rows[i], max = row.name.maxWidth, up = name.toUpperCase();
-        const wrap = size => up.split(' ').reduce((ls, w) => { const c = ls.length ? ls[ls.length - 1] + ' ' + w : w;
-          if (ls.length && width(c, size) <= max) ls[ls.length - 1] = c; else ls.push(w); return ls; }, []);
-        let size = nf.size, lines = wrap(size);
-        while (lines.length > R.name.maxLines || lines.some(l => width(l, size) > max)) { size *= .94; lines = wrap(size); }
-        const one = lines.length === 1, lb = one ? row.label.oneLine : row.label.baseline, nb = one ? [row.name.oneLine] : row.name.baselines;
-        const at = A.at + i * A.stagger, tr = { at, dur: A.dur, ease: A.ease, from: A.from, to: {} };
-        text(this.track(this.svg, tr, { x: row.label.x, baseline: lb }), R.label.text[this.lang].replace('{n}', i + 1), row.label.x, lb, lf.size, lf.style, R.label.colors[i]);
-        const g = this.track(this.svg, { ...tr, at: at + A.nameDelay }, { x: row.name.x, baseline: nb[0] });
-        lines.forEach((l, k) => text(g, l, row.name.x, nb[k], size, nf.style, R.name.font.color));
-      });
     }
     track(parent, tr, p) {
       const g = el('g', parent);

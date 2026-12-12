@@ -11,7 +11,7 @@ import numpy as np, cv2
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 W, H = 390, 852
 # story → (plate of which mockup, blur sigma px)
-PLATE = dict(dinara=('dinara', 8), pays=('pays', 4), friday=('friday', 12), gold=('gold', 8),
+PLATE = dict(dinara=('dinara', 8), pays=('pays', 4), friday=('friday', 12), 
              top=('top', 8), prime=('prime', 3), valeriya=('valeriya', 6), yaraslav=('yaraslav', 3), taxi=('streak', 6))
 # story → base colour, blobs (x, y, rx, ry, colour, strength)
 PAINT = dict(
@@ -262,7 +262,7 @@ def itogi_digits(L):
 
 
 def art():
-    """the mockup art the 3D page lights up: itogi neon digits (each with its glow) and icon badges; the gold banknote"""
+    """the mockup art the 3D page lights up: itogi neon digits (each with its glow) and icon badges"""
     jpg = lambda img, q=92: 'data:image/jpeg;base64,' + base64.b64encode(cv2.imencode('.jpg', img.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, q])[1].tobytes()).decode()
     png = lambda img: 'data:image/png;base64,' + base64.b64encode(cv2.imencode('.png', img, [cv2.IMWRITE_PNG_COMPRESSION, 9])[1].tobytes()).decode()
     out = {}
@@ -270,13 +270,12 @@ def art():
         out[n], out[n + '_r'], out[n + '_g'], out[n + '_gr'] = jpg(img), r, jpg(glow, 85), gr
     for n, (img, r, _) in itogi_badges().items():
         out[n], out[n + '_r'] = png(img), r
-    bill = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(ROOT, 'stories', 'gold', 'bill-100000.jpg'), 'rb').read()).decode()
-    open(os.path.join(ROOT, 'stories', 'art.js'), 'w').write('window.WRAPPED_ART = ' + json.dumps({'itogi': out, 'gold': {'bill': bill}}) + ';\n')
+    open(os.path.join(ROOT, 'stories', 'art.js'), 'w').write('window.WRAPPED_ART = ' + json.dumps({'itogi': out}) + ';\n')
 
 
 def build():
     out = {}
-    for sid in ['itogi', 'dinara', 'pays', 'friday', 'purchase', 'taxi', 'gold', 'top', 'streak', 'prime', 'sheikh', 'valeriya', 'yaraslav']:
+    for sid in ['itogi', 'dinara', 'pays', 'friday', 'purchase', 'taxi', 'top', 'streak', 'prime', 'sheikh', 'valeriya', 'yaraslav']:
         if sid == 'itogi': img = itogi_split()[0]
         elif sid in PAINT: img = paint(*PAINT[sid])
         else:

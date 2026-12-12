@@ -20,33 +20,13 @@
 <script src="player/logo.js"></script>
 <script src="player/scene3d.js"></script>
 <script>
-  // gold: the receipt paper (text.json receipt.paper) — white, teeth top and bottom, dashed dividers; printed out
-  // downwards from under the slot line, then still. The words in it are the app's.
-  function receiptPaper(P) {
-    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), tw = P.width / P.teeth.count, d = P.teeth.depth;
-    svg.setAttribute('viewBox', '0 0 390 852'); svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-    svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
-    let path = `M${P.x} ${P.top}`;
-    for (let k = 0; k < P.teeth.count; k++) path += `L${P.x + k * tw + tw / 2} ${P.top - d}L${P.x + (k + 1) * tw} ${P.top}`;
-    path += `L${P.x + P.width} ${P.bottom}`;
-    for (let k = P.teeth.count - 1; k >= 0; k--) path += `L${P.x + k * tw + tw / 2} ${P.bottom + d}L${P.x + k * tw} ${P.bottom}`;
-    const D = P.divider, lines = P.dividers.map(y => `<line x1="${D.x0}" x2="${D.x1}" y1="${y}" y2="${y}" stroke="${D.color}" stroke-width="${D.width}" stroke-dasharray="${D.dash.join(' ')}"/>`).join('');
-    svg.innerHTML = `<defs><clipPath id="slot"><rect x="0" y="${P.print.slot}" width="390" height="${852 - P.print.slot}"/></clipPath></defs>` +
-      `<g clip-path="url(#slot)"><g id="paper"><path d="${path}Z" fill="${P.color}"/>${lines}</g></g>`;
-    document.body.appendChild(svg);
-    const g = svg.querySelector('#paper'), H = P.bottom - P.top + 2 * d;
-    return ms => { const q = Math.min(Math.max((ms - P.print.at) / P.print.dur, 0), 1), e = 1 - Math.pow(1 - q, 3);
-      g.setAttribute('transform', `translate(0 ${(-H * (1 - e)).toFixed(2)})`); };
-  }
   const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav';
   const spec = window.WRAPPED_TEXT[id];
   document.getElementById('logo').innerHTML = window.WRAPPED_LOGO;
-  // gold: banknotes fall from the top, behind the receipt paper, from receipt.money.at
-  const s = Scene3D.create(document.getElementById('c'), id, spec.receipt ? { reveal: spec.reveal, money: true, from: spec.receipt.money.at } : { reveal: spec.reveal, from: 0 });
+  const s = Scene3D.create(document.getElementById('c'), id, { reveal: spec.reveal });
   const duration = spec.duration;
-  const paper = spec.receipt ? receiptPaper(spec.receipt.paper) : () => {};
   s.ready.then(() => {
-    window.__v = { duration, seek: ms => { s.seek(ms); paper(ms); } };
+    window.__v = { duration, seek: ms => s.seek(ms) };
     if (Q.get('render') === '1') return;
     const t0 = performance.now();
     (function loop() { __v.seek((performance.now() - t0) % duration); requestAnimationFrame(loop); })();

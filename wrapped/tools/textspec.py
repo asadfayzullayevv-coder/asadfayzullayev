@@ -31,7 +31,7 @@ import texts as CP
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 REVEAL = 3500                                    # the teaser: 3.5 s (the question ~2 s, the beat ~1 s on screen)
-DUR = dict(gold=11000)                           # default 10500 (the result: 7 s, gold 7.5 s)
+DUR = {}                                         # default 10500 (the result: 7 s)
 MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
 
 
@@ -161,10 +161,6 @@ def build(sid, geo):
         allels[lang] = out
     spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 10500), reveal=R, shareAt=share, video='video.mp4', teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=allels)
     if sid in SHOW_IF: spec['showIf'] = SHOW_IF[sid]
-    if sid == 'gold':
-        spec['receipt'] = receipt(); A = spec['receipt']['animation']
-        spec['shareAt'] = share = A['at'] + 2 * A['stagger'] + A['nameDelay'] + A['dur'] + 400   # the last name is in
-        spec['showIf'] = dict(key='topShops', min=3, about='Показывать, только если в topShops 3 мерчанта и больше, иначе пропустить')
     d = os.path.join(ROOT, 'stories', sid); os.makedirs(d, exist_ok=True)
     json.dump(spec, open(os.path.join(d, 'text.json'), 'w'), ensure_ascii=False, indent=1)
     print(sid, len(els), 'texts + the teaser, share at', share)
@@ -173,44 +169,6 @@ def build(sid, geo):
 
 # show the story only to clients for whom it says something: taxi — more than 50 rides a year
 SHOW_IF = {'taxi': dict(key='taxi_rides', gt=50, about='Сторис показывать только если поездок на такси больше 50, иначе пропустить')}
-
-
-def receipt():
-    """Золотой состав: the receipt. The paper (white, teeth top and bottom, 2 dashed dividers) is in video.mp4: it is
-    printed out from under a slot line, then stands still. The app sets only the words in it: «ТОП n -» and the
-    client's top 3 merchants. Fixed slots: every row has room for a 2-line name. Points of the 390×852 stage, story ms."""
-    r = CP.RECEIPT
-    oq = dict(family='Oqim Sans', style='Bold', file='fonts/OqimSans-Bold.ttf', capHeight=29, uppercase=True)
-    B, first, after, gap, lgap, dgap, bgap = 277, 45, 50, 43, 36, 19, 15
-    rows, y = [], B
-    for i in range(3):
-        lb = y + (after if i else first); nb = [lb + gap, lb + gap + lgap]
-        rows.append(dict(label=dict(x=32, baseline=lb, oneLine=lb + lgap // 2),
-                         name=dict(x=32, maxWidth=310, baselines=nb, oneLine=lb + lgap // 2 + gap)))
-        y = nb[1] + dgap
-    bottom = y - dgap + bgap
-    R = REVEAL; at, stagger, dur, nd = R + 1800, 300, 500, 100
-    return dict(
-        about='Бумага чека с пунктиром уже в video.mp4: печатается с `paper.print.at` до `paper.print.at + paper.print.dur`, '
-              'дальше стоит на месте до конца. Приложение ставит в неё только тексты, когда бумага уже стоит: подпись '
-              '`label.text[lang]` («ТОП 1 -») и название мерчанта заглавными. Места фиксированные: у каждой строки место '
-              'под название в 2 строки (`name.baselines`); название в 1 строку — подпись и название по `oneLine` '
-              '(блок по центру ячейки). Длиннее 2 строк — уменьшать шрифт. Строки по очереди: строка n (0, 1, 2) — '
-              'подпись с `at + n × stagger`, название через `nameDelay`; каждый текст поднимается из `from` за `dur`. '
-              'Эталон: player/overlay.js (receipt).',
-        paper=dict(x=14, width=360, top=B, bottom=bottom, teeth=dict(count=10, depth=15), dividers=[rows[1]['label']['baseline'] - after, rows[2]['label']['baseline'] - after],
-                   divider=dict(x0=32, x1=358, dash=[3, 3], color='#D4D4D8', width=1), color='#ffffff',
-                   print=dict(slot=B - 15, at=R + 800, dur=900, ease='out'),
-                   about='для справки: бумага в видео, приложение её не рисует. top / bottom — основания зубцов, '
-                         'остриё на 15 pt дальше; печать — бумага выезжает вниз из-под линии slot'),
-        rows=rows,
-        label=dict(text={l: v for l, v in r['label'].items()}, font=oq, colors=['#EBAD02', '#A8A8AD', '#906E73']),
-        name=dict(font={**oq, 'color': '#1D1D20'}, maxLines=2),
-        animation=dict(at=at, stagger=stagger, dur=dur, ease='out', nameDelay=nd, **{'from': {'y': 10, 'opacity': 0}}),
-        showIf='topShops: 3 мерчанта и больше, иначе тему не показывать',
-        money=dict(at=R + 800, about=f'в video.mp4: с этого момента сверху падают купюры 100 000 сум (18 штук, за бумагой чека), последние уходят вниз к ≈ {R + 6500} мс; приложению ничего делать не надо'),
-        merchants=r['merchants'],
-    )
 
 
 if __name__ == '__main__':
