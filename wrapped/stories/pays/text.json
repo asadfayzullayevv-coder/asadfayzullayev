@@ -1,0 +1,1110 @@
+{
+ "story": "pays",
+ "stage": [
+  390,
+  852
+ ],
+ "duration": 10500,
+ "reveal": 3500,
+ "shareAt": 6530,
+ "video": "video.mp4",
+ "teasers": {
+  "ru": [
+   {
+    "role": "teaser",
+    "text": "Сколько раз за год",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 3500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "вы платили картой?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 4,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 3500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Мы вели счёт.",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1400,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ],
+  "en": [
+   {
+    "role": "teaser",
+    "text": "How many times this year",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 3500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "did you pay by card?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 5,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 3500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "We kept count.",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1400,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "teaser",
+    "text": "Bu yil necha marta",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 403.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 0,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 3500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "teaser",
+    "text": "kartangiz bilan toʻladingiz?",
+    "font": {
+     "family": "Inter Display",
+     "weight": 700,
+     "size": 27,
+     "letterSpacing": -0.4,
+     "color": "#ffffff"
+    },
+    "position": {
+     "x": 195,
+     "baseline": 436.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 250,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 70,
+      "per": "word",
+      "first": 4,
+      "from": {
+       "y": 24,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 0,
+      "dur": 3500,
+      "ease": "linear",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {
+       "scale": 0.98
+      },
+      "to": {
+       "scale": 1.03
+      }
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   },
+   {
+    "role": "beat",
+    "text": "Biz sanab bordik.",
+    "font": {
+     "family": "Inter Display",
+     "weight": 500,
+     "size": 15,
+     "color": "#ffffff",
+     "opacity": 0.82
+    },
+    "position": {
+     "x": 195,
+     "baseline": 468.5,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 1400,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 10,
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 3150,
+      "dur": 500,
+      "ease": "in",
+      "origin": [
+       195,
+       420
+      ],
+      "from": {},
+      "to": {
+       "y": -46,
+       "opacity": 0,
+       "scale": 0.96
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "elements": {
+  "ru": [
+   {
+    "role": "headline",
+    "text": "{payments_count}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 76,
+     "color": "#ecae01",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 401,
+     "maxWidth": 358
+    },
+    "data": {
+     "payments_count": 1904
+    },
+    "animation": [
+     {
+      "at": 3500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       363.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 3500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 5120,
+      "dur": 520,
+      "ease": "out",
+      "fill": "none",
+      "origin": [
+       195,
+       363.0
+      ],
+      "keys": [
+       {
+        "scale": 1
+       },
+       {
+        "t": 0.3,
+        "scale": 1.1
+       },
+       {
+        "scale": 1
+       }
+      ]
+     }
+    ],
+    "count": {
+     "key": "payments_count",
+     "from": 0,
+     "at": 3620,
+     "dur": 1500,
+     "ease": "out"
+    }
+   },
+   {
+    "role": "headline",
+    "text": "ОПЛАТЫ",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 75,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 474,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 4650,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       0,
+       366,
+       390,
+       111
+      ],
+      "from": {
+       "y": 91
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "От утреннего кофе до крупных переводов",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 505.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5210,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "и покупок — из этих маленьких шагов и",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 525.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5320,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "сложился ваш большой 2026-й",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 545.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5430,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "en": [
+   {
+    "role": "headline",
+    "text": "{payments_count}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 76,
+     "color": "#ecae01",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 401,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       363.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 3500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 5120,
+      "dur": 520,
+      "ease": "out",
+      "fill": "none",
+      "origin": [
+       195,
+       363.0
+      ],
+      "keys": [
+       {
+        "scale": 1
+       },
+       {
+        "t": 0.3,
+        "scale": 1.1
+       },
+       {
+        "scale": 1
+       }
+      ]
+     }
+    ],
+    "count": {
+     "key": "payments_count",
+     "from": 0,
+     "at": 3620,
+     "dur": 1500,
+     "ease": "out"
+    },
+    "data": {
+     "payments_count": 1904
+    }
+   },
+   {
+    "role": "headline",
+    "text": "PAYMENTS",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 75,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 474,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 4650,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       0,
+       366,
+       390,
+       111
+      ],
+      "from": {
+       "y": 91
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "From your morning coffee to big transfers",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 505.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5210,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "and purchases — all those small steps",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 525.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5320,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "made 2026 a big year for you",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 545.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5430,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ],
+  "uz": [
+   {
+    "role": "headline",
+    "text": "{payments_count}",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 76,
+     "color": "#ecae01",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 401,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 3500,
+      "dur": 1000,
+      "ease": "spring(0.45)",
+      "origin": [
+       195,
+       363.0
+      ],
+      "from": {
+       "scale": 1.7
+      },
+      "to": {}
+     },
+     {
+      "at": 3500,
+      "dur": 260,
+      "ease": "out",
+      "from": {
+       "opacity": 0
+      },
+      "to": {}
+     },
+     {
+      "at": 5120,
+      "dur": 520,
+      "ease": "out",
+      "fill": "none",
+      "origin": [
+       195,
+       363.0
+      ],
+      "keys": [
+       {
+        "scale": 1
+       },
+       {
+        "t": 0.3,
+        "scale": 1.1
+       },
+       {
+        "scale": 1
+       }
+      ]
+     }
+    ],
+    "count": {
+     "key": "payments_count",
+     "from": 0,
+     "at": 3620,
+     "dur": 1500,
+     "ease": "out"
+    },
+    "data": {
+     "payments_count": 1904
+    }
+   },
+   {
+    "role": "headline",
+    "text": "TA TO‘LOV",
+    "font": {
+     "family": "Oqim Sans",
+     "style": "Bold Italic",
+     "file": "fonts/OqimSans-BoldItalic.ttf",
+     "capHeight": 75,
+     "color": "#ffffff",
+     "uppercase": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 474,
+     "maxWidth": 358
+    },
+    "animation": [
+     {
+      "at": 4650,
+      "dur": 900,
+      "ease": "spring(0.62)",
+      "stagger": 90,
+      "per": "word",
+      "clip": [
+       0,
+       366,
+       390,
+       111
+      ],
+      "from": {
+       "y": 91
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "Ertalabki qahvadan tortib yirik oʻtkazmalar",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 505.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5210,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "va xaridlargacha — shu kichik qadamlar",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 525.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5320,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   },
+   {
+    "role": "punchline",
+    "text": "2026-yilingizni oʻzgacha qildi",
+    "font": {
+     "family": "Inter",
+     "weight": 400,
+     "size": 15,
+     "letterSpacing": -0.08,
+     "color": "#ffffff",
+     "tabularNumbers": true
+    },
+    "position": {
+     "x": 195,
+     "baseline": 545.0,
+     "maxWidth": 374
+    },
+    "animation": [
+     {
+      "at": 5430,
+      "dur": 700,
+      "ease": "out",
+      "from": {
+       "y": 12,
+       "opacity": 0
+      },
+      "to": {}
+     }
+    ]
+   }
+  ]
+ }
+}

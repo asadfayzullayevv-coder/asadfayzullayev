@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Итоги 2026 — видео + тексты приложения поверх</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; }
+  .stage { position: relative; width: 390px; height: 852px; margin: 0 auto; overflow: hidden; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  html.render, html.render body { background: transparent; }
+  /* brand font, built from the mockup letters (tools/font.py) */
+  @font-face { font-family: 'Anor Display Italic'; font-weight: 900; src: url(fonts/AnorDisplay-Italic.otf); }
+  @font-face { font-family: 'Anor Display Upright'; font-weight: 900; src: url(fonts/AnorDisplay-Upright.otf); }
+</style></head>
+<body>
+<!-- ?story=yaraslav&top_sender=AZIZA.K&topups_count=143   — any field from fields.json can be passed
+     &lang=ru|en|uz — the language of the teaser (default ru); the videos are the same for every language
+     video.mp4: the teaser and the result in one file; the texts run on its clock (t = currentTime)
+     &render=1 — no video, transparent page, window.__ov.seek(ms) (used to make the comparison video) -->
+<div class="stage" id="stage"><video id="v" playsinline muted></video></div>
+<script src="stories/text.js"></script>
+<script src="player/wrapped.js"></script>
+<script src="player/overlay.js"></script>
+<script>
+  const Q = new URLSearchParams(location.search), id = Q.get('story') || 'yaraslav';
+  const spec = window.WRAPPED_TEXT[id], data = {};
+  for (const [k, v] of Q) if (!['story', 'render', 'lang'].includes(k)) data[k] = v;
+  const v = document.getElementById('v');
+  Promise.all(["900 40px 'Anor Display Italic'", "900 40px 'Anor Display Upright'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => {
+    const ov = window.__ov = new WrappedText(document.getElementById('stage'), { ...spec, lang: Q.get('lang') || 'ru', elements: [...spec.teasers[Q.get('lang') || 'ru'], ...spec.elements[Q.get('lang') || 'ru']] }, data); ov.duration = spec.duration;
+    if (Q.get('render') === '1') { document.documentElement.classList.add('render'); v.remove(); return; }
+    v.src = `stories/${id}/${spec.video}`;
+    v.play().catch(() => (document.body.onclick = () => v.play()));
+    (function loop() { ov.seek(v.currentTime * 1000); requestAnimationFrame(loop); })();   // the texts on the video's own clock
+  });
+</script>
+</body></html>

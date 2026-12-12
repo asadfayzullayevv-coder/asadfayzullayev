@@ -1,0 +1,268 @@
+{
+ "story": "prime",
+ "duration": 8000,
+ "bg": {
+  "seed": 9,
+  "pivotY": 980,
+  "on": {
+   "at": 0,
+   "spread": 700,
+   "dur": 1100,
+   "sy": 0.55
+  },
+  "sway": {
+   "amp": 3.0,
+   "period": [
+    3800,
+    7200
+   ]
+  },
+  "breathe": {
+   "min": 0.7,
+   "period": [
+    1800,
+    4200
+   ]
+  }
+ },
+ "tracks": [
+  {
+   "name": "camera: slow push on the art",
+   "el": "art",
+   "at": 0,
+   "dur": 8000,
+   "ease": "linear",
+   "origin": [
+    195,
+    560
+   ],
+   "from": {
+    "scale": 1.0
+   },
+   "to": {
+    "scale": 1.04
+   }
+  },
+  {
+   "name": "camera: background drifts the other way",
+   "el": "bg",
+   "at": 0,
+   "dur": 8000,
+   "ease": "linear",
+   "origin": [
+    195,
+    600
+   ],
+   "from": {
+    "scale": 1.08
+   },
+   "to": {
+    "scale": 1.0
+   }
+  },
+  {
+   "name": "face: floats up",
+   "el": "o-face",
+   "at": 650,
+   "dur": 1300,
+   "ease": "spring(0.6)",
+   "from": {
+    "y": 90,
+    "rotate": 6,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "face: idle float",
+   "el": "o-face",
+   "at": 2590,
+   "dur": 2979,
+   "ease": "sine",
+   "loop": true,
+   "alternate": true,
+   "phase": 0.7,
+   "from": {
+    "y": 0,
+    "rotate": 0
+   },
+   "to": {
+    "y": -9,
+    "rotate": -2.5
+   }
+  },
+  {
+   "name": "face: glint",
+   "el": "gl-face",
+   "at": 3342,
+   "dur": 1100,
+   "ease": "inOut",
+   "fill": "none",
+   "keys": [
+    {
+     "x": 0,
+     "opacity": 0
+    },
+    {
+     "t": 0.5,
+     "x": 240,
+     "opacity": 0.7
+    },
+    {
+     "x": 480,
+     "opacity": 0
+    }
+   ]
+  },
+  {
+   "name": "ticks: appears",
+   "el": "o-ticks",
+   "at": 910,
+   "dur": 900,
+   "ease": "spring(0.55)",
+   "from": {
+    "scale": 0.6,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "handH: appears",
+   "el": "o-handH",
+   "at": 1170,
+   "dur": 900,
+   "ease": "spring(0.55)",
+   "from": {
+    "scale": 0.6,
+    "opacity": 0
+   },
+   "to": {},
+   "origin": [
+    196.4,
+    517.1
+   ]
+  },
+  {
+   "name": "hour hand: one hour forward",
+   "el": "o-handH",
+   "at": 2590,
+   "dur": 4910,
+   "ease": "inOut",
+   "origin": [
+    196.4,
+    517.1
+   ],
+   "from": {
+    "rotate": 0
+   },
+   "to": {
+    "rotate": 30
+   }
+  },
+  {
+   "name": "handM: appears",
+   "el": "o-handM",
+   "at": 1430,
+   "dur": 900,
+   "ease": "spring(0.55)",
+   "from": {
+    "scale": 0.6,
+    "opacity": 0
+   },
+   "to": {},
+   "origin": [
+    196.4,
+    517.1
+   ]
+  },
+  {
+   "name": "minute hand: 20:22 → 21:22, one full turn",
+   "el": "o-handM",
+   "at": 2590,
+   "dur": 4910,
+   "ease": "inOut",
+   "origin": [
+    196.4,
+    517.1
+   ],
+   "from": {
+    "rotate": 0
+   },
+   "to": {
+    "rotate": 360
+   }
+  },
+  {
+   "name": "hub: appears",
+   "el": "o-hub",
+   "at": 1690,
+   "dur": 900,
+   "ease": "spring(0.55)",
+   "from": {
+    "scale": 0.6,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t0: words rise one by one",
+   "el": "t0 .w",
+   "at": 150,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 90,
+   "from": {
+    "y": 53
+   },
+   "to": {}
+  },
+  {
+   "name": "line t1: words rise one by one",
+   "el": "t1 .w",
+   "at": 260,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 90,
+   "from": {
+    "y": 59
+   },
+   "to": {}
+  },
+  {
+   "name": "line t2: words rise one by one",
+   "el": "t2 .w",
+   "at": 430,
+   "dur": 900,
+   "ease": "spring(0.62)",
+   "stagger": 90,
+   "from": {
+    "y": 53
+   },
+   "to": {}
+  },
+  {
+   "name": "line t3: fades up",
+   "el": "t3",
+   "at": 790,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  },
+  {
+   "name": "line t4: fades up",
+   "el": "t4",
+   "at": 880,
+   "dur": 700,
+   "ease": "out",
+   "from": {
+    "y": 12,
+    "opacity": 0
+   },
+   "to": {}
+  }
+ ]
+}

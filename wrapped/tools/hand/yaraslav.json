@@ -1,0 +1,50 @@
+{
+  "story": "yaraslav",
+  "duration": 7000,
+  "bg": {
+    "seed": 13, "pivotY": 980,
+    "on": { "at": 0, "spread": 700, "dur": 1100, "sy": 0.55 },
+    "sway": { "amp": 3.2, "period": [3800, 7200] },
+    "breathe": { "min": 0.7, "period": [1800, 4200] }
+  },
+  "tracks": [
+    { "name": "camera: slow push on the art", "el": "art", "at": 0, "dur": 7000, "ease": "linear", "origin": [195, 530],
+      "from": { "scale": 1.0 }, "to": { "scale": 1.045 } },
+    { "name": "camera: background drifts the other way", "el": "bg", "at": 0, "dur": 7000, "ease": "linear", "origin": [195, 700],
+      "from": { "scale": 1.08 }, "to": { "scale": 1.0 } },
+
+    { "name": "star spins in", "el": "o-star", "at": 250, "dur": 1500, "ease": "spring(0.42)",
+      "from": { "scale": 0.15, "rotate": -150, "opacity": 0 }, "to": {} },
+    { "name": "star lands the glasses (impact)", "el": "o-star", "at": 1520, "dur": 700, "ease": "out",
+      "keys": [ { "sx": 1, "sy": 1 }, { "t": 0.25, "sx": 1.035, "sy": 0.955 }, { "t": 0.6, "sx": 0.99, "sy": 1.015 }, { "sx": 1, "sy": 1 } ] },
+    { "name": "star idle float", "el": "o-star", "at": 2300, "dur": 3200, "ease": "sine", "loop": true, "alternate": true,
+      "from": { "y": 0, "rotate": 0 }, "to": { "y": -7, "rotate": 2.2 } },
+
+    { "name": "glasses come on, like putting them on", "el": "o-glasses", "at": 1050, "dur": 1100, "ease": "spring(0.5)",
+      "from": { "scale": 2.6, "y": -90, "rotate": 14 }, "to": {} },
+    { "name": "glasses quick fade (separate from the spring)", "el": "o-glasses", "at": 1050, "dur": 260, "ease": "linear",
+      "from": { "opacity": 0 }, "to": { "opacity": 1 } },
+    { "name": "glasses ride with the star", "el": "o-glasses", "at": 2300, "dur": 3200, "ease": "sine", "loop": true, "alternate": true,
+      "origin": [205, 532], "from": { "y": 0, "rotate": 0 }, "to": { "y": -7, "rotate": 2.2 } },
+    { "name": "glasses: look over the frames", "el": "o-glasses", "at": 3900, "dur": 1300, "ease": "inOut",
+      "keys": [ { "y": 0, "rotate": 0 }, { "t": 0.3, "y": 9, "rotate": -4 }, { "t": 0.72, "y": 9, "rotate": -4 }, { "y": 0, "rotate": 0 } ] },
+
+    { "name": "glint on the lenses", "el": "gl-glasses", "at": 2150, "dur": 900, "ease": "inOut", "fill": "none",
+      "keys": [ { "x": 0, "opacity": 0 }, { "t": 0.45, "x": 190, "opacity": 1 }, { "x": 420, "opacity": 0 } ] },
+    { "name": "glint on the star", "el": "gl-star", "at": 2450, "dur": 1300, "ease": "inOut", "fill": "none",
+      "keys": [ { "x": 0, "opacity": 0 }, { "t": 0.5, "x": 270, "opacity": 0.55 }, { "x": 545, "opacity": 0 } ] },
+    { "name": "second glint after the look", "el": "gl-glasses", "at": 5350, "dur": 900, "ease": "inOut", "fill": "none",
+      "keys": [ { "x": 0, "opacity": 0 }, { "t": 0.45, "x": 190, "opacity": 1 }, { "x": 420, "opacity": 0 } ] },
+
+    { "name": "name rises in its line", "el": "t0 .w", "at": 150, "dur": 900, "ease": "spring(0.62)",
+      "from": { "y": 52 }, "to": {} },
+    { "name": "headline words rise one by one", "el": "t1 .w", "at": 330, "dur": 900, "stagger": 90, "ease": "spring(0.62)",
+      "from": { "y": 52 }, "to": {} },
+    { "name": "headline line 2", "el": "t2 .w", "at": 560, "dur": 900, "ease": "spring(0.62)",
+      "from": { "y": 52 }, "to": {} },
+    { "name": "subtitle line 1", "el": "t3", "at": 900, "dur": 700, "ease": "out",
+      "from": { "y": 12, "opacity": 0 }, "to": {} },
+    { "name": "subtitle line 2", "el": "t4", "at": 990, "dur": 700, "ease": "out",
+      "from": { "y": 12, "opacity": 0 }, "to": {} }
+  ]
+}
