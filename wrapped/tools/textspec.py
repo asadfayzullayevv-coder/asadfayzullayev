@@ -63,6 +63,15 @@ def measure(sid):
     return out
 
 
+# stories without line crops in stories.js: measured by hand on the mockup (box x, y, w, h; cap height; baseline)
+MANUAL = dict(award=[dict(kind='acc', box=[23, 130, 343, 37], cap=37, base=167, color='#ffffff', words=4),
+                     dict(kind='h', box=[55, 174, 279, 38], cap=37, base=211, color='#ffffff', words=2),
+                     dict(kind='h', box=[151, 219, 88, 38], cap=37, base=256, color='#ffffff', words=1),
+                     dict(kind='sub', box=[40, 280, 309, 9], cap=None, base=288, color='#ffffff', words=1),
+                     dict(kind='sub', box=[41, 300, 307, 9], cap=None, base=308, color='#ffffff', words=1),
+                     dict(kind='sub', box=[93, 317, 203, 11], cap=None, base=328, color='#ffffff', words=1)])
+
+
 def teaser(hook, beat):
     """step 1: hook words rise, the beat line, everything lifts away at the reveal"""
     R, hc, els = REVEAL, '#ffffff', []
@@ -120,7 +129,7 @@ def build(sid, geo):
                 t += 420
         else:
             n = len(text.split())
-            e['animation'] = [T(t, 900, 'spring(0.62)', stagger=90, per='word', clip=[x - 20, y - 30, w + 40, h + 30], **{'from': {'y': h + 10}, 'to': {}})]
+            e['animation'] = [T(t, 900, 'spring(0.62)', stagger=90, per='word', clip=[0, y - 30, 390, h + 30], **{'from': {'y': h + 10}, 'to': {}})]
             t += 110 + 60 * (n - 1)
         els.append(e)
     # step 3: punchline lines fade up
@@ -217,7 +226,7 @@ if __name__ == '__main__':
     geo = {}
     for sid in CP.ORDER:
         src = CP.COPY[sid].get('like', sid)
-        if src not in geo: geo[src] = measure(src)
+        if src not in geo: geo[src] = MANUAL[src] if src in MANUAL else measure(src)
     # stories/text.js (file:// cannot fetch JSON): the same as the text.json files
     every = {sid: build(sid, geo) for sid in CP.ORDER}
     open(os.path.join(ROOT, 'stories', 'text.js'), 'w').write('window.WRAPPED_TEXT = ' + json.dumps(every, ensure_ascii=False) + ';\n')

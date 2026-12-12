@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { Font } from 'three/examples/jsm/loaders/FontLoader.js';
 
 const W = 390, H = 852, DIST = H / 2 / Math.tan(Math.PI / 12);   // camera distance (fov 30)
 export const PERIOD = 7000;                    // the background flow repeats every 7 s (gold loops on it)
@@ -189,6 +190,74 @@ function moneyRain(root, ctx, n = 18) {
     }
   };
 }
+
+// ---- Финал (award): a chrome trophy «SUPER STAR / ANOR AWARDS 2026» --------------------------------------
+// a photo studio for chrome: black room, bright softbox strips (their reflections are the chrome look)
+function studio() {
+  const s = new THREE.Scene(), box = new THREE.BoxGeometry(1, 1, 1);
+  s.background = new THREE.Color('#141416');
+  const L = (c, k, p, sc, ry = 0) => { const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }));
+    m.position.set(...p); m.scale.set(...sc); m.rotation.y = ry; s.add(m); };
+  L('#ffffff', 7, [0, 9, -1], [12, .2, 2.4]);          // overhead strip: the tops of the letters
+  L('#ffffff', 5, [-7.5, 1.5, 1.5], [.2, 9, 1.3]);     // tall strips left and right: the vertical streaks
+  L('#ffe8d0', 3.6, [7.5, 1, -.5], [.2, 9, 1.8]);
+  L('#ffffff', 3, [0, 3, -9], [7, .5, .2]);            // behind: the rim on the top edges
+  L('#ffffff', 1.6, [-2.2, -2.5, 9], [2, 9, .2]);      // in front, off centre: a soft band down the front faces
+  L('#ffffff', 2.4, [1, -2.6, 9], [4.2, 3.2, .2]);      // in front, a little low: the faces of the letters (we look down onto them)
+  L('#b8c4ff', .5, [3, -4, 9], [5, 2, .2]);
+  L('#2a2622', 1, [0, -7, 0], [30, .1, 30]);           // a dim floor
+  return s;
+}
+// three.js typeface outlines (stories/award/glyphs.json, tools/awardfont.mjs) → one extruded mesh per letter, centred
+function letters(data, text, cap, mat, { depth = 20, bevel = 3, wide = 1, slant = 0, track = 0 } = {}) {
+  const F = new Font(data), ref = new THREE.ShapeGeometry(F.generateShapes('A', 100)); ref.computeBoundingBox();
+  const size = 100 * cap / (ref.boundingBox.max.y - ref.boundingBox.min.y), k = size / data.resolution;
+  const M = new THREE.Matrix4().set(wide, slant, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  const g = new THREE.Group(); let x = 0;
+  for (const ch of text) {
+    if (ch !== ' ') {
+      const geo = new THREE.ExtrudeGeometry(F.generateShapes(ch, size), { depth, bevelEnabled: bevel > 0, bevelThickness: bevel,
+        bevelSize: bevel * .55, bevelSegments: 3, curveSegments: 8 });
+      geo.applyMatrix4(M); geo.computeBoundingBox();
+      const c = new THREE.Vector3(); geo.boundingBox.getCenter(c); geo.translate(-c.x, -c.y, -depth / 2);
+      const m = new THREE.Mesh(geo, mat); m.position.set(x + c.x, c.y, 0); g.add(m);
+    }
+    x += data.glyphs[ch].ha * k * wide + track;
+  }
+  g.children.forEach(m => { m.position.x -= x / 2; m.userData.home = m.position.clone(); });
+  return g;
+}
+// additive light sprites: a soft glow with a 4-point cross (a twinkle on chrome); a beam (stage light); god rays
+const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+const flareM = (color, streak = 1) => new THREE.ShaderMaterial({ ...ADD, depthTest: false, uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color(color) }, uR: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv*2.0 - 1.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform float uA, uR; uniform vec3 uC;
+    void main(){ vec2 p = vUv; float c = cos(uR), s = sin(uR); p = mat2(c, s, -s, c)*p;
+      vec2 q = mat2(0.7071, 0.7071, -0.7071, 0.7071)*p; float r = length(p);
+      float g = exp(-r*r*26.0)*1.4 + exp(-r*r*5.0)*0.22
+        + ${streak.toFixed(2)}*(exp(-abs(p.y)*70.0 - p.x*p.x*2.2) + exp(-abs(p.x)*70.0 - p.y*p.y*2.2))
+        + ${(streak * .35).toFixed(2)}*(exp(-abs(q.y)*90.0 - q.x*q.x*7.0) + exp(-abs(q.x)*90.0 - q.y*q.y*7.0));
+      gl_FragColor = vec4(uC*g*uA*smoothstep(1.0, 0.7, r), 1.0); }` });
+const beamM = () => new THREE.ShaderMaterial({ ...ADD, uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color('#fff1de') } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform float uA; uniform vec3 uC;
+    void main(){ float a = vUv.y, w = mix(0.03, 0.5, a), x = (vUv.x - 0.5)/w;
+      float g = exp(-x*x*3.0)*pow(1.0 - a, 1.6)*smoothstep(0.0, 0.04, a)*(0.75 + 0.25*exp(-x*x*30.0));
+      gl_FragColor = vec4(uC*g*uA, 1.0); }` });
+const raysM = () => new THREE.ShaderMaterial({ ...ADD, uniforms: { uA: { value: 0 }, uT: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv - 0.5; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform float uA, uT;
+    void main(){ float r = length(vUv), a = atan(vUv.y, vUv.x);
+      float rays = 0.55*pow(0.5 + 0.5*sin(a*9.0 + uT*0.12), 6.0) + 0.45*pow(0.5 + 0.5*sin(a*14.0 - uT*0.08 + 1.3), 9.0);
+      float g = rays*smoothstep(0.5, 0.06, r)*smoothstep(0.0, 0.08, r) + 0.6*exp(-r*r*30.0);
+      gl_FragColor = vec4(vec3(1.0, 0.88, 0.74)*g*uA, 1.0); }` });
+const sprite = (mat, size) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat); m.renderOrder = 10; m.frustumCulled = false; return m; };
+
+const CHROME = () => new THREE.MeshPhysicalMaterial({ color: '#f4f4f7', metalness: 1, roughness: .11, envMapIntensity: 1.5 });
+const BLACK_CHROME = () => new THREE.MeshPhysicalMaterial({ color: '#36363c', metalness: 1, roughness: .17, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.25 });
+// where the trophy stands: the top of the pedestal at this stage point; bars: [x0, top y on the stage]
+const TROPHY = { x: 195, y: 486, bottom: 930, bars: [[47, 466], [71, 436], [95, 452], [119, 464], [143, 478]] };
+const bulge = x => 10 * Math.max(0, 1 - ((x + 21) / 54) ** 2);     // the front of the column bows out a little (a highlight runs down it)
 
 // ---- mockup art in 3D (Итоги года: the neon digits light up like real tubes) ----------------------------
 const ART = (id, n) => ((window.WRAPPED_ART || {})[id] || {})[n];
@@ -486,6 +555,112 @@ const STORIES = {
     animate(o, ms, R, opt) { if (o.rain) o.rain(ms - opt.from); },
   },
 
+
+  award: {                                        // the trophy rises out of the dark, the chrome letters slam on, a sparkle; confetti
+    bg: { amp: .05, flow: .6, scrim: [100, 340, .12] }, rim: '#ffd9b0', env: studio,
+    build(root, opt, ctx) {
+      const G = (window.WRAPPED_ART || {}).award, T = TROPHY, Hh = T.bottom - T.y, dark = BLACK_CHROME(), chrome = CHROME();
+      const trophy = place(new THREE.Group(), T.x, T.y, 0); root.add(trophy);
+      const tilt = new THREE.Group(); tilt.rotation.x = .14; trophy.add(tilt);     // we look a little down onto its top
+      // the pedestal: a column, round on the left, flat in front (the engraving), then 5 fluted bars stepping up to the star
+      const plan = new THREE.Shape(); plan.moveTo(-75, -75); plan.quadraticCurveTo(-21, -95, 33, -75); plan.quadraticCurveTo(45, -75, 45, -63);
+      plan.lineTo(45, 63); plan.quadraticCurveTo(45, 75, 33, 75); plan.lineTo(-75, 75); plan.absarc(-75, 0, 75, Math.PI / 2, Math.PI * 1.5, false);
+      const up = g => { g.rotateX(-Math.PI / 2); return g; };
+      const body = new THREE.Mesh(up(new THREE.ExtrudeGeometry(plan, { depth: Hh, bevelEnabled: true, bevelThickness: 6, bevelSize: 5, bevelSegments: 6, curveSegments: 64 })), dark);
+      body.position.y = -Hh; tilt.add(body);
+      T.bars.forEach(([x0, top]) => { const h = T.bottom - top;
+        const b = new THREE.Mesh(up(new THREE.ExtrudeGeometry(rrect(20, 80, 9.5), { depth: h, bevelEnabled: true, bevelThickness: 3, bevelSize: 2.5, bevelSegments: 4, curveSegments: 24 })), dark);
+        b.position.set(x0 + 11, -Hh, 0); tilt.add(b); });
+      // the engraving on the front: ANOR / AWARDS / 2026, satin metal, raised a hair so its edges catch the light
+      const eng = new THREE.MeshPhysicalMaterial({ color: '#a4a4ad', metalness: .9, roughness: .36, envMapIntensity: 1.1 });
+      [['ANOR', 0], ['AWARDS', -30], ['2026', -60]].forEach(([t, y]) => { const w = letters(G.engrave, t, 22, eng, { depth: 1.6, bevel: .5, track: .6 });
+        w.position.set(-22, -92 + y, 0); w.children.forEach(m => { const x = m.position.x - 22, d = (bulge(x + .5) - bulge(x - .5));
+          m.position.z = 80.6 + bulge(x); m.rotation.y = -Math.atan(d); }); tilt.add(w); });
+      // SUPER / STAR: bright chrome, a wide sporty italic, on an arc around the top
+      const opts = { depth: 26, bevel: 3.4, wide: 1.16, slant: .2, track: -1 };
+      const word = (t, cap, x, y, z, arc) => { const w = letters(G.star, t, cap, chrome, opts); w.position.set(x, y, z);
+        w.children.forEach(m => { const h = m.userData.home, th = h.x / arc; m.position.set(arc * Math.sin(th), h.y, arc * Math.cos(th) - arc); m.rotation.y = th;
+          m.userData.home = m.position.clone(); m.userData.rot = th; }); tilt.add(w); return w; };
+      const super_ = word('SUPER', 38, -52, 46, 20, 300), star_ = word('STAR', 50, 50, 3, 92, 320);
+      // the sparkle on the tallest bar
+      const spark = new THREE.Mesh(extrude(star(40, 7.5, 4), 8, 2.8, 24), chrome);
+      const sb = T.bars[1]; spark.position.set(sb[0] + 11, T.y - sb[1] + 48, 10); tilt.add(spark);
+      // light: god rays behind, two stage beams, the reveal flash, twinkles on the chrome
+      const rays = sprite(raysM(), 1000); rays.position.set(30, 0, -420); rays.renderOrder = -1; trophy.add(rays);
+      const beams = [-1, 1].map(s => { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, .5, 0);
+        const m = new THREE.Mesh(g, beamM()); m.scale.set(340, 1350, 1); place(m, 195 + s * 250, 940, -350); m.userData.s = s; m.renderOrder = -1; root.add(m); return m; });
+      const flash = sprite(flareM('#fff4e6', 1.4), 900); place(flash, 205, 440, 120); root.add(flash);
+      const tw = [[-136, 70, 0], [-10, 80, 0], [96, 50, 0], [158, 22, 0], [-142, 2, 0], [40, 8, 0]].map(([x, y]) => {
+        const f = sprite(flareM('#ffffff', 1), 70); f.position.set(x, y, 60); tilt.add(f); return f; });
+      const sparkFlare = sprite(flareM('#fff6ea', 1.2), 210); sparkFlare.position.copy(spark.position).z += 20; tilt.add(sparkFlare);
+      // confetti: silver and champagne foil, shot up from the trophy when the sparkle lights, fluttering down
+      const N = 64, cg = new THREE.PlaneGeometry(6, 12), cm = new THREE.MeshStandardMaterial({ metalness: .85, roughness: .28, side: THREE.DoubleSide, envMapIntensity: 1.4 });
+      const conf = new THREE.InstancedMesh(cg, cm, N); conf.frustumCulled = false; root.add(conf);
+      const pal = ['#e9e9ee', '#d9b97a', '#f3e2bc', '#c9c9d2', '#b08a52'].map(c => new THREE.Color(c));
+      for (let i = 0; i < N; i++) conf.setColorAt(i, pal[i % pal.length]);
+      // dust in the beams (the teaser)
+      const dn = 46, dp = new Float32Array(dn * 3), dust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#ffe9d0', size: 2.4, ...ADD, opacity: .55, sizeAttenuation: true }));
+      dust.geometry.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dust.frustumCulled = false; root.add(dust);
+      return { trophy, tilt, super_, star_, spark, rays, beams, flash, tw, sparkFlare, conf, dust, dp, scene: ctx.scene, base: trophy.userData.base };
+    },
+    animate(o, ms, R) {
+      const t = ms / 1000, D = new THREE.Object3D();
+      // the trophy: rises out of the dark while it turns to us, then breathes
+      const a = spring(.62)(prog(ms, R - 60, 1500)), idle = clamp01((ms - R - 1200) / 1200);
+      o.trophy.visible = ms > R - 60;
+      o.trophy.position.set(o.base.p.x, o.base.p.y - 620 * (1 - a) + idle * 4 * Math.sin(t * 1.3), o.base.p.z);
+      o.trophy.rotation.set(0, -.2 - 1.7 * (1 - a) + idle * .1 * Math.sin(t * .8 + .4), 0);
+      // the letters slam on from in front of the camera, one by one
+      const land = (w, at) => w.children.forEach((m, i) => { const h = m.userData.home, b = spring(.5)(prog(ms, at + i * 65, 850));
+        m.visible = ms > at + i * 65;
+        m.position.set(h.x, h.y + 60 * (1 - b), h.z + 1100 * (1 - b)); m.rotation.set(-1.1 * (1 - b), m.userData.rot + .9 * (1 - b) * (i % 2 ? 1 : -1), .5 * (1 - b)); });
+      land(o.super_, R + 650); land(o.star_, R + 980);
+      // the sparkle pops, then turns forever
+      const sp = spring(.34)(prog(ms, R + 1480, 900)); o.spark.visible = ms > R + 1480;
+      o.spark.scale.setScalar(Math.max(sp, .001)); o.spark.rotation.set(0, .55 * Math.sin(t * 1.3), (1 - sp) * 3);
+      // reflections: a light sweep across all the chrome as it lands, then a slow drift
+      const sw = outCubic(prog(ms, R + 1500, 1100));
+      o.scene.environmentRotation.set(0, -.5 + 1.1 * sw + .18 * Math.sin(2 * Math.PI * ms / PERIOD) * clamp01((ms - R - 2600) / 1500), 0);
+      // god rays and beams
+      o.rays.material.uniforms.uA.value = .13 * outCubic(prog(ms, R + 100, 1400)) * (1 + .12 * Math.sin(t * 1.1));
+      o.rays.material.uniforms.uT.value = t;
+      const te = clamp01(ms / 700), conv = outCubic(prog(ms, R - 700, 700));
+      o.beams.forEach((b, i) => { const s = b.userData.s;
+        const sweep = s * (.4 + .28 * Math.sin(t * 1.35 + i * 1.9)), aim = s * Math.atan2(250, 940 - 420);
+        b.rotation.z = sweep * (1 - conv) + aim * conv;
+        b.material.uniforms.uA.value = .6 * te * (1 + .25 * beat(t + i * .3) * (ms < R ? 1 : 0)) * (1 - .55 * outCubic(prog(ms, R + 200, 1200))); });
+      // the flash at the reveal (a white bloom with a long streak)
+      const f = Math.max(0, ms - R + 120) / 1000, fa = ms > R - 120 ? Math.exp(-f * 4.2) * clamp01(f * 14) : 0;
+      o.flash.material.uniforms.uA.value = 1.1 * fa; o.flash.visible = fa > .003; o.flash.scale.setScalar(.6 + 1.6 * f);
+      // twinkles on the chrome
+      o.tw.forEach((s, i) => { const per = 2.6, ph = ((ms - R - 1900 - i * 430) / 1000) / per, u = ph - Math.floor(ph), v = ms > R + 1900 + i * 430 ? Math.max(0, 1 - Math.abs(u * per - .25) / .25) : 0;
+        s.material.uniforms.uA.value = v * v * .9; s.material.uniforms.uR.value = .3 * i + t * .5; s.visible = v > 0; });
+      const sf = prog(ms, R + 1480, 1) ? Math.exp(-Math.max(0, ms - R - 1500) / 380) * 1.4 + .45 + .15 * Math.sin(t * 3.1) : 0;
+      o.sparkFlare.material.uniforms.uA.value = sf * clamp01((ms - R - 1480) / 60); o.sparkFlare.visible = ms > R + 1480; o.sparkFlare.material.uniforms.uR.value = t * .25;
+      // confetti: shot up from the top, then flutters down
+      const c0 = R + 1520, k = 2.3;
+      for (let i = 0; i < o.conf.count; i++) {
+        const tt = (ms - c0 - 25 * (i % 8)) / 1000, h1 = hash(i + 1), h2 = hash(i + 31), h3 = hash(i + 61);
+        if (tt <= 0) { D.scale.setScalar(0); D.updateMatrix(); o.conf.setMatrixAt(i, D.matrix); continue; }
+        const vx = (h1 - .5) * 820, vy = 650 + 520 * h2, vz = (h3 - .5) * 500, vt = 95 + 45 * h3, e = (1 - Math.exp(-k * tt)) / k;
+        const x = 210 - W / 2 + vx * e + 26 * Math.sin(tt * (2 + 2 * h2) + 6 * h1) * clamp01(tt - .4);
+        const y = H / 2 - 440 + vy * e - vt * (tt - e);
+        D.position.set(x, y, 40 + vz * e); D.rotation.set(tt * (3 + 4 * h1), tt * (2 + 3 * h2), tt * (1.5 + 2 * h3)); D.scale.setScalar(1); D.updateMatrix();
+        o.conf.setMatrixAt(i, D.matrix);
+      }
+      o.conf.instanceMatrix.needsUpdate = true;
+      // dust drifting in the beams (fades as the room lights up)
+      for (let i = 0; i < o.dp.length / 3; i++) {
+        const h1 = hash(i + 101), h2 = hash(i + 131), h3 = hash(i + 151);
+        o.dp[i * 3] = -W / 2 + W * ((h1 + .012 * t * (h3 - .5)) % 1) + 8 * Math.sin(t * .6 + 6 * h2);
+        o.dp[i * 3 + 1] = -H / 2 + H * ((h2 + .02 * t * (.5 + h1)) % 1);
+        o.dp[i * 3 + 2] = -200 + 300 * h3;
+      }
+      o.dust.geometry.attributes.position.needsUpdate = true;
+      o.dust.material.opacity = .55 * te * (1 - .7 * outCubic(prog(ms, R, 1500)));
+    },
+  },
+
   top: {
     bg: { amp: .12, scrim: [110, 380, .2] }, rim: '#ffffff',
     build(root) {
@@ -684,7 +859,7 @@ export function create(canvas, id, opt = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(S.env ? S.env() : new RoomEnvironment(), S.env ? .02 : .04).texture;
   const fov = 30, dist = H / 2 / Math.tan(fov * Math.PI / 360);
   const cam = new THREE.PerspectiveCamera(fov, W / H, 10, 6000); cam.position.set(0, 0, dist);
   const key = new THREE.DirectionalLight('#fff0e0', 2.2); key.position.set(-300, 500, 600); scene.add(key);
@@ -693,7 +868,7 @@ export function create(canvas, id, opt = {}) {
   const tex = new THREE.Texture(), bgMat = background(S, tex), bz = -1500, k = (dist - bz) / dist;
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(W * k * 1.15, H * k * 1.15), bgMat); bg.position.z = bz; scene.add(bg);
   const root = new THREE.Group(); scene.add(root);
-  const wait = [], ctx = { img(url, cb) { wait.push(new Promise(res => { const im = new Image(); im.onload = () => { cb(im); res(); }; im.src = url; })); },
+  const wait = [], ctx = { scene, img(url, cb) { wait.push(new Promise(res => { const im = new Image(); im.onload = () => { cb(im); res(); }; im.src = url; })); },
     px: () => renderer.getPixelRatio(),
     tex(url) { const t = new THREE.Texture(); wait.push(new Promise(res => { const im = new Image();
     im.onload = () => { t.image = im; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; res(); }; im.src = url; })); return t; } };

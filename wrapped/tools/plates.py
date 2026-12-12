@@ -23,6 +23,8 @@ PAINT = dict(
                         (60, 470, 100, 260, '#c42e10', .5), (330, 470, 100, 260, '#d2360e', .5)]),
     streak=('#07030c', [(195, 940, 420, 400, '#e0300c', .97), (90, 770, 160, 210, '#ff8a22', .75), (320, 830, 150, 190, '#ff9c34', .65),
                         (195, 520, 270, 170, '#5a1a6a', .6), (55, 560, 130, 170, '#7a2a8a', .45), (330, 470, 120, 150, '#4a1a5a', .4)]),
+    award=('#0b0a0c', [(195, 430, 240, 210, '#4c3e32', .85), (372, 190, 150, 190, '#3e3c45', .6), (25, 40, 170, 170, '#26221f', .65),
+                       (195, 230, 260, 120, '#1c1917', .45), (195, 900, 330, 230, '#000000', .95)]),
 )
 
 
@@ -271,12 +273,13 @@ def art():
     for n, (img, r, _) in itogi_badges().items():
         out[n], out[n + '_r'] = png(img), r
     bill = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(ROOT, 'stories', 'gold', 'bill-100000.jpg'), 'rb').read()).decode()
-    open(os.path.join(ROOT, 'stories', 'art.js'), 'w').write('window.WRAPPED_ART = ' + json.dumps({'itogi': out, 'gold': {'bill': bill}}) + ';\n')
+    glyphs = json.load(open(os.path.join(ROOT, 'stories', 'award', 'glyphs.json')))       # tools/awardfont.mjs
+    open(os.path.join(ROOT, 'stories', 'art.js'), 'w').write('window.WRAPPED_ART = ' + json.dumps({'itogi': out, 'gold': {'bill': bill}, 'award': glyphs}) + ';\n')
 
 
 def build():
     out = {}
-    for sid in ['itogi', 'dinara', 'pays', 'friday', 'purchase', 'taxi', 'gold', 'top', 'streak', 'prime', 'sheikh', 'valeriya', 'yaraslav']:
+    for sid in ['itogi', 'dinara', 'pays', 'friday', 'purchase', 'taxi', 'gold', 'top', 'streak', 'prime', 'sheikh', 'valeriya', 'yaraslav', 'award']:
         if sid == 'itogi': img = itogi_split()[0]
         elif sid in PAINT: img = paint(*PAINT[sid])
         else:
