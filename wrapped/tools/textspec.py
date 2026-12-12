@@ -1,8 +1,9 @@
-"""stories/<id>/text.json — every text of a story, for the app to set over its two videos.
+"""stories/<id>/text.json — every text of a story, for the app to set over its video.
 
-A story is two clips played back to back (gapless: AVQueuePlayer / ExoPlayer playlist): `clips.teaser` (0 … reveal) and
-`clips.result` (reveal … end). They hold only the picture: background, art and the bank logo — no words, so one file
-serves every client and every language. Times in text.json run over the whole story: t = clip.from + clip time. The app draws every text itself from this layout: `teasers` (step 1, the same for every client:
+A story is one video, `video.mp4`: the teaser (0 … reveal) and the result (reveal … end) in one file, so nothing can
+jump between them (a key frame at the reveal: a tap on the teaser seeks there at once). It holds only the picture:
+background, art and the bank logo — no words, so one file serves every client and every language. Times in text.json
+run over the whole story: t = the video's time. The app draws every text itself from this layout: `teasers` (step 1, the same for every client:
 {ru, en, uz} — take the app's language) and `elements` (headline, punchline, personal data — also {ru, en, uz}: the same
 lines with the same positions and timings in every language, only text / data change). Coordinates are
 points of the 390×852 stage, times are ms from the start of the video.
@@ -30,7 +31,7 @@ import texts as CP
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 REVEAL = 3500                                    # the teaser: 3.5 s (the question ~2 s, the beat ~1 s on screen)
-DUR = dict(gold=11000, award=8500)               # default 10500 (the result: 7 s, gold 7.5 s, the final 5 s: it ends soon after it is all in)
+DUR = dict(gold=11000)                           # default 10500 (the result: 7 s, gold 7.5 s)
 MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
 
 
@@ -61,15 +62,6 @@ def measure(sid):
             out.append(dict(kind=l['kind'], box=[l['x'], l['y'] + b0, l['w'], b1 - b0], cap=cap, base=base, color=col,
                             words=len(l.get('words') or []) or 1))
     return out
-
-
-# stories without line crops in stories.js: measured by hand on the mockup (box x, y, w, h; cap height; baseline)
-MANUAL = dict(award=[dict(kind='acc', box=[23, 130, 343, 37], cap=37, base=167, color='#ffffff', words=4),
-                     dict(kind='h', box=[55, 174, 279, 38], cap=37, base=211, color='#ffffff', words=2),
-                     dict(kind='h', box=[151, 219, 88, 38], cap=37, base=256, color='#ffffff', words=1),
-                     dict(kind='sub', box=[40, 280, 309, 9], cap=None, base=288, color='#ffffff', words=1),
-                     dict(kind='sub', box=[41, 300, 307, 9], cap=None, base=308, color='#ffffff', words=1),
-                     dict(kind='sub', box=[93, 317, 203, 11], cap=None, base=328, color='#ffffff', words=1)])
 
 
 def teaser(hook, beat):
@@ -167,7 +159,7 @@ def build(sid, geo):
             if 'count' in e: assert e['count']['key'] in keys, (sid, lang, text)
             out.append(e)
         allels[lang] = out
-    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 10500), reveal=R, shareAt=share, clips=dict(teaser=dict(file='teaser.mp4', **{'from': 0}, to=R), result=dict(file='result.mp4', **{'from': R}, to=DUR.get(sid, 10500))), teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=allels)
+    spec = dict(story=sid, stage=[390, 852], duration=DUR.get(sid, 10500), reveal=R, shareAt=share, video='video.mp4', teasers={l: teaser(*CP.TEASERS[l][sid]) for l in CP.LANGS}, elements=allels)
     if sid in SHOW_IF: spec['showIf'] = SHOW_IF[sid]
     if sid == 'gold':
         spec['receipt'] = receipt(); A = spec['receipt']['animation']
@@ -184,7 +176,7 @@ SHOW_IF = {'taxi': dict(key='taxi_rides', gt=50, about='Сторис показ�
 
 
 def receipt():
-    """Золотой состав: the receipt. The paper (white, teeth top and bottom, 2 dashed dividers) is in result.mp4: it is
+    """Золотой состав: the receipt. The paper (white, teeth top and bottom, 2 dashed dividers) is in video.mp4: it is
     printed out from under a slot line, then stands still. The app sets only the words in it: «ТОП n -» and the
     client's top 3 merchants. Fixed slots: every row has room for a 2-line name. Points of the 390×852 stage, story ms."""
     r = CP.RECEIPT
@@ -199,7 +191,7 @@ def receipt():
     bottom = y - dgap + bgap
     R = REVEAL; at, stagger, dur, nd = R + 1800, 300, 500, 100
     return dict(
-        about='Бумага чека с пунктиром уже в result.mp4: печатается с `paper.print.at` до `paper.print.at + paper.print.dur`, '
+        about='Бумага чека с пунктиром уже в video.mp4: печатается с `paper.print.at` до `paper.print.at + paper.print.dur`, '
               'дальше стоит на месте до конца. Приложение ставит в неё только тексты, когда бумага уже стоит: подпись '
               '`label.text[lang]` («ТОП 1 -») и название мерчанта заглавными. Места фиксированные: у каждой строки место '
               'под название в 2 строки (`name.baselines`); название в 1 строку — подпись и название по `oneLine` '
@@ -216,7 +208,7 @@ def receipt():
         name=dict(font={**oq, 'color': '#1D1D20'}, maxLines=2),
         animation=dict(at=at, stagger=stagger, dur=dur, ease='out', nameDelay=nd, **{'from': {'y': 10, 'opacity': 0}}),
         showIf='topShops: 3 мерчанта и больше, иначе тему не показывать',
-        money=dict(at=R + 800, about=f'в result.mp4: с этого момента сверху падают купюры 100 000 сум (18 штук, за бумагой чека), последние уходят вниз к ≈ {R + 6500} мс; приложению ничего делать не надо'),
+        money=dict(at=R + 800, about=f'в video.mp4: с этого момента сверху падают купюры 100 000 сум (18 штук, за бумагой чека), последние уходят вниз к ≈ {R + 6500} мс; приложению ничего делать не надо'),
         merchants=r['merchants'],
     )
 
@@ -226,7 +218,7 @@ if __name__ == '__main__':
     geo = {}
     for sid in CP.ORDER:
         src = CP.COPY[sid].get('like', sid)
-        if src not in geo: geo[src] = MANUAL[src] if src in MANUAL else measure(src)
+        if src not in geo: geo[src] = measure(src)
     # stories/text.js (file:// cannot fetch JSON): the same as the text.json files
     every = {sid: build(sid, geo) for sid in CP.ORDER}
     open(os.path.join(ROOT, 'stories', 'text.js'), 'w').write('window.WRAPPED_TEXT = ' + json.dumps(every, ensure_ascii=False) + ';\n')

@@ -1,6 +1,6 @@
 // The videos for the app and the previews, frame-exact (deterministic seek).
-//   node tools/render.js [id,id,...]            stories/<id>/teaser.mp4 + result.mp4 (cut at the reveal, played back to
-//                                               back) — 1080×2360 HEVC Main10 (hvc1), both together under 1 MB: background, 3D art and
+//   node tools/render.js [id,id,...]            stories/<id>/video.mp4 (teaser + result in one file, a key frame at the
+//                                               reveal) — 1080×2360 HEVC Main10 (hvc1), under 1 MB: background, 3D art and
 //                                               the bank logo; no words, no UI (one file for every language: the app sets
 //                                               every text, the teaser too, from text.json)
 //       --keep                                  keep the masters (re-encode fast)
@@ -8,7 +8,7 @@
 //                                               of overlay.html on top (what the app shows, ru), full size, HEVC Main10, to look at
 //   node tools/render.js --reel                 stories/reel.mp4 — the demo with texts: every preview.mp4 in story order
 // How: the picture is filmed into a near-lossless master, then x265 two-pass at the bitrate that lands the story just
-// under 1 MB (MAX), checked, with an IDR key frame at the reveal; there it is cut in two without re-encoding.
+// under 1 MB (MAX), checked, with an IDR key frame at the reveal (a tap on the teaser seeks there at once).
 // Needs Playwright (Chromium) and ffmpeg.
 const path = require('path'), fs = require('fs'), os = require('os');
 const { spawn, execFileSync } = require('child_process');
@@ -26,7 +26,7 @@ const KEEP = ARGS.includes('--keep'), opt = (k, d) => (ARGS.find(a => a.startsWi
 const TMP = process.env.WRAPPED_TMP || os.tmpdir();
 const TEXT = JSON.parse(fs.readFileSync(path.join(ROOT, 'stories', 'text.js'), 'utf8').replace(/^window\.WRAPPED_TEXT = /, '').replace(/;\s*$/, ''));
 const ORDER = Object.keys(TEXT);
-// the previews, the demo and the reel (for people to look at, not shipped): full size, HEVC Main10 like the clips, encoded
+// the previews, the demo and the reel (for people to look at, not shipped): full size, HEVC Main10 like the videos, encoded
 // once (headers in every keyframe, so the reel joins them as they are)
 const SHOW = ['-c:v', 'libx265', '-preset', 'medium', '-crf', '20', '-x265-params', 'log-level=error:repeat-headers=1', '-tag:v', 'hvc1',
   '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart'];
@@ -99,18 +99,13 @@ async function video(browser, id) {
   const say = (f, size, sec) => console.log('saved', `stories/${id}/${f}`, sec.toFixed(1) + 's', (size / 1e6).toFixed(3), 'MB');
   const m = path.join(work, 'master.mkv'), sec = KEEP && fs.existsSync(m) ? TEXT[id].duration / 1000 : await master(browser, id, '', m);
   {
-    // an IDR at the reveal: the cut between teaser.mp4 and result.mp4
+    // one file, teaser and result together (nothing can jump between them); an IDR at the reveal, so a tap on the teaser
+    // seeks to the result at once
     const R = TEXT[id].reveal / 1000, ks = [R];
     const full = path.join(TMP, `${id}-full.mp4`), size = await encodeTo(m, null, full, sec, id, ['-force_key_frames', ks.join(','), '-forced-idr', '1']);
-    const t = path.join(TMP, `${id}-teaser.mp4`), r = path.join(TMP, `${id}-result.mp4`);
-    // the teaser: the frames before the IDR — in decode order too (no leading pictures), so a frame count cuts it exactly
-    await ff('-i', full, '-frames:v', String(Math.round(R * FPS)), '-c', 'copy', '-tag:v', 'hvc1', '-movflags', '+faststart', t);
-    await ff('-ss', String(R), '-i', full, '-c', 'copy', '-tag:v', 'hvc1', '-avoid_negative_ts', 'make_zero', '-movflags', '+faststart', r);
-    const st = fs.statSync(t).size, sr = fs.statSync(r).size;
-    if (st + sr > limits(id)[1]) throw new Error(`${id}: teaser + result ${st + sr} bytes, over ${limits(id)[1]}`);
-    fs.copyFileSync(t, path.join(dir, 'teaser.mp4')); fs.copyFileSync(r, path.join(dir, 'result.mp4'));        // only whole files
-    [full, t, r].forEach(f => fs.rmSync(f));
-    say('teaser.mp4', st, R); say('result.mp4', sr, sec - R);
+    if (size > limits(id)[1]) throw new Error(`${id}: video ${size} bytes, over ${limits(id)[1]}`);
+    fs.copyFileSync(full, path.join(dir, 'video.mp4')); fs.rmSync(full);                 // only a whole file
+    say('video.mp4', size, sec);
   }
   if (!KEEP) fs.rmSync(work, { recursive: true, force: true });
 }
@@ -119,8 +114,8 @@ async function preview(browser, id) {
   const dir = path.join(ROOT, 'stories', id), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wrapped-' + id + '-'));
   await frames(browser, `overlay.html?story=${id}&render=1`, W / 390, 0, { type: 'png', omitBackground: true },
     (b, f) => fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.png'), b));
-  execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', path.join(dir, 'teaser.mp4'), '-i', path.join(dir, 'result.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
-    '-filter_complex', `[0][1]concat=n=2:v=1:a=0[v];[2]scale=${W}:${H}[t];[v][t]overlay=shortest=1:format=yuv444,format=yuv420p10le`, ...SHOW, path.join(dir, 'preview.mp4')]);
+  execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', path.join(dir, 'video.mp4'), '-framerate', String(FPS), '-i', path.join(tmp, '%04d.png'),
+    '-filter_complex', `[1]scale=${W}:${H}[t];[0][t]overlay=shortest=1:format=yuv444,format=yuv420p10le`, ...SHOW, path.join(dir, 'preview.mp4')]);
   const spec = JSON.parse(fs.readFileSync(path.join(dir, 'text.json'), 'utf8'));
   execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', String(Math.min(spec.shareAt + 1500, spec.duration - 100) / 1000),
     '-i', path.join(dir, 'preview.mp4'), '-frames:v', '1', '-vf', 'scale=540:-2', path.join(dir, 'poster.png')]);

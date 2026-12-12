@@ -1,13 +1,13 @@
-/*  WrappedText — reference implementation of the text layer over teaser.mp4 + result.mp4.
+/*  WrappedText — reference implementation of the text layer over video.mp4 (teaser + result in one file).
  *
- *  The two clips (played back to back, gapless) hold only the picture: background, art and the logo — no
- *  words, so one pair serves every client and every language. Every text is set by the app from text.json:
+ *  The video holds only the picture: background, art and the logo — no
+ *  words, so one file serves every client and every language. Every text is set by the app from text.json:
  *  the teaser in the app's language (teasers[lang]), then headline, punchline, name and numbers. Driven by
- *  the story clock, t = clips.<clip>.from + the playing clip's time:
+ *  the story clock, which is the video's own time (t = currentTime, ms): never a timer of its own.
  *
  *    const t = new WrappedText(host, { ...spec, lang, elements: [...spec.teasers[lang], ...spec.elements[lang]] },
  *                              { top_sender: 'AZIZA.K', topups_count: 143 });
- *    every frame:  t.seek(clipFrom + video.currentTime * 1000);   // clipFrom: clips.teaser.from or clips.result.from
+ *    every frame:  t.seek(video.currentTime * 1000);
  *
  *  Native apps do the same: iOS AVPlayer + CATextLayer / UILabel, Android ExoPlayer + TextView,
  *  with the fonts, positions (points of the 390×852 stage), keyframes and easings of text.json.
@@ -77,7 +77,7 @@
       if (spec.receipt) this.receipt(spec.receipt, data.shops ? String(data.shops).split(',') : spec.receipt.merchants);
       this.seek(0);
     }
-    // Золотой состав: the paper of the receipt is in result.mp4 (printed out, then still); here only its words —
+    // Золотой состав: the paper of the receipt is in video.mp4 (printed out, then still); here only its words —
     // «ТОП n -» and the names, in fixed slots (text.json "receipt"), one row after another
     receipt(R, names) {
       // Oqim Sans where it is loaded (cap height = 0.744 em; the font is not in the repo), else the look-alike Anor Display
