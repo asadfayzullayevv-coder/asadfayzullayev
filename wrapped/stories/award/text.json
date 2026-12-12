@@ -4,7 +4,7 @@
   390,
   852
  ],
- "duration": 10500,
+ "duration": 8500,
  "reveal": 3500,
  "shareAt": 6080,
  "clips": {
@@ -16,7 +16,7 @@
   "result": {
    "file": "result.mp4",
    "from": 3500,
-   "to": 10500
+   "to": 8500
   }
  },
  "teasers": {

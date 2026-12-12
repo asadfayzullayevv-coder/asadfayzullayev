@@ -30,7 +30,7 @@ import texts as CP
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 REVEAL = 3500                                    # the teaser: 3.5 s (the question ~2 s, the beat ~1 s on screen)
-DUR = dict(gold=11000)                           # default 10500 (the result: 7 s, gold 7.5 s)
+DUR = dict(gold=11000, award=8500)               # default 10500 (the result: 7 s, gold 7.5 s, the final 5 s: it ends soon after it is all in)
 MAN = {x['id']: x for x in json.loads(open(os.path.join(ROOT, 'stories.js')).read().split('= ', 1)[1].rstrip().rstrip(';\n'))['stories']}
 
 
