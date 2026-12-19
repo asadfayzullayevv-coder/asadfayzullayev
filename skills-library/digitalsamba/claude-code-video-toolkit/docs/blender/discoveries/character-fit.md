@@ -1,0 +1,240 @@
+# Inspect a generated character before filming
+
+These experiments used standing, front-facing models with the arms held away from the body.
+The tests describe how to diagnose a fit. The experimental readers and motion solver used here
+are separate from the [standard character commands](../characters.md).
+
+For a skirt, coat or apron, see [how to fit a hem around both legs](garment-sections.md).
+
+## Start with the picture and the weights
+
+Keep the original model and compare the same poses under the same lights. Render the walk from
+straight ahead as well as the film camera. A three-quarter view hid crossed knees. Ask separately
+about the character's appearance and movement. In a blind comparison the preferred model changed
+between the two questions.
+
+Inspect the head and body from six angles. For hands, compare rest, point, hold, open and typing
+from both sides. Raise both arms, put both hands on the head, reach across the chest and sit.
+Check each body part on a crop beside a known failure. Save failed views as well as successes.
+A static pose and a movement clip can fail in different ways on the same fit.
+
+If a cheek, ear or curl follows an arm, count vertices whose weights total more than 1.0001 first.
+Inspect the individual groups too. Normalised weights can still point at the wrong bone.
+When replacing groups, save their integer indices before removing any. Blender can shift live
+entries as groups are removed. A copied list of those entries left arm weights on the head.
+Across nine fits the count went from 891 to 9,448 per body before the change to zero afterwards.
+
+For each pose record the frame and the 99.9th percentile of posed edge length divided by rest
+length. In these tests we excluded the head and its collar join and edges up to 2 mm long.
+We investigated ratios above four. Report hand views and body poses separately. A good number
+can hide a finger spike or a whole arm passing through a shirt.
+
+## Read the outline with care
+
+- A wrist can lie inside the torso and still pass a test for joints outside the mesh. Compare with
+  the outline. A difference over 12 percent of body height revealed a bad fit. A wide cuff makes
+  the narrowest part of the arm an unreliable wrist marker.
+- At shoulder height a horizontal arm can be mistaken for part of the head. Trace the arm to the
+  elbow. Compare the height above its centre with the thickness below it. On a toy, check for hair
+  above bare skin and an ear above a sleeve. Compare colour proportions so shadows on an arm still
+  read as skin. Inspect the result with arms up. Leave room beside the widest part of the head,
+  including a hat, and take that extra width out of the height of the reach.
+- On an apron, coat and dress the first solid row above the shoes was the hem. A starting estimate
+  for hidden hips was at least 56 percent of the distance from ankle to shoulder, with knees halfway
+  from ankle to hip. A cut just above the last gap split the apron. Cutting only below the gap with
+  two percent of body height to spare left it intact. All six thighs ended within 8.2 degrees of
+  level facing forward. The coat still went through the seat. A grey board makes that fault easy to see.
+
+## Hands, wrists and elbows
+
+For a flat hand with four joined but distinct fingertips and a separate thumb, three narrow cuts
+between the tips let five models use their own fingers. Check the finger count on both hands
+after cutting. On a four-digit reading, tracing again from inside the palm can find the fifth.
+Reject a broken side before mirroring. This approach assumes visible tips and gaps to cut towards.
+For a hand taken from a different model, compare the colour at the cuff in the same light.
+
+A free gesture can use the wrist's measured twist limits. A hand on a handle has to meet the
+handle. In a reach across a shirt, limiting roll alone reduced stretch from 6.27 to 3.76 while
+the elbow remained 9.9 cm behind the front of the shirt.
+
+For a front-facing reach, exclude the arms from the body surface and cast rays from the front
+through five points from elbow to wrist. Record signed depth ahead of the first hit. A missed ray
+gives no reading. Bring the elbow forward and out. Try aiming the wrist forward by 60 percent of
+arm length and down by 17 percent, with at most 65 percent across. Leave room for the elbow to bend.
+
+| Adult fit | Elbow depth before | After | Reach stretch before | After |
+|---|---:|---:|---:|---:|
+| Waistcoat | −4.8 cm | 10.9 cm | 4.04 | 2.71 |
+| Short sleeves | −7.4 cm | 9.7 cm | 3.25 | 2.43 |
+| Checked shirt | −9.9 cm | 6.5 cm | 6.27 | 3.25 |
+
+All fifteen points cleared on these adults. On two short-armed toys the forearm still passed
+through clothing by up to 9.8 and 7.3 cm. Inspect sleeve thickness even when the bone clears.
+The checked shirt still reached 4.72 times stretch at the waist and wrists when seated.
+
+### Spread the turn over a bare wrist
+
+When an exposed wrist creases where a fitted hand meets the arm, try
+`"blend_bare_wrist": true` inside the fit file's `hands` object and refit the model.
+The option is off by default. It applies only on a side where the fitter found a bare
+arm to join to the hand. A sleeve keeps its existing treatment.
+
+The fitter measures each forearm from elbow to wrist and uses a fifth of that length
+on either side of the joint. A smooth transition shares the existing forearm and hand
+weight between those two bones. Finger weights stay the same. Both meshes use the same
+distance along the forearm, so two points meeting at the seam get the same share.
+
+In a test we held the other bones at rest and rolled both hands 90 degrees each way.
+The table shows the worse of the two stretch readings on each fit. We measured the
+99.9th percentile of edge length divided by rest length for edges longer than 2 mm.
+
+| Fit | Before | With the wrist blend |
+|---|---:|---:|
+| Checked shirt | 4.69 | 2.14 |
+| Short sleeves | 2.42 | 1.43 |
+| Apron | 4.76 | 2.68 |
+
+Check the actual poses as well. On the checked shirt, stretch in the seated pose went
+from 4.72 to 3.80. On the apron, stretch across the hand views went from 3.45 to 3.55.
+A gesture can turn farther once the skin allows it. Check the point from both sides for
+creases and inspect the palm and thumb. This option cannot correct a misplaced wrist,
+a sleeve that the fit mistook for skin or a fold at the waist.
+
+### Check that hands on the head reach the head
+
+A wrist can reach its target under the chin and pass the skin checks. In a separate
+Blender review scene with `lib/blender` on the Python path, start with a fitted
+`ClayPerson` called `p` standing upright, facing forward, with the head at rest.
+Use a fit with face landmarks and articulated fingers on both hands.
+
+```python
+from temple_pose import fit_temples
+
+p.pose(10, 22, "hands_on_head")
+gaps = fit_temples(p, 22)
+if gaps is None:
+    raise ValueError("No fit for both hands")
+print(gaps, p.contacts([22])["hand_in_body"])
+```
+
+The helper writes keys even on failure. Use a disposable scene. It covers the end
+pose only. Inspect the path separately before using a pose in motion.
+
+Use the eyes to locate the temples and aim the open fingers upwards. A ray from
+each side finds the skin or hair near the wrist. Just adding the hand thickness
+left a palm sample 54 mm inside one head. After each turn, check two points on
+the palm and the five fingertips and adjust the wrist sideways. The helper
+returns the smallest sample gap in metres for each hand. Both must be between
+zero and 2 mm. Inspect the result from the front and side because the samples
+can miss a fold or leave some fingers clear of the hair.
+
+On three adult fits the original pose put a hand sample 3, 31 and 47 mm inside
+the body. The revised pose cleared the contact check on all three. Check the
+hand position against the picture as well as the distance to the wrist target.
+
+## A walk, a turn and a seat
+
+Pin the ball of the foot during stance and ease the correction across neighbouring frames.
+Measure movement on the bones after solving. For crossed knees, project the resting knee into
+the forward plane through hip and ankle. Give it at least two percent of the leg length forward
+of the line. Set the pole angle with the foot raised by 30 percent of leg length. With the leg
+nearly straight, the first attempt selected a backwards bend. Ankle spacing alone missed it.
+
+Measure both shoulder positions and each upper arm and forearm in the rest pose. Scale each
+side from the corresponding source limb. After moving a hanging wrist clear of the hip, limit
+the distance from its own shoulder to 99.2 percent of that arm's length. Repeat after each
+contact correction. Move the elbow target by half the actual wrist displacement.
+
+A buried fingertip may be nearest the inner thigh. Pushing it there can bury the palm. Sample
+the palm and fingertips. For a point inside, cast from outside on that hand's side towards the
+body. Move towards that first surface when it lies outward from the point. Spread the correction
+in time, turn the wrist again and recheck. Test crossed arms separately.
+
+In six 213-frame trials, the largest joint miss against the revised targets was under 0.07 mm.
+When both sides used the left arm’s measurements, the largest miss was 70 mm.
+One wrist moved up to 117 mm between trials.
+Such a change can miss a fixed prop. Five bodies had no measured hand penetration. One fingertip
+still entered a raincoat by 2.4 mm. Check the pictures and the intended contact as well as the
+distance to the revised target.
+
+## Face, hair and clothes
+
+- Compare keeping the original painted face with replacing its features. Remove baked lighting
+  where possible. On three toys, sampling skin from the hands located the face above the shoulders.
+  Look for two matching dark, round marks level with each other. Remove their old paint before
+  projecting the moving marks onto the head. Glasses can hide brows, sculpted brows stay visible
+  after repainting and a moustache can hide speech.
+- After enlarging eyes, rebuild the lids around the finished eyeballs. Use a closed shape and an
+  intermediate arc to keep the lids off the eye. Inspect the whole blink. On nine enlarged eyes
+  eight closed completely and one showed 0.4 square millimetres of white. Check for bulging in profile.
+- Pose a known mesh before wrapping it to a new shape. Expressions and teeth survived a wrap onto
+  stylised bases, but folds remained at toes and thumbnails. Swapping in a face and hands left
+  problems in the original clothing. Compare with building from a parametric body before committing.
+- Follow the scalp with locks and fade a broken edge of hair colour into the skin. An 11 mm fade
+  worked on three heads. Uneven rows alone did little. Root curls and beard hairs on moving skin.
+- When growing clothes from a body shell, smooth before cutting and restore sleeve length afterwards.
+  Remove buried inner cloth away from exposed edges. Inspect cuffs, collars and hems after bending.
+  A solid sheet from wrist to wrist in the source model may need a new model.
+
+## Read a generated face
+
+Start with the sentence and an unlit model. Record which details the sentence gives and keep the
+generator's choices for the rest. A request for round glasses says nothing about eye shape.
+Record an age range such as 50 to 59 as a range. A midpoint can set the strength of a painted
+fold, but it does not measure age. Keep the whole sentence with the source model in private.
+
+The small English vocabulary in [face_brief.py](../../../lib/blender/face_brief.py) recognises
+age words, several skin tones and common details of the face. Check the returned traits when a
+sentence uses different wording. After three misses on mixed clauses we limited exclusions to a single
+phrase or a short list of familiar accessories joined by "or", such as "no hat, beard or glasses".
+Write separate phrases for everything else. A later choice between two colours once erased an
+explicit request for a skin tone. The reader cannot interpret relationships or complex negation. Its
+height is a measuring convention. Explicit ages below 13 use a 1.25 m frame. All other
+faces use a 1.70 m frame. Three attempts to infer stature from prose confused the length
+of hair, a beard or a garment with a person's height. Keep stature in the source description
+and choose a world scale separately when staging a scene. The model maker supplies the geometry. The reader
+expects one subject. For age use "aged 42", "in their forties", "aged 40 to 49" or "about 42".
+Use "or" between several excluded accessories. Mention each trait once, separated by commas.
+Use a single explicit age phrase and avoid descriptions of the age of possessions or other
+people. A bare "about" followed by a number can be ambiguous. Check longer clauses and words
+with several meanings in the returned request.
+
+```python
+from lib.blender.face_brief import model_prompt, request
+
+brief = request("A painter in her fifties with a narrow nose and wire glasses", "feature")
+print(brief["traits"], brief["from_model"])
+print(model_prompt(brief))
+```
+
+[face_profile.py](../../../lib/blender/face_profile.py) reads geometry back from the model with
+NumPy. Supply the original fit's face dictionary, vertex positions in metres, one unlit sRGB
+triple per vertex in the range 0 to 1 and a sample of skin in the same units. The body stands
+upright facing negative Y. The eye centres in the fit must run in order of increasing X.
+The sample can come from an exposed cheek or the hand. Inspect both where a glove, coloured
+light or a frame could contaminate it.
+
+```python
+import numpy as np
+from lib.blender.face_profile import measure
+
+profile = measure(fit["face"], points, colours, skin, mouth_source="landmarks")
+tip_metres = profile["origin"] + profile["spacing"] * np.asarray(profile["nose"]["tip"])
+```
+
+- The midpoint between the eyes fixes X and Z. Nearby cheeks set depth. Express the other
+  lengths in units of eye spacing so that a change in the model's height leaves them comparable.
+- On three toy heads the centre between the eyes missed the actual nose. Sample the front of
+  the skin below the eyes. Report width at half the projection from the cheeks. Place the cheek
+  strips by face width for both the origin and the width. Fixed distances from close-set eyes
+  sampled the sides of a broad nose and understated its projection. Measure both cheeks on
+  their near surface. A patch of hair at the back can match the face in colour. Missing support
+  leaves width or projection unknown.
+- A painted mask can end at white whiskers. Look below that break for the chin. Taking the
+  lowest point of the right colour picked up a coat button on one toy. The lowest continuous
+  band that spans both sides of the face kept the button out on all three. Where a beard
+  covers the entire chin, leave the measurement unknown. A collar can sit close to a chin
+  that has already curved away from the camera.
+- Mark a mouth as `paint`, `landmarks`, `estimate` or `covered`. An estimated centre can guide a
+  rig while the real mouth stays hidden. An exposed width under a beard measures the visible
+  patch alone. Compare both profiles and the front before trusting the measurements.

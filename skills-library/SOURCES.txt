@@ -1,0 +1,15 @@
+6709678 https://github.com/appariciojunior/video-editor-skills
+03ceb42 https://github.com/bradautomates/claude-video
+43cfc56 https://github.com/browser-use/video-use
+a05717e https://github.com/digitalsamba/claude-code-video-toolkit
+0b96c47 https://github.com/elevenlabs/skills
+c8caf29 https://github.com/elsalvatore-sys/video-editor-plugin
+68660ae https://github.com/everyinc/product-launch-video
+d002845 https://github.com/fal-ai-community/skills
+f76b998 https://github.com/haidrrrry/claude-remotion-skill
+69b8f5f https://github.com/imtamiliniyan/claude-video-skills
+4a4f990 https://github.com/jordanrendric/claude-video-vision
+5aa7ec5 https://github.com/remotion-dev/skills
+c17ab30 https://github.com/vibegameengine/video-motion-craft
+94b1378 https://github.com/vincentwei1021/video-shotcraft
+b7968b4 https://github.com/zhuyansen/awesome-claude-video-skills
