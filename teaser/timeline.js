@@ -5,8 +5,9 @@ const DUR = 13.0, FPS = 60;
 
 // ---------------- palette ----------------
 const P = {
-  ruby: [.90, .10, .26], pom: [.58, .04, .17], burg: [.34, .03, .11], violet: [.40, .11, .80], deepV: [.13, .03, .26],
-  magenta: [.80, .27, .92], orange: [1.0, .50, .20], pink: [1.0, .45, .64], lilac: [.88, .76, 1.0], gold: [1.0, .78, .38],
+  violet: [.42, .12, .86], violetL: [.68, .32, .98], lilac: [.88, .72, 1.0], magenta: [.82, .27, .93], deepV: [.16, .04, .36],
+  pinkF: [.98, .56, .84], flameO: [1.0, .56, .20], flameY: [1.0, .84, .36], night: [.07, .02, .16],
+  bgV: [.30, .08, .66], bgM: [.60, .15, .78], bgD: [.17, .05, .42],
 };
 
 // ---------------- helpers ----------------
@@ -93,17 +94,84 @@ function orbit(t, i, cx, cy, ax, ay, sp) {
   return [cx + Math.sin(t * sp * (.7 + i * .13) + i * 2.1) * ax, cy + Math.cos(t * sp * (.6 + i * .11) + i * 1.3) * ay];
 }
 
+
+// ---------------- flames (the "Итоги" banner motif, drawn, not emoji) ----------------
+function flamePath(c, sway, tongue) {
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.bezierCurveTo(-.26, 0, -.42, -.17, -.42, -.39);
+  c.bezierCurveTo(-.42, -.52, -.36, -.62, -.29 + tongue, -.73);
+  c.bezierCurveTo(-.23, -.63, -.16, -.58, -.10, -.57);
+  c.bezierCurveTo(-.13, -.76, -.03, -.90, .06 + sway, -1.0);
+  c.bezierCurveTo(.22, -.83, .42, -.63, .42, -.39);
+  c.bezierCurveTo(.42, -.17, .26, 0, 0, 0);
+  c.closePath();
+}
+function flame(c, x, y, h, o = {}) {
+  const t = o.t || 0, s = o.seed || 0;
+  if (h < 2 || (o.a ?? 1) <= .01) return;
+  const sway = .07 * Math.sin(t * 5.3 + s) + .03 * Math.sin(t * 11.7 + s * 2);
+  const tongue = .04 * Math.sin(t * 7.1 + s * 3);
+  const fl = 1 + .045 * Math.sin(t * 9.3 + s) + .02 * Math.sin(t * 17 + s);
+  c.save();
+  c.globalAlpha = o.a ?? 1;
+  c.filter = o.blur > .5 ? `blur(${o.blur}px)` : 'none';
+  c.translate(x, y + h * .5); c.rotate(o.rot || 0); c.scale(h, h * fl);
+  c.shadowColor = 'rgba(255,120,70,.55)'; c.shadowBlur = h * .45;
+  flamePath(c, sway, tongue);
+  const g = c.createLinearGradient(0, 0, 0, -1);
+  g.addColorStop(0, '#ffe36b'); g.addColorStop(.38, '#ffbd3c'); g.addColorStop(.72, '#ff8c3c'); g.addColorStop(1, '#f58fd2');
+  c.fillStyle = g; c.fill();
+  c.shadowBlur = 0; c.shadowColor = 'transparent';
+  c.clip();
+  // warm core and a lilac bounce light from the violet surroundings
+  let r = c.createRadialGradient(-.04, -.24, 0, -.04, -.24, .34);
+  r.addColorStop(0, 'rgba(255,252,225,.85)'); r.addColorStop(1, 'rgba(255,240,200,0)');
+  c.fillStyle = r; c.fillRect(-1, -1.2, 2, 1.4);
+  r = c.createRadialGradient(.44, -.5, 0, .44, -.5, .36);
+  r.addColorStop(0, 'rgba(214,150,255,.75)'); r.addColorStop(1, 'rgba(214,150,255,0)');
+  c.fillStyle = r; c.fillRect(-1, -1.2, 2, 1.4);
+  r = c.createRadialGradient(-.42, -.62, 0, -.42, -.62, .3);
+  r.addColorStop(0, 'rgba(255,170,220,.55)'); r.addColorStop(1, 'rgba(255,170,220,0)');
+  c.fillStyle = r; c.fillRect(-1, -1.2, 2, 1.4);
+  c.restore();
+}
+// a set of flames placed in screen space, parallaxed by the camera zoom; far ones go behind the type
+function flames(list, t, opt = {}) {
+  const z = opt.z || 1, a = opt.a ?? 1;
+  for (const f of list) {
+    const [x0, y0, h0, d, seed] = f;
+    const k = Math.pow(z, .35 + d * .9);
+    const rise = (opt.rise || 0) * (40 + 60 * d) * t;
+    const x = CX + (x0 + 14 * Math.sin(t * .9 + seed) - CX) * k;
+    const y = CY + (y0 - rise + 10 * Math.cos(t * 1.1 + seed) - CY) * k;
+    const near = d > .5;
+    const c = near ? eng.ovl.ctx : eng.under.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    const pop = opt.pop ? opt.pop(f) : 1;
+    flame(c, x, y, h0 * k * pop, { t, seed, rot: .25 * Math.sin(seed * 3.7), blur: near ? 3 + d * 9 : 1.5 + (1 - d) * 3, a: a * (near ? .95 : .85) });
+    if (near) eng.used.ovl = true; else eng.used.under = true;
+  }
+}
+
 // ---------------- countdown 0–6 s ----------------
 const DIGITS = ['5', '4', '3', '2', '1'];
 const WORDS = ['ПЯТЬ', 'ЧЕТЫРЕ', 'ТРИ', 'ДВА', 'ОДИН'];
 const FILLS = [
-  [P.ruby, P.violet, P.pink, P.deepV],
-  [P.violet, P.magenta, P.lilac, P.pom],
-  [P.orange, P.pink, P.ruby, P.magenta],
-  [P.magenta, P.violet, P.ruby, P.orange],
-  [P.ruby, P.orange, P.pink, P.violet],
+  [P.violetL, P.magenta, P.lilac, P.violet],
+  [P.magenta, P.violetL, P.pinkF, P.lilac],
+  [P.lilac, P.violet, P.magenta, P.pinkF],
+  [P.violetL, P.pinkF, P.magenta, P.violet],
+  [P.magenta, P.violetL, P.lilac, P.violet],
 ];
-const DIG_H = 1500;
+const HOT = [P.flameO, P.flameY, P.pinkF, P.magenta];
+// flames around the numbers: [x, y, height, depth 0..1, seed]
+const F_CD = [[170, 1540, 120, .35, 1], [905, 1640, 170, .8, 2], [880, 360, 95, .25, 3], [140, 330, 70, .12, 4], [985, 1060, 58, .08, 5], [80, 980, 230, .95, 6]];
+function cdFlames(t, i, z, a) {
+  const mir = i % 2 ? (f => [W - f[0], f[1], f[2], f[3], f[4] + i * 1.7]) : (f => [f[0], f[1], f[2], f[3], f[4] + i * 1.7]);
+  flames(F_CD.map(mir), t, { z, a, rise: .4 });
+}
+const DIG_H = 1420;
 function digit(i, cam, o = {}) {
   const m = eng.mask.ctx;
   camT(m, cam);
@@ -134,17 +202,21 @@ function wordLabel(i, a, y = 1690) {
   const c = eng.ovl.ctx; c.setTransform(1, 0, 0, 1, 0, 0);
   label(c, WORDS[i], CX, y, 'center', 30, 22, a);
 }
+// violet atmosphere like the banner: deep violet, magenta light leaking in from the edges
 function bgGlow(t, k = 1) {
   setBlobs([
-    [...orbit(t, 0, 200, 1500, 220, 200, .5), 520, P.deepV],
-    [...orbit(t, 1, 900, 420, 200, 240, .45), 460, P.burg],
+    [...orbit(t, 0, 60, 1700, 160, 140, .5), 560, P.bgM],
+    [...orbit(t, 1, 1040, 260, 140, 160, .45), 520, P.bgV],
+    [...orbit(t, 2, 540, 960, 200, 260, .35), 620, P.bgD],
+    [...orbit(t, 3, 1000, 1500, 120, 160, .4), 380, P.bgV],
   ]);
-  eng.u.blobAmt = .55 * k; eng.u.blobSoft = .9;
+  eng.u.blobAmt = Math.min(1, .8 * k); eng.u.blobSoft = .95;
+  eng.u.shadow = .4; eng.u.halo = .75;
 }
 
 function countdown(t) {
   const u = eng.u, dt = 1 / FPS;
-  u.base = [.028, .010, .026];
+  u.base = [.075, .02, .17];
   bgGlow(t);
   if (t < 1.0) {
     // 5: lens settles from defocus, then the camera dives into the stroke
@@ -207,6 +279,7 @@ function countdown(t) {
   } else {
     pauseBeat(t);
   }
+  if (t < 5.4) cdFlames(t, Math.min(4, Math.floor(t)), u.cam[2], 1 - prog(t, 5.1, 5.35));
 }
 
 const HITS1 = [4.5, 4.75, 5.0, 5.125, 5.25, 5.375];
@@ -223,9 +296,10 @@ function one(t) {
   const sx = (1 + pulse) * lerp(1, .035, squeeze), sy = (1 + pulse) * lerp(1, 1.5, cIn(prog(t, 5.12, 5.42)));
   if (t < 4.12) digit(3, cam, { x: CX, y: CY, sx: 1.04, sy: 1.04, rot: -.02 });
   digit(4, cam, { x: CX + 1500, y: CY, sx, sy: sy * (1 - eIn(prog(t, 5.42, 5.5))) });
-  // the gradient rotates a quarter turn on every hit
-  setFill(FILLS[4], CX + 1500, CY, t + n * .9, 1, 560);
-  u.halo = .5 + 4 * pulse + 1.5 * squeeze;
+  // the gradient rotates a quarter turn on every hit and heats up towards flame colours
+  const heat = clamp((n + 2 * pulse) / 6);
+  setFill(FILLS[4].map((c, k) => mixC(c, HOT[k], heat)), CX + 1500, CY, t + n * .9, 1, 560);
+  u.halo = .75 + 4 * pulse + 1.5 * squeeze;
   u.softEdge = .35 + .4 * squeeze;
   bgGlow(t, 1 + n * .25);
   u.expo = 1 + 2.5 * pulse;
@@ -234,54 +308,65 @@ function one(t) {
 }
 
 function pauseBeat(t) {
-  const u = eng.u;
-  u.base = [.012, .005, .012];
-  u.blobAmt = 0;
-  // a single gradient seed breathing in the dark
-  const hb = .22 * decay(t, 5.62, 9) + .16 * decay(t, 5.8, 9);
-  const r = (60 + 160 * cOut(prog(t, 5.5, 5.65))) * (1 + hb) * lerp(1, .7, cIn(prog(t, 5.88, 6.0)));
-  setBlobs([[CX, CY - 40, r, P.ruby], [CX + 40, CY - 80, r * .7, P.magenta]]);
-  u.blobAmt = 1; u.blobSoft = .8;
+  const u = eng.u, dt = 1 / FPS;
+  u.base = [.05, .014, .11];
+  // the "1" collapses into a single flame that breathes on the two heartbeats, then rushes into the lens
+  const hb = .16 * decay(t, 5.62, 10) + .12 * decay(t, 5.8, 10);
+  const rush = q => Math.exp(Math.log(16) * eIn(prog(q, 5.84, 6.0)));
+  const h = 300 * backOut(prog(t, 5.5, 5.66), 2.2) * (1 + hb) * rush(t);
+  setBlobs([[CX, CY + 40, 260 + 380 * hb + 200 * prog(t, 5.5, 5.7), [.36, .10, .42]], [CX, CY + 320, 420, P.bgD]]);
+  u.blobAmt = .9 * prog(t, 5.48, 5.6); u.blobSoft = 1;
   const c = eng.ovl.ctx; c.setTransform(1, 0, 0, 1, 0, 0);
-  label(c, 'ГОТОВЫ?', CX, CY + 330, 'center', 34, 22, prog(t, 5.6, 5.7));
+  flame(c, CX, CY + 30, h, { t, seed: 9, blur: 1 + 30 * eIn(prog(t, 5.86, 6.0)) });
+  label(c, 'ГОТОВЫ?', CX, CY + 330, 'center', 34, 22, prog(t, 5.6, 5.7) * (1 - prog(t, 5.84, 5.9)));
   eng.used.ovl = true;
+  u.zb = clamp(Math.log(rush(t) / rush(t - dt)) * 3, 0, .7);
+  u.flash = .9 * eIn(prog(t, 5.9, 6.0)); u.flashC = [1, .78, .5];
 }
 
 // ---------------- drop 6–10 s ----------------
 const SLAMS = [
-  { text: 'ВАШИ', t: 6.0, liquid: false, blobs: [P.violet, P.ruby, P.magenta] },
-  { text: 'ИТОГИ', t: 6.5, liquid: true, blobs: [P.pom, P.orange, P.ruby] },
-  { text: '2026', t: 7.0, liquid: true, blobs: [P.deepV, P.violet, P.pink] },
-  { text: 'ГОДА', t: 7.5, liquid: false, blobs: [P.magenta, P.orange, P.violet] },
+  { text: 'ВАШИ', t: 6.0, liquid: false, blobs: [P.bgV, P.bgM, P.bgD] },
+  { text: 'ИТОГИ', t: 6.5, liquid: true, blobs: [P.bgM, P.bgV, P.bgD] },
+  { text: '2026', t: 7.0, liquid: true, blobs: [P.bgD, P.bgV, P.bgM] },
+  { text: 'ГОДА', t: 7.5, liquid: false, blobs: [P.bgV, P.bgD, P.bgM] },
 ];
-const BANNER_FILL = [P.lilac, P.pink, [1, .86, .62], P.magenta];
+// banner violet for "ИТОГИ 2026", moving softly inside the letters
+const BANNER_FILL = [[.80, .50, 1.0], [.64, .25, .98], [.92, .70, 1.0], [.74, .36, .99]];
 function dropBlobs(t, cols, burst) {
   const k = backOut(burst, 1.3);
   setBlobs([
-    [...orbit(t, 0, 260, 520, 180, 160, 1.1), 430 * k, cols[0]],
-    [...orbit(t, 1, 860, 760, 160, 200, 1.0), 380 * k, cols[1]],
-    [...orbit(t, 2, 380, 1350, 200, 180, .9), 460 * k, cols[2]],
-    [...orbit(t, 3, 820, 1520, 180, 160, 1.2), 340 * k, cols[0]],
-    [...orbit(t, 4, 540, 960, 260, 300, .8), 300 * k, cols[1]],
+    [...orbit(t, 0, 120, 380, 180, 160, 1.1), 470 * k, cols[0]],
+    [...orbit(t, 1, 980, 700, 160, 200, 1.0), 420 * k, cols[1]],
+    [...orbit(t, 2, 300, 1500, 200, 180, .9), 500 * k, cols[2]],
+    [...orbit(t, 3, 900, 1650, 180, 160, 1.2), 380 * k, cols[0]],
+    [...orbit(t, 4, 540, 960, 260, 300, .8), 340 * k, P.bgD],
   ]);
+}
+// flames rising through the frame during the drop and the lockup: [x, phase, height, depth, seed]
+const F_RISE = [[130, .05, 110, .3, 11], [940, .35, 150, .75, 12], [300, .62, 80, .15, 13], [820, .85, 95, .25, 14], [60, .5, 210, .92, 15], [1010, .12, 70, .1, 16], [560, .74, 60, .05, 17]];
+function riseFlames(t, z = 1, pop = 1, a = 1) {
+  const list = F_RISE.map(([x, ph, h, d, s]) => [x, 2080 - ((ph + (t - 6) * (.16 + .22 * d)) % 1) * 2400, h, d, s]);
+  flames(list, t, { z, a, pop: () => pop });
 }
 function whiteText(c, text, size, x, y, fn, a = 1) {
   c.save(); c.globalAlpha = a;
-  c.shadowColor = 'rgba(25,0,30,.35)'; c.shadowBlur = 50; c.shadowOffsetY = 8;
-  word(c, text, size, x, y, '#fff8f2', fn);
+  c.shadowColor = 'rgba(40,0,80,.5)'; c.shadowBlur = 60; c.shadowOffsetY = 6;
+  word(c, text, size, x, y, '#ffffff', fn);
   c.restore();
 }
 function drop(t) {
   const u = eng.u;
   const w = SLAMS[Math.min(3, Math.floor((t - 6) / .5))];
-  u.base = [.05, .015, .06];
+  u.base = [.07, .02, .16];
   dropBlobs(t, w.blobs, prog(t, w.t, w.t + .4));
-  u.blobAmt = 1; u.blobSoft = .75;
-  u.flash = (w.t === 6.0 ? .8 : .25) * decay(t, w.t, 9); u.flashC = [1, .95, 1];
+  u.blobAmt = 1; u.blobSoft = .85;
+  u.flash = (w.t === 6.0 ? .9 : .22) * decay(t, w.t, 9); u.flashC = w.t === 6.0 ? [1, .78, .5] : [.95, .85, 1];
   const s = sizeForW(w.text, 960);
   const sc = lerp(1.35, 1, eOut(prog(t, w.t, w.t + .45)));
   u.defocus = .03 * (1 - eOut(prog(t, w.t, w.t + .3)));
   u.zb = .25 * decay(t, w.t, 12);
+  riseFlames(t, 1, 1 + .3 * decay(t, w.t, 7));
   const fn = i => ({ dy: 260 * (1 - eOut(prog(t, w.t + i * .03, w.t + i * .03 + .38))), a: prog(t, w.t + i * .03, w.t + i * .03 + .12) });
   if (w.liquid) {
     const m = eng.mask.ctx; m.setTransform(1, 0, 0, 1, 0, 0);
@@ -289,7 +374,7 @@ function drop(t) {
     word(m, w.text, s, CX, CY, '#fff', fn);
     eng.used.mask = true;
     setFill(BANNER_FILL, CX, CY, t * 1.4, 1, 520);
-    u.softEdge = .15; u.halo = .2; u.shadow = .55;
+    u.softEdge = .12; u.halo = .35; u.shadow = .6; u.rim = .5;
   } else {
     const c = eng.ovl.ctx; c.setTransform(1, 0, 0, 1, 0, 0);
     c.translate(CX, CY); c.scale(sc, sc); c.translate(-CX, -CY);
@@ -314,7 +399,7 @@ function lockLayout() {
 function lockup(t) {
   if (!LOCK_L) lockLayout();
   const u = eng.u, dt = 1 / FPS;
-  u.base = [.05, .015, .06];
+  u.base = [.07, .02, .16];
   // zoom through the "0" of 2026 into the end card
   const zf = q => Math.exp(Math.log(40) * eIn(prog(q, 9.55, 10.0)));
   const z = zf(t) * lerp(1, 1.04, prog(t, 8, 9.6));
@@ -322,11 +407,12 @@ function lockup(t) {
   const cam = [lerp(CX, LOCK_L.zero[0], m), lerp(CY, LOCK_L.zero[1], m), z, 0];
   u.cam = cam;
   u.zb = clamp(Math.log(zf(t) / zf(t - dt)) * 3, 0, .7);
-  dropBlobs(t, [P.violet, P.ruby, P.magenta], 1);
-  u.blobAmt = lerp(1, .8, prog(t, 8, 8.5)); u.blobSoft = .8;
-  u.flash = .3 * decay(t, 8.0, 8);
+  dropBlobs(t, [P.bgV, P.bgM, P.bgD], 1);
+  u.blobAmt = 1; u.blobSoft = .85;
+  u.flash = .3 * decay(t, 8.0, 8); u.flashC = [.95, .85, 1];
   setFill(BANNER_FILL, CX, CY, t * 1.4, 1, 520);
-  u.softEdge = .15; u.halo = .2; u.shadow = .5;
+  u.softEdge = .12; u.halo = .35; u.shadow = .6; u.rim = .5;
+  riseFlames(t, z, 1 + .3 * decay(t, 8.0, 7));
   const mc = eng.mask.ctx, c = eng.ovl.ctx;
   camT(mc, cam); camT(c, cam);
   LOCK_L.ls.forEach((l, i) => {
@@ -342,19 +428,22 @@ function lockup(t) {
 const MARK = new Path2D('M35 30 38 14l7 8 5-13 5 13 7-8 3 16Z M14 62a36 36 0 0 1 72 0v34a6 6 0 0 1-6 6H50a36 36 0 0 1-36-36v-4Z M66 63a15 15 0 0 0-30 0a15 15 0 0 0 15 15H66Z');
 function endCard(t) {
   const u = eng.u, dt = 1 / FPS;
-  u.base = [.10, .03, .18];
+  u.base = [.08, .022, .18];
   // continue the forward motion from the zoom-through, settling
   const zf = q => lerp(1.5, 1, eOut(prog(q, 10.0, 10.8)));
   u.cam = [CX, CY, zf(t), 0];
   u.zb = clamp(Math.log(zf(t - dt) / zf(t)) * 3, 0, .5);
   setBlobs([
-    [...orbit(t, 0, 160, 420, 160, 140, .5), 520, P.magenta],
-    [...orbit(t, 1, 940, 700, 140, 180, .45), 460, P.violet],
-    [...orbit(t, 2, 200, 1500, 160, 160, .4), 500, P.violet],
-    [...orbit(t, 3, 920, 1600, 160, 140, .55), 420, P.ruby],
+    [...orbit(t, 0, 80, 300, 160, 140, .5), 560, P.bgM],
+    [...orbit(t, 1, 1000, 760, 140, 180, .45), 500, P.bgV],
+    [...orbit(t, 2, 160, 1560, 160, 160, .4), 540, P.bgV],
+    [...orbit(t, 3, 960, 1700, 160, 140, .55), 460, P.bgM],
+    [...orbit(t, 4, 540, 1000, 200, 200, .3), 520, P.bgD],
   ]);
-  u.blobAmt = .9; u.blobSoft = .9;
+  u.blobAmt = 1; u.blobSoft = .95;
   u.vig = .5;
+  u.flash = .5 * decay(t, 10.0, 7); u.flashC = [.95, .85, 1];
+  flames([[150, 1560, 120, .35, 21], [930, 1700, 170, .8, 22], [900, 380, 90, .2, 23], [160, 260, 66, .12, 24]], t, { z: zf(t), rise: .5, a: prog(t, 10.0, 10.3) });
   const c = eng.ovl.ctx; c.setTransform(1, 0, 0, 1, 0, 0);
   const lines = [{ text: 'ОБНОВИТЕ', t: 10.05 }, { text: 'ПРИЛОЖЕНИЕ', t: 10.25 }];
   const L = lines.map(l => { const s = sizeForW(l.text, 900); return { ...l, s, b: box(l.text, s) }; });

@@ -24,7 +24,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
 `;
 
 const FS_SCENE = COMMON + `
-uniform sampler2D uMask, uBlurS, uBlurL, uOvl;
+uniform sampler2D uMask, uBlurS, uBlurL, uOvl, uUnder;
 uniform vec4 uCam;                 // focus x,y (px), zoom, rot
 uniform vec3 uBase;
 uniform float uBlobAmt, uBlobSoft;
@@ -32,7 +32,7 @@ uniform vec3 uBlobP[6];            // x, y (world px), radius
 uniform vec3 uBlobC[6];
 uniform vec3 uFillC[4];
 uniform vec2 uFillP[4];            // world px
-uniform float uSoftEdge, uHalo, uRim, uShadow, uMaskOn, uOvlOn;
+uniform float uSoftEdge, uHalo, uRim, uShadow, uMaskOn, uOvlOn, uUnderOn;
 
 vec2 toWorld(vec2 px){
   vec2 d = (px - uRes*.5)/uCam.z;
@@ -73,6 +73,10 @@ void main(){
     // lighter core, darker falloff: reads as a soft volume, not a flat disc
     bc *= .75 + .35*smoothstep(1., 3., f);
     col = mix(col, bc, a*uBlobAmt);
+  }
+  if (uUnderOn > .5){
+    vec4 un = texture(uUnder, uv);
+    col = col*(1. - un.a) + un.rgb;
   }
   if (uMaskOn > .5){
     float m = texture(uMask, uv).r;
@@ -126,12 +130,12 @@ void main(){
 class Engine {
   constructor(canvas) {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
-    this.mask = mkCanvas(W, H); this.blurS = mkCanvas(W / 2, H / 2); this.blurL = mkCanvas(W / 4, H / 4); this.ovl = mkCanvas(W, H);
+    this.mask = mkCanvas(W, H); this.blurS = mkCanvas(W / 2, H / 2); this.blurL = mkCanvas(W / 4, H / 4); this.ovl = mkCanvas(W, H); this.under = mkCanvas(W, H);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     this.pScene = this.prog(FS_SCENE); this.pPost = this.prog(FS_POST);
-    this.tex = {}; for (const k of ['mask', 'blurS', 'blurL', 'ovl']) this.tex[k] = this.mkTex();
+    this.tex = {}; for (const k of ['mask', 'blurS', 'blurL', 'ovl', 'under']) this.tex[k] = this.mkTex();
     this.sceneTex = this.mkTex();
     gl.bindTexture(gl.TEXTURE_2D, this.sceneTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -170,9 +174,9 @@ class Engine {
       fillC: new Float32Array(12), fillP: new Float32Array(8), softEdge: .35, halo: .5, rim: .4, shadow: 0,
       zb: 0, zc: [.5, .5], db: [0, 0], defocus: 0, expo: 1, grain: .045, vig: .45, flash: 0, flashC: [1, 1, 1],
     };
-    this.used = { mask: false, ovl: false };
+    this.used = { mask: false, ovl: false, under: false };
     const m = this.mask.ctx; m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.fillStyle = '#000'; m.fillRect(0, 0, W, H);
-    const o = this.ovl.ctx; o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.clearRect(0, 0, W, H);
+    for (const c of [this.ovl.ctx, this.under.ctx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.filter = 'none'; c.clearRect(0, 0, W, H); }
   }
   upload(k, cv, premul) {
     const gl = this.gl;
@@ -200,10 +204,11 @@ class Engine {
       this.upload('mask', this.mask.cv); this.upload('blurS', this.blurS.cv); this.upload('blurL', this.blurL.cv);
     }
     if (this.used.ovl) this.upload('ovl', this.ovl.cv, true);
+    if (this.used.under) this.upload('under', this.under.cv, true);
     let p = this.pScene;
     gl.useProgram(p); gl.bindVertexArray(p.vao);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, W, H);
-    ['mask', 'blurS', 'blurL', 'ovl'].forEach((k, i) => {
+    ['mask', 'blurS', 'blurL', 'ovl', 'under'].forEach((k, i) => {
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[k]);
       if (!(k in p.loc)) p.loc[k] = gl.getUniformLocation(p, 'u' + k[0].toUpperCase() + k.slice(1));
       gl.uniform1i(p.loc[k], i);
@@ -214,7 +219,7 @@ class Engine {
     gl.uniform3fv(gl.getUniformLocation(p, 'uBlobP'), u.blobP); gl.uniform3fv(gl.getUniformLocation(p, 'uBlobC'), u.blobC);
     gl.uniform3fv(gl.getUniformLocation(p, 'uFillC'), u.fillC); gl.uniform2fv(gl.getUniformLocation(p, 'uFillP'), u.fillP);
     S('uSoftEdge', u.softEdge); S('uHalo', u.halo); S('uRim', u.rim); S('uShadow', u.shadow);
-    S('uMaskOn', this.used.mask ? 1 : 0); S('uOvlOn', this.used.ovl ? 1 : 0);
+    S('uMaskOn', this.used.mask ? 1 : 0); S('uOvlOn', this.used.ovl ? 1 : 0); S('uUnderOn', this.used.under ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     p = this.pPost;
     gl.useProgram(p); gl.bindVertexArray(p.vao);
