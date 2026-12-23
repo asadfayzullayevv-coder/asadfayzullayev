@@ -1,0 +1,20 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--disable-webgl'])
+ t=b.new_page(viewport={'width':390,'height':844})
+ t.on('pageerror',lambda e:print('error',e))
+ t.context.set_offline(True)
+ t.route('**/*',lambda r:r.fulfill(path='../Ferrari-458.html',content_type='text/html') if r.request.is_navigation_request() else r.abort())
+ t.goto('http://127.0.0.1:3000/offline')
+ t.wait_for_function("document.querySelector('.software')?.width>300")
+ t.evaluate("""()=>{window.framesSeen=0;function f(){++window.framesSeen;if(document.querySelector('.intro'))requestAnimationFrame(f)}requestAnimationFrame(f)}""")
+ t.wait_for_function("parseFloat(document.querySelector('.track').style.transform.slice(7))>.67")
+ t.screenshot(path='ferrari/motion.png')
+ t.wait_for_function("!document.querySelector('.intro')")
+ print(t.evaluate('()=>framesSeen'),flush=True)
+ t.wait_for_timeout(950)
+ t.locator('#surface').click();t.wait_for_timeout(1200)
+ t.screenshot(path='ferrari/services.png')
+ print('services',t.locator('.service-grid button').count(),flush=True)
+ b.close()

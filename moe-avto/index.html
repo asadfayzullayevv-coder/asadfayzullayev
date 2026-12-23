@@ -1,0 +1,46 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8f9297"><title>Моё авто · ANORBANK</title>
+<meta name="claude:search" content="Интерактивное демо раздела «Моё авто»: красный Ferrari 458 Spider в 3D-студии. Машину можно вращать, открыть дверь, включить фары, сменить цвет и номер. Есть заправки, парковка, мойка, ТО, расходы и страховка с условными данными. 3D car configurator and garage app.">
+<link rel="icon" href="./mark.svg">
+</head>
+<body>
+<main id="garage" class="intro" data-mode="home">
+ <canvas id="model"></canvas>
+ <div id="vehicle"><button id="surface" data-act="full" aria-label="Осмотреть автомобиль. Поворачивайте его движением пальца"></button></div>
+ <header>
+  <button class="who" data-act="car" aria-label="Мои авто"><h1>Ferrari 458 Spider</h1><i data-icon="chevron-down"></i></button>
+  <button class="round" data-act="more" aria-label="Меню" data-icon="ellipsis"></button>
+  <button class="plate" data-act="edit" aria-label="Изменить номер"></button>
+ </header>
+ <div class="console" role="toolbar" aria-label="Автомобиль">
+  <button data-act="full"><i data-icon="orbit"></i>Осмотр</button>
+  <button data-act="tune"><i data-icon="palette"></i>Тюнинг</button>
+  <button data-act="light" class="headlights" aria-pressed="false"><i data-icon="beam"></i>Фары</button>
+ </div>
+ <section class="sheet home" aria-label="Сводка по автомобилю">
+  <div id="stats"></div>
+  <nav class="quick">
+   <button data-act="stations"><i data-icon="fuel"></i>АЗС</button>
+   <button data-act="park"><i data-icon="circle-parking"></i>Парковка</button>
+   <button data-act="wash"><i data-icon="droplets"></i>Мойка</button>
+   <button data-act="services"><i data-icon="layout-grid"></i>Услуги</button>
+  </nav>
+ </section>
+ <section class="inspector" hidden>
+  <button data-act="back" aria-label="Закрыть осмотр" class="round" data-icon="x"></button>
+  <div class="console" role="toolbar" aria-label="Осмотр">
+   <button data-act="spin" aria-pressed="false"><i data-icon="orbit"></i>Вокруг</button>
+   <button data-act="door" aria-pressed="false"><i data-icon="door"></i>Дверь</button>
+   <button data-act="steer" aria-pressed="false"><i data-icon="steering"></i>Руль</button>
+   <button data-act="light" aria-pressed="false"><i data-icon="beam"></i>Фары</button>
+  </div>
+ </section>
+ <section id="panel" class="sheet" aria-live="polite"></section>
+ <div id="toast" role="status"></div>
+ <dialog id="modal" class="sheet"></dialog>
+ <div class="opening"><button data-act="pause">Пауза</button><button data-act="skip">Пропустить</button><div class="track"></div></div>
+ <div id="issue" hidden role="alert">Не удалось загрузить модель. Обновите страницу.</div>
+</main>
+<script type="module" src="/src/app.js"></script>
+</body></html>
