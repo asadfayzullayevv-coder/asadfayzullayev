@@ -30,19 +30,74 @@ vec3 roomNight(vec3 d){
  }
  return mix(vec3(.010,.011,.014),c,smoothstep(-.03,.01,d.y));
 }`
+// Outdoor backdrops: a cold morning under the Chimgan ridge, and a desert evening.
+const SCENERY=`
+float sh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh(i),sh(i+vec2(1,0)),f.x),mix(sh(i+vec2(0,1)),sh(i+1.),f.x),f.y);}
+float ridge(vec2 a,float f,float s){float v=0.,w=.5;vec2 p=a*f+s;for(int i=0;i<6;i++){v+=w*(1.-abs(2.*sn(p)-1.));p=p*2.07+3.1;w*=.48;}return v;}
+float hills(vec2 a,float f,float s){vec2 p=a*f+s;return sn(p)*.65+sn(p*2.3)*.25+sn(p*6.1)*.07;}
+// rock faces: height of the folds and how the sun lies on them
+vec2 cliff(vec2 q){float a=ridge(q,1.,3.),b=ridge(q+vec2(.045,.055),1.,3.);return vec2(a,clamp((a-b)*3.2,-1.,1.));}
+vec2 folds(vec3 d,float k){float u=atan(d.x,d.z),v=atan(-d.x,-d.z),e=d.y,m=smoothstep(2.4,3.1,abs(u));vec2 s=vec2(9.+k*7.,20.+k*16.);
+ vec2 p=vec2(u*s.x+e*s.y*.5,e*s.y+k*9.),q=vec2(v*s.x+e*s.y*.5+31.,e*s.y+k*9.);return m<.001?cliff(p):m>.999?cliff(q):mix(cliff(p),cliff(q),m);}
+vec3 haze(float warm,float night){return mix(mix(vec3(.52,.66,.78),vec3(.98,.50,.27),warm),mix(vec3(.030,.044,.075),vec3(.060,.040,.060),warm),night);}
+vec3 scenery(vec3 d,float warm,float night){
+ float e=d.y;vec2 a=normalize(d.xz+1e-5);vec3 hz=haze(warm,night);
+ vec3 zen=mix(mix(vec3(.075,.21,.50),vec3(.17,.19,.40),warm),vec3(.004,.007,.018),night);
+ vec3 c=mix(hz,zen,pow(clamp(e*1.35,0.,1.),.62));
+ vec3 sd=normalize(vec3(.55,.075,.83));float s=max(dot(d,sd),0.);
+ c+=mix(vec3(1.,.82,.55)*(.30*pow(s,6.)+.5*pow(s,60.)),vec3(1.,.42,.12)*(.55*pow(s,5.)+1.1*pow(s,90.)),warm)*(1.-night);
+ vec2 cp=d.xz/(e+.10)*vec2(1.1,1.5);float cn=0.,cw=.5;for(int i=0;i<6;i++){cn+=cw*sn(cp+7.);cp=cp*2.1+vec2(1.7,9.2);cw*=.5;}float cl=smoothstep(.53,.80,cn)*smoothstep(.03,.20,e)*1.35;
+ c=mix(c,mix(mix(vec3(.92,.94,.96),vec3(1.,.56,.40),warm),vec3(.03,.035,.05),night),clamp(cl*.55,0.,.8));
+ if(night>.01&&e>0.){vec2 g=vec2(atan(d.x,d.z)*70.,e*95.);float r=sh(floor(g));vec2 q=fract(g)-.5;c+=night*vec3(.8,.88,1.)*step(.955,r)*exp(-dot(q,q)*70.)*smoothstep(.08,.3,e)*(.3+1.4*sh(floor(g)+9.));}
+ for(int i=0;i<3;i++){
+  float k=float(i),h,h2;
+  if(warm<.5){float f=2.1+k*1.1,b=k<.5?.150:k<1.5?.066:.024,m=k<.5?.33:k<1.5?.125:.040;
+   h=(ridge(a,f,k*5.3+2.)-.62)*m*1.5+b;h2=(ridge(normalize(a+vec2(-a.y,a.x)*.012),f,k*5.3+2.)-.62)*m*1.5+b;}
+  else{float f=1.6+k*1.3,b=k<.5?.020:k<1.5?.004:-.012,m=.055-k*.012;h=hills(a,f,k*7.+1.)*m+b;h2=hills(normalize(a+vec2(-a.y,a.x)*.02),f,k*7.+1.)*m+b;}
+  float aa=max(fwidth(e)*1.2,.0008),in_=1.-smoothstep(h-aa,h+aa,e);
+  float slope=clamp((h-h2)*(warm<.5?26.:22.),-1.,1.),lum=.62+.38*slope;
+  vec2 fo=folds(d,k);float tex=fo.x;slope=clamp(slope*.55+fo.y*.85,-1.,1.);lum=.60+.46*slope;
+  vec3 rock=warm<.5?(k<.5?vec3(.13,.18,.28):k<1.5?vec3(.065,.115,.125):vec3(.035,.068,.036)):mix(vec3(.62,.29,.15),vec3(.33,.13,.085),k*.5);
+  rock*=lum*(.70+.55*tex);
+  if(warm<.5&&k<.5){float sn0=smoothstep(.085,.135,e+(tex-.55)*.11+slope*.022);rock=mix(rock,vec3(.86,.92,1.02)*(.66+.42*slope+.12*tex),sn0);}
+  if(warm<.5&&k>.5&&k<1.5)rock=mix(rock,vec3(.74,.80,.88)*(.6+.35*slope),smoothstep(.62,.80,tex)*.35*smoothstep(.03,.09,e));
+  rock=mix(rock,rock*vec3(.045,.065,.115),night);
+  float fog=exp(-max(e,0.)*(k<.5?17.:k<1.5?34.:60.))*(k<.5?.72:k<1.5?.58:.42);fog=max(fog,.93*smoothstep(.022,.002,e));
+  c=mix(c,mix(rock,hz,clamp(fog,0.,1.)),in_);
+ }
+ if(night>.01){vec2 g=vec2(atan(d.x,d.z)*230.,e*330.);float r=sh(floor(g));vec2 q=fract(g)-.5;c+=night*vec3(1.,.62,.28)*step(.86,r)*exp(-dot(q,q)*34.)*smoothstep(.026,.006,e)*smoothstep(.0008,.003,e)*(.5+sh(floor(g)+3.));}
+ return c;
+}`
+const OUTROOM=`vec3 outRoom(vec3 d,float warm,float night){
+ vec3 c=scenery(vec3(d.x,max(d.y,.002),d.z),warm,night);c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*mix(vec3(1.02,1.,.97),vec3(1.1,.95,.86),warm),.55*(1.-night));
+ vec3 r=mix(roomDay(d)*mix(vec3(1.),vec3(1.10,.94,.84),warm),roomNight(d),night);
+ return mix(r,c,mix(.42,.5,night)*smoothstep(-.02,.03,d.y));
+}`
+// The view is painted once into a panorama, so that it costs one lookup per pixel afterwards.
+const PANO=`uniform sampler2D panoDay,panoNight;
+vec3 view(vec3 d,float lod){vec2 q=vec2(atan(d.x,d.z)/6.283185+.5,sqrt(clamp(d.y,0.,1.)));
+ vec3 a=textureLod(panoDay,q,lod).rgb,b=textureLod(panoNight,q,lod).rgb;a*=a*2.;b*=b*2.;return mix(a,b,night);}`
+const quick=location.search.includes('quick=1') // tests only
 export function lighting(gl){
  const pm=new T.PMREMGenerator(gl)
  const bake=fn=>{
   const s=new T.Scene()
   const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
    vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:'varying vec3 d;'+ROOM+'void main(){gl_FragColor=vec4('+fn+'(normalize(d)),1.);}'})
+   fragmentShader:'varying vec3 d;'+ROOM+SCENERY+OUTROOM+'void main(){gl_FragColor=vec4('+fn+',1.);}'})
   s.add(new T.Mesh(new T.SphereGeometry(10,48,24),m))
-  return pm.fromScene(s,0,.1,50,{size:512}).texture
+  return pm.fromScene(s,0,.1,50,{size:quick?64:512}).texture
  }
- const out={day:bake('roomDay'),night:bake('roomNight')}
- pm.dispose()
- return out
+ // each place is baked when it is first shown
+ const paint=(warm,night)=>{
+  const t=new T.WebGLRenderTarget(quick?512:4096,quick?128:1024,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.RepeatWrapping,depthBuffer:false})
+  const m=new T.ShaderMaterial({depthTest:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:SCENERY+'varying vec2 q;void main(){float e=q.y*q.y,a=(q.x-.5)*6.283185,r=sqrt(1.-e*e);gl_FragColor=vec4(sqrt(clamp(scenery(vec3(sin(a)*r,e,cos(a)*r),'+warm+','+night+')*.5,0.,1.)),1.);}'})
+  const s=new T.Scene();s.add(new T.Mesh(new T.PlaneGeometry(2,2),m));s.children[0].frustumCulled=false
+  gl.setRenderTarget(t);gl.render(s,new T.Camera());gl.setRenderTarget(null);m.dispose();return t.texture
+ }
+ const done={},n='normalize(d)'
+ return place=>done[place]??=place==='studio'?{day:bake('roomDay('+n+')'),night:bake('roomNight('+n+')')}:{day:bake('outRoom('+n+','+(place==='desert'?'1.':'0.')+',0.)'),night:bake('outRoom('+n+','+(place==='desert'?'1.':'0.')+',1.)'),view:[paint(place==='desert'?'1.':'0.','0.'),paint(place==='desert'?'1.':'0.','1.')]}
 }
 
 // Occlusion of the floor by the car: lowest surface above each cell, blurred by its height.
@@ -102,7 +157,7 @@ export function contactShadow(root){
 }
 
 export const shared={
- envNight:{value:null},night:{value:0},level:{value:1},mirror:{value:0},
+ out_:{value:0},panoDay:{value:null},panoNight:{value:null},clock:{value:0},warm:{value:0},envNight:{value:null},night:{value:0},level:{value:1},mirror:{value:0},
  shadowMap:{value:null},travel:{value:0},lamp:{value:new T.Color()},run:{value:0},tail:{value:0},
  lampAt:{value:new T.Vector2(.70,-1.95)},tailAt:{value:new T.Vector2(.72,2.35)},
  refl:{value:null},resolution:{value:new T.Vector2(1,1)},eye:{value:new T.Vector3()}
@@ -113,7 +168,7 @@ vec3 room(vec3 d,float r){
  d.y*=1.-2.*mirror;
  vec3 c=vec3(0.);
  if(night<.999)c+=textureCubeUV(envMap,d,r).rgb*(1.-night);
- if(night>.001)c+=textureCubeUV(envNight,d,r).rgb*night;
+ if(night>.001)c+=textureCubeUV(envNight,d,r).rgb*night*2.1;
  // what the panel sees below the horizon is the floor, dark where the car shades it
  if(d.y<-.02){
   vec2 hit=vWorld.xz+d.xz*(abs(vWorld.y)/-d.y);
@@ -161,15 +216,14 @@ export function inRoom(mat,{baked=false,detail='',glass=false}={}){
 
 export function floor(){
  const vs='varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}'
- const wall=`
- uniform float night,level;
+ const wall=`uniform float night,level,out_,warm;`+PANO+`
  vec3 wall(float e){
   vec3 day=mix(vec3(.47,.482,.50),vec3(.20,.208,.225),smoothstep(-.03,.50,e));
   vec3 dark=mix(vec3(.020,.023,.029),vec3(.0045,.005,.0075),smoothstep(-.05,.42,e));
   return mix(day,dark,night)*level;
  }`
  const ground=new T.ShaderMaterial({uniforms:shared,vertexShader:vs,fragmentShader:`
- varying vec3 w;uniform sampler2D refl,shadowMap;uniform vec2 resolution,lampAt,tailAt;uniform vec3 eye,lamp;uniform float travel,run,tail;`+wall+`
+ varying vec3 w;uniform sampler2D refl,shadowMap;uniform vec2 resolution,lampAt,tailAt;uniform vec3 eye,lamp;uniform float travel,run,tail,clock;`+wall+`
  float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.13+7.7;a*=.5;}return s;}
@@ -212,9 +266,31 @@ export function floor(){
   m/=tw;
   float gloss=clamp(fres*1.15+mix(.13,.17,night),0.,.7)*(.72+.45*n);
   vec3 ambient=wall(.1);
+  if(out_>.5){
+   // a stone terrace over still water: the view lies in both
+   vec2 slab=abs(w.xz-vec2(0.,.2))-vec2(5.4,6.6);float edge=max(slab.x,slab.y);
+   float wet=smoothstep(.40,.60,n);
+   vec3 base=mix(mix(vec3(.205,.212,.22),vec3(.25,.165,.12),warm),vec3(.013,.016,.024),night)*(.78+.30*n+.18*fine)*(1.-.4*joint);
+   vec3 rd=normalize(vec3(v.x+(fine-.47)*.03,-v.y,v.z));
+   vec3 mir=view(rd,mix(4.6,2.2,wet));
+   float k=clamp(fres*mix(.75,1.15,wet)+mix(.05,.13,wet),0.,.8);
+   vec3 stone=mix(base,mir,k*(1.-m.a))*mix(1.-.88*s,1.-.80*s,night)+m.rgb*k*.95;
+   vec3 lampsOnly=c-mix(day,dark,night)*level*(1.-.42*joint)*mix(1.-.87*s,1.-.80*s,night);
+   // water: long lazy ripples, finer with distance
+   float t=clock*.35;vec2 p=w.xz*vec2(.22,.5);
+   float wv=(noise(p+vec2(t,t*.3))-.5)+.5*(noise(p*2.7-vec2(t*1.3,0.))-.5)+.25*(noise(p*6.3+t)-.5)*smoothstep(60.,8.,dist);
+   vec3 rw=normalize(vec3(v.x+wv*.02,max(.002,-v.y*(1.+wv*.9)+wv*.018),v.z));
+   vec3 deep=mix(mix(vec3(.030,.085,.095),vec3(.09,.045,.05),warm),vec3(.003,.006,.012),night);
+   float fw2=.10+.90*pow(1.-max(-v.y,0.),4.);
+   float dim=smoothstep(8.,55.,dist);vec3 water=mix(deep,view(rw,1.+4.2*dim),clamp(fw2,0.,.94)*(1.-.12*dim));
+   float px2=max(fwidth(edge),.004);
+   vec3 lip=mix(mix(vec3(.42),vec3(.5,.32,.22),warm),vec3(.02,.025,.035),night);
+   vec3 g=mix(stone+max(lampsOnly,0.),lip,smoothstep(-.10-px2,-.10,edge)*.6);
+   c=mix(g,water*(1.-.55*exp(-edge*1.6)),smoothstep(-px2,px2,edge))*level;
+  }else{
   c+=(m.rgb-ambient*m.a)*gloss*(m.a>0.?1.:0.);
   c=max(c,vec3(0.));
-  c=mix(c,wall(v.y),smoothstep(4.5,17.,r));
+  c=mix(c,wall(v.y),smoothstep(4.5,17.,r));}
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -222,7 +298,7 @@ export function floor(){
  }`})
  const dome=new T.ShaderMaterial({uniforms:shared,side:T.BackSide,depthWrite:false,vertexShader:vs,fragmentShader:'varying vec3 w;uniform vec3 eye;'+wall+`
  float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
- void main(){gl_FragColor=vec4(wall(normalize(w-eye).y),1.);
+ void main(){vec3 d=normalize(w-eye);gl_FragColor=vec4(out_>.5?view(d,0.)*level:wall(d.y),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(hash(gl_FragCoord.xy)-.5)/255.;}`})

@@ -4,7 +4,9 @@ import {lighting,contactShadow,inRoom,floor,shared} from './studio.js'
 import {fleetCar} from './fleet.js'
 import * as T from 'three'
 export const files=['./mesh/458.bin']
-const paints=[0xa90309,0x0b0d11,0xe9eae8,0xf7a600],alloys=[0x9ea3aa,0xe6e8ea,0xb07c45,0x33353b],leds=[0xd6e8ff,0xffd9a0,0x8fe6ff,0xdcc0ff]
+// The owner's car and its paints; the Ferrari from the rental park keeps its own red.
+export const OWN='song'
+const paints=[0x174a86,0xeceeee,0x62696f,0x0b0d11],flake=[.42,.05,.5,.35],alloys=[0x9ea3aa,0xe6e8ea,0xb07c45,0x33353b],leds=[0xd6e8ff,0xffd9a0,0x8fe6ff,0xdcc0ff]
 const V=(...args)=>new T.Vector3(...args)
 export const rad=Math.PI/180
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -187,14 +189,15 @@ export async function create(canvas){
  }
  emblems(parts,hull,anchors)
  const plate=plateTexture(),plateShape=new T.PlaneGeometry(.52,.112)
- let gl,room,external=null,entry=null,target,ownShadow,guest=null
+ let base=null,wrap=null,tint=null
+ let gl,room,pick,external=null,entry=null,target,ownShadow,guest=null
  const guests=new Map(),guestPlate=plateTexture()
  const glows=[]
  if(context){
   guestPlate.write('01A000AA')
   gl=new T.WebGLRenderer({canvas,context,antialias:true})
   gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.02
-  room=lighting(gl)
+  const rooms=lighting(gl);room=rooms('studio');pick=rooms
   shared.envNight.value=room.night
   shared.shadowMap.value=ownShadow=contactShadow(car)
   scene.environment=room.day
@@ -207,7 +210,7 @@ export async function create(canvas){
   for(const k of [-1,1])for(const front of [true,false]){
    const s=new T.Sprite(new T.SpriteMaterial({map:tex,blending:T.AdditiveBlending,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}))
    s.userData.home=[k*(front?.675:.768),front?.609:.873,front?-1.87:2.05]
-   Object.assign(s.userData,{k,front,noShadow:true});glows.push(s);hull.add(s)
+   Object.assign(s.userData,{k,front,noShadow:true});s.position.set(...s.userData.home);glows.push(s);hull.add(s)
   }
  }
  const stage=context?floor():null
@@ -246,38 +249,52 @@ export async function create(canvas){
   return guests.get(id)
  }
  async function stand(id,look={}){
-  const next=await bring(id)
-  guest=next
+  const next=id==='ferrari'?null:await bring(id??(external?null:OWN))
+  guest=next;base=!id&&next
   const at=guest?[guest.lamp??[.62,.66,-1.9],guest.tail??[.68,.86,2.05]]:[[.675,.609,-1.87],[.768,.873,2.05]]
   for(const s of glows){const {k,front,home}=s.userData,p=at[front?0:1];s.position.set(k*p[0],p[1],p[2]+(guest?(front?-.05:.05):0));(guest?.hull??hull).add(s)}
   shared.lampAt.value.set(at[0][0],at[0][2]-.08);shared.tailAt.value.set(at[1][0],at[1][2]+.3)
   if(guest){
-   ;(guest.mats.atlas??guest.mats.body).color.set(look.paint??'#e9eae8')
-   const m=guest.mats.atlas??guest.mats.body;m.metalness=look.metal??.3
-   guest.mats.alloy.color.set(look.alloy??'#9ea3aa');guestPlate.write(look.plate??'01A000AA')
+   const m=guest.mats.atlas??guest.mats.body;m.color.set(look.paint??'#e9eae8');m.metalness=look.metal??.3;Object.assign(m,FILM.gloss)
+   if(guest.id===OWN)guest.mats.glass.opacity=.42
+   guest.mats.alloy.color.set(look.alloy??'#9ea3aa');guestPlate.write(base?text:look.plate??'01A000AA')
    shared.shadowMap.value=guest.shadow;guest.scene.add(stage)
   }else if(stage){shared.shadowMap.value=external?contactShadow(external.studio):ownShadow;(external?.studio??scene).add(stage)}
  }
+ let soft=1
  const quick=location.search.includes('quick=1') // tests only
+ // Where the car stands: 'studio', 'mountains' or 'desert'.
+ function place(name){
+  if(!gl)return
+  room=pick(name);shared.out_.value=name==='studio'?0:1;shared.warm.value=name==='desert'?1:0;shared.envNight.value=room.night
+  if(room.view){shared.panoDay.value=room.view[0];shared.panoNight.value=room.view[1]}
+  scene.environment=room.day;if(external)external.studio.environment=room.day
+  for(const g of guests.values())g.then(v=>{v.scene.environment=room.day})
+ }
  function size(moving,dt){
   const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight
-  // Slow GPUs lose pixels only while something moves; a still frame is always full quality.
-  if(moving&&!high){slow=slow*.85+dt*.15;if(slow>.042&&tier<3){tier++;slow=.02}}else slow=.016
-  let k=Math.min(high?3:2,Math.max(1.5,devicePixelRatio))
-  k=Math.min(k,Math.sqrt((high?8e6:3.6e6)/(w*h)))
+  // The car is as sharp in motion as at rest: the size of the frame is chosen once and kept.
+  // Slow GPUs give up the resolution of the reflection first, then a little of the frame, for good.
+  if(moving&&!high){slow=slow*.9+dt*.1;if(slow>.045&&tier<3){tier++;slow=.02}}else slow=.016
+  let k=Math.min(high?3:2.5,Math.max(1.5,devicePixelRatio))
+  k=Math.min(k,Math.sqrt((high?8e6:4.6e6)/(w*h)))
   if(cpu)k=moving?.8:1.4
-  else if(moving&&!high)k*=[1,.72,.5,.36][tier]
+  else if(!high)k*=[1,1,.86,.74][tier]
   if(quick)k=.4
   const sw=Math.round(w*k),sh=Math.round(h*k)
-  if(sw===W&&sh===H)return
-  W=sw;H=sh
+  const half=high||tier<1?1:2
+  if(sw===W&&sh===H&&half===soft)return
+  W=sw;H=sh;soft=half
   if(cpu){cpu.size(W,H);return}
   gl.setSize(W,H,false)
-  target.setSize(W>>1,H>>1);shared.resolution.value.set(W,H)
+  target.setSize(W>>soft,H>>soft);shared.resolution.value.set(W,H)
  }
- const from3=new T.Color(),tint=(color,set,state,i)=>color.set(set[state.from[i]]).lerp(from3.set(set[state.colors[i]]),state.mix)
+ // Vinyl over the factory paint: {color, film}; glass film: 0..1
+ const FILM={gloss:{roughness:.42,clearcoat:1,clearcoatRoughness:.03,iridescence:0,sheen:0},satin:{roughness:.36,clearcoat:.35,clearcoatRoughness:.42,iridescence:0},matte:{roughness:.62,clearcoat:.0,clearcoatRoughness:.6,iridescence:0},chrome:{roughness:.09,metalness:1,clearcoat:1,clearcoatRoughness:.02,iridescence:0},pearl:{roughness:.3,metalness:.55,clearcoat:1,clearcoatRoughness:.03,iridescence:1,iridescenceIOR:2.1,iridescenceThicknessRange:[260,420]}}
+ let text='01A000AA'
+ const from3=new T.Color(),mixer=(color,set,state,i)=>color.set(set[state.from[i]]).lerp(from3.set(set[state.colors[i]]),state.mix)
  function draw(state,moving,dt=.016){
-  size(moving,dt)
+  size(moving,dt);shared.clock.value+=dt
   if(!W)return
   const {angle,elevation,distance,focus,run,ambient,night,travel,slide=0,spin,pitch,steer,doorL,doorR,tail,rect}=state
   const zoom=state.zoom/(guest?Math.max(1,guest.size[2]/4.3,guest.size[1]/1.95):1)
@@ -298,8 +315,13 @@ export async function create(canvas){
   camera.aspect=vw/vh;camera.fov=2*Math.atan(vh/px/2/distance)/rad
   camera.setViewOffset(vw,vh,vw/2-rect.x,vh/2-rect.y,vw,vh)
   camera.updateMatrixWorld()
-  tint(mats.body.color,paints,state,0);tint(mats.alloy.color,alloys,state,1);tint(shared.lamp.value,leds,state,2)
-  const flake=[0,.35,.12,0];mats.body.metalness=T.MathUtils.lerp(flake[state.from[0]],flake[state.colors[0]],state.mix)
+  const skin=base?guest.mats:mats
+  mixer(shared.lamp.value,leds,state,2)
+  if(base){
+   const b=skin.body;mixer(b.color,paints,state,0);b.metalness=T.MathUtils.lerp(flake[state.from[0]],flake[state.colors[0]],state.mix);Object.assign(b,FILM[wrap?.film??'gloss'])
+   if(wrap)b.color.set(wrap.color)
+   mixer(skin.alloy.color,alloys,state,1);skin.glass.opacity=tint??.42
+  }else if(!guest){mats.body.color.set(0xa90309);mats.body.metalness=0;mats.alloy.color.set(alloys[0])}
   Object.assign(shared.night,{value:night});shared.level.value=ambient;shared.travel.value=travel+slide
   shared.run.value=run;shared.tail.value=tail;shared.eye.value.copy(camera.position)
   const view=guest?.scene??external?.studio??scene
@@ -338,5 +360,5 @@ export async function create(canvas){
   gl.autoClear=false;gl.render(guest.scene,lens);gl.autoClear=true
   guest.scene.remove(under);stage.visible=shown;glows.forEach((g,i)=>g.visible=lit[i])
  }
- return {street,owner:scene,tier:()=>tier,size,camera,draw,info,change,stand,bring,gl,canvas,guest:()=>guest,flip:()=>change({...entry,flip:!entry.flip}),plate:p=>plate.write(p)}
+ return {place,street,owner:scene,tier:()=>tier,size,camera,draw,info,change,stand,bring,gl,canvas,guest:()=>guest,flip:()=>change({...entry,flip:!entry.flip}),plate:p=>{text=p;plate.write(p);if(base)guestPlate.write(p)},film:(w,t)=>{wrap=w;tint=t},height:()=>guest?.78:.61}
 }

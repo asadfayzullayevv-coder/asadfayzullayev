@@ -37,13 +37,16 @@ vec3 shade(vec3 albedo,vec3 n,vec3 p,float ao){
  float l=max(dot(n,sun),0.);if(l>0.)l*=lit(p);
  vec3 amb=mix(vec3(.40,.43,.47),vec3(.52,.60,.70),n.y*.5+.5);
  vec3 day=albedo*(vec3(2.45,2.24,1.92)*l*.76+amb*ao);
- vec3 dark=albedo*(vec3(.013,.018,.036)*ao*(1.+.6*n.y)+vec3(.016,.022,.042)*max(dot(n,normalize(vec3(.4,.7,-.5))),0.));
+ vec3 dark=albedo*(vec3(.026,.036,.068)*ao*(1.+.6*n.y)+vec3(.016,.022,.042)*max(dot(n,normalize(vec3(.4,.7,-.5))),0.));
  return mix(day,dark,night);
 }
 vec4 finish(vec3 c,vec3 p){
  vec3 v=p-eye;float d=length(v);
  c=mix(c,sky(normalize(vec3(v.x,max(v.y,0.)+.02*d,v.z))),smoothstep(fog.x,fog.y,d)*.96);
  vec2 o=max(abs(p.xz)-vec2(3135.,2721.),0.);c=mix(c,mix(vec3(.50,.50,.47),vec3(.006,.009,.02),night),smoothstep(0.,420.,length(o)));
+ // seen from far above the town turns into a calm pale chart
+ float far=smoothstep(.7,2.4,px);vec3 g=vec3(dot(c,vec3(.3,.55,.15)));
+ c=mix(c,mix(mix(g,c,1.12)*.62+vec3(.36,.37,.36),mix(g,c,1.15)*1.7+vec3(.004,.007,.016),night),far*mix(.72,1.,night));
  c=c*(1.+c*.12)/(1.+c*.55);
  return vec4(pow(max(c,0.),vec3(1./2.2)),1.);
 }`
@@ -397,7 +400,7 @@ export async function createCity(gl,progress=()=>{}){
   const m=add(new T.Mesh(g,cm),2);return {m,inst,tone,size:k.size,n:0,
    begin(){this.n=0},put(x,z,a,s,c,on=0){const i=this.n++*4;if(this.n>count)return;inst.array.set([x,z,a,s],i);tone.array.set([c[0],c[1],c[2],on],i)},end(){g.instanceCount=Math.min(count,this.n);inst.needsUpdate=tone.needsUpdate=true;m.visible=this.n>0}}
  }
- const fleet=Object.fromEntries(['xceed','model3','sprinter','concept','ferrari'].map(k=>[k,squad(k,24)])),traffic=squad('traffic',260)
+ const fleet=Object.fromEntries(['xceed','model3','sprinter','concept','ferrari','song'].map(k=>[k,squad(k,24)])),traffic=squad('traffic',260)
  const beams=(()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3])
   const inst=new T.InstancedBufferAttribute(new Float32Array(1200*4),4),tone=new T.InstancedBufferAttribute(new Float32Array(1200*4),4);g.setAttribute('inst',inst);g.setAttribute('tone',tone);g.instanceCount=0
   const m=add(new T.Mesh(g,GLOW()),3);return {m,n:0,begin(){this.n=0},put(x,z,a,l,c,k){const i=this.n++*4;if(this.n>1200)return;inst.array.set([x,z,a,l],i);tone.array.set([...c,k],i)},end(){g.instanceCount=Math.min(1200,this.n);inst.needsUpdate=tone.needsUpdate=true;m.visible=this.n>0&&U.night.value>.02}}})()
@@ -463,13 +466,23 @@ export async function createCity(gl,progress=()=>{}){
  let s=9;const rnd=()=>(s=(s*16807)%2147483647)/2147483647
  const main=drivable.filter(e=>e.cls<=3&&e.len>40),cols=[[.75,.76,.76],[.75,.76,.76],[.70,.70,.68],[.03,.03,.035],[.25,.26,.28],[.38,.40,.42],[.30,.03,.03],[.04,.09,.22],[.55,.50,.40]]
  const movers=Array.from({length:240},()=>{const e=main[Math.floor(rnd()*main.length)];return {e,dir:e.one||rnd()<.5?1:-1,s:rnd()*e.len,v:.7+rnd()*.4,c:cols[Math.floor(rnd()*cols.length)],a:null}})
+ let hero=null
+ const turn=a=>((a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI,lanes=new Map()
  function stepTraffic(dt){
+  lanes.clear()
+  for(const m of movers){m.lane=m.e.one?((m.v*50|0)%2?1:-1):0;let q=lanes.get(m.e);if(!q)lanes.set(m.e,q=[]);q.push(m)}
   for(const m of movers){
-   m.s+=m.v*SPEED[m.e.cls]*.8*dt
-   while(m.s>m.e.len){
-    m.s-=m.e.len;const n=m.dir>0?m.e.b:m.e.a,opts=out[n].filter(k=>k.e!==m.e&&k.e.cls<=3),pick=opts.length?opts[Math.floor(rnd()*opts.length)]:null
-    if(pick){m.e=pick.e;m.dir=pick.dir}else{m.e=main[Math.floor(rnd()*main.length)];m.dir=1;m.s=0;m.a=null}
-   }
+   // keep a distance to the next one in the same lane, slow down before a corner
+   let gap=1e9;for(const o of lanes.get(m.e))if(o!==m&&o.dir===m.dir&&o.lane===m.lane&&(o.s>m.s||o.s===m.s&&o.v>m.v))gap=Math.min(gap,o.s-m.s)
+   if(m.next===undefined){const n=m.dir>0?m.e.b:m.e.a,opts=out[n].filter(k=>k.e!==m.e&&k.e.cls<=3);m.next=opts.length?opts[Math.floor(rnd()*opts.length)]:null
+    if(m.next){const a=pointOn(m.e,m.dir>0?m.e.len:0),b=pointOn(m.next.e,m.next.dir>0?0:m.next.e.len),c=(a[2]*b[2]+a[3]*b[3])*m.dir*m.next.dir;m.bend=c<.3?4:c<.75?7:99}else m.bend=99}
+   const end=m.e.len-m.s;if(m.next&&end<30)for(const o of lanes.get(m.next.e)??[])if(o.dir===m.next.dir)gap=Math.min(gap,end+o.s)
+   if(hero&&m.x!=null){const dx=hero.x-m.x,dz=hero.z-m.z,f=-Math.sin(m.a)*dx-Math.cos(m.a)*dz;if(f>0&&f<22&&Math.abs(Math.cos(m.a)*dx-Math.sin(m.a)*dz)<1.9)gap=Math.min(gap,f)}
+   const top=Math.min(m.v*SPEED[m.e.cls]*.8,Math.sqrt(m.bend*m.bend+4*Math.max(0,end-4)),Math.sqrt(5*Math.max(0,gap-7.5)))
+   m.w??=top;m.w+=clamp(top-m.w,-7*dt,2.2*dt);m.s+=m.w*dt
+   while(m.s>m.e.len){m.s-=m.e.len;const k=m.next;m.next=undefined;if(k){m.e=k.e;m.dir=k.dir}else{m.e=main[Math.floor(rnd()*main.length)];m.dir=1;m.s=0;m.x=null}}
+   const h=pointOn(m.e,m.dir>0?m.s:m.e.len-m.s),dx=h[2]*m.dir,dz=h[3]*m.dir,off=m.e.one?m.lane*1.7:Math.max(1.6,WID[m.e.cls]*.27),x=h[0]-dz*off,z=h[1]+dx*off,a=Math.atan2(-dx,-dz)
+   if(m.x==null||Math.hypot(x-m.x,z-m.z)>25){m.x=x;m.z=z;m.a=a}else{const k=1-Math.exp(-dt*3.5);m.x+=(x-m.x)*k;m.z+=(z-m.z)*k;m.a+=turn(a-m.a)*(1-Math.exp(-dt*4))}
   }
  }
  const cam={x:0,z:0,dist:2600,yaw:-18*rad,pitch:52*rad,fov:38},v3=new T.Vector3()
@@ -492,21 +505,23 @@ export async function createCity(gl,progress=()=>{}){
   },
   project(x,y,z,vw,vh){v3.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);if(v3.z>-1)return null;v3.applyMatrix4(camera.projectionMatrix);return [(v3.x+1)/2*vw,(1-v3.y)/2*vh]},
   pick(px,py,vw,vh){v3.set(px/vw*2-1,1-py/vh*2,.5).unproject(camera).sub(camera.position);if(v3.y>=-1e-4)return null;const k=-camera.position.y/v3.y;return [camera.position.x+v3.x*k,camera.position.z+v3.z*k]},
+  // metres to the car in front, same direction
+  ahead(c){let g=1e9;const s=-Math.sin(c.a),q=-Math.cos(c.a);for(const m of movers){if(m.x==null||Math.cos(m.a-c.a)<.6)continue;const dx=m.x-c.x,dz=m.z-c.z,f=dx*s+dz*q;if(f>0&&f<60&&Math.abs(dx*q-dz*s)<1.7)g=Math.min(g,f)}return g},
   // cars: [{model,x,z,a,paint,on,real}], real = at true size
   draw(cars,dt,night,still=false){
    U.night.value=night;U.time.value+=dt
    const near=cam.dist<460&&city.detail>.1;sharpen(cam.x,cam.z,near)
-   if(drawn){const w=Math.max(cam.dist<120?.62:2.6,U.px.value*3.4);if(Math.abs(w-drawnW)/w>.12){drawnW=w;ribbon(drawn,w)}}
+   if(drawn){const w=Math.max(cam.dist<14?.1:cam.dist<120?.42:2.6,U.px.value*3.4);if(Math.abs(w-drawnW)/w>.12){drawnW=w;ribbon(drawn,w)}}
    const keep=clamp(1700/cam.dist,.45,1)
    for(const m of groves){const d=Math.hypot(m.userData.c[0]-camera.position.x,m.userData.c[1]-camera.position.z),n=cam.dist<620&&d<(cam.dist<120?330:240+cam.dist)*city.detail;m.geometry=n?m.userData.near:m.userData.far;m.material=n?tl:tm;m.geometry.instanceCount=Math.ceil(m.userData.all*(cam.dist<120?clamp(1.15-d/2200,.3,1):keep)*(d>2600?.5:1)*Math.min(1,city.detail*4))}
-   if(!still)stepTraffic(dt)
+   hero=cars.find(c=>c.real)??null;stepTraffic(still?0:dt)
    traffic.begin();beams.begin();for(const f of Object.values(fleet))f.begin()
    const grow=Math.max(1,cam.dist/900),white=[1,.93,.78],red=[1,.05,.03],R=cam.dist<900?1400:1e9
    if(cam.dist<3400)for(const m of movers){
-    const h=pointOn(m.e,m.dir>0?m.s:m.e.len-m.s),dx=h[2]*m.dir,dz=h[3]*m.dir;if(Math.hypot(h[0]-cam.x,h[1]-cam.z)>R)continue
-    const off=m.e.one?((m.v*50|0)%2?1.7:-1.7):Math.max(1.6,WID[m.e.cls]*.27),a=Math.atan2(-dx,-dz);m.a=m.a==null?a:m.a+((a-m.a+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*5)
-    const x=h[0]-dz*off,z=h[1]+dx*off;traffic.put(x,z,m.a,grow,m.c)
-    if(night>.02){beams.put(x+dx*11*grow,z+dz*11*grow,m.a,10*grow,white,.34);beams.put(x-dx*4.4*grow,z-dz*4.4*grow,m.a+Math.PI,2.6*grow,red,.5)}
+    if(m.x==null||Math.hypot(m.x-cam.x,m.z-cam.z)>R)continue
+    const own=hero?clamp((Math.hypot(m.x-hero.x,m.z-hero.z)-3.2)/2,0,1):1;if(own<.05)continue
+    const dx=-Math.sin(m.a),dz=-Math.cos(m.a);traffic.put(m.x,m.z,m.a,grow*own,m.c)
+    if(night>.02){beams.put(m.x+dx*11*grow,m.z+dz*11*grow,m.a,10*grow,white,.34);beams.put(m.x-dx*4.4*grow,m.z-dz*4.4*grow,m.a+Math.PI,2.6*grow,red,.5)}
    }
    for(const c of cars){
     const f=fleet[c.model];if(!f)continue

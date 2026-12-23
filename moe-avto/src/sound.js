@@ -15,3 +15,17 @@ export function engine(electric){
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.12);g.gain.setValueAtTime(.05,t+.5);g.gain.linearRampToValueAtTime(.17,t+.72);g.gain.exponentialRampToValueAtTime(.0005,t+2.5);f.connect(g).connect(c.destination)
  for(const [m,v] of [[1,1],[1.5,.5],[2.02,.6],[3.01,.3]]){const o=c.createOscillator(),k=c.createGain();o.type='sawtooth';k.gain.value=v*.5;o.frequency.setValueAtTime(24*m,t);o.frequency.setValueAtTime(30*m,t+.5);o.frequency.exponentialRampToValueAtTime(118*m,t+.86);o.frequency.exponentialRampToValueAtTime(46*m,t+2);o.connect(k).connect(f);o.start(t);o.stop(t+2.6)}
 }
+
+export function beep(f){tone(f,0,.16,.05,'square')}
+// A running engine for the rev pedal: harmonics of the firing order through one filter.
+const motors={ferrari:{base:58,mult:9,h:[[.5,.35],[1,1],[1.5,.4],[2,.7],[3,.45],[4,.3]],cut:900,open:5200},song:{base:26,mult:6.4,h:[[1,1],[2,.55],[3,.2]],cut:380,open:1900},xceed:{base:28,mult:6.6,h:[[.5,.3],[1,1],[2,.6],[3,.3]],cut:420,open:2500}}
+let motor=null
+export function idle(kind){
+ if(motor&&motor.kind===kind)return
+ if(motor){const m=motor;motor=null;m.gain.gain.setTargetAtTime(0,m.c.currentTime,.06);setTimeout(()=>m.o.forEach(o=>o.stop()),400)}
+ const c=kind&&ready();if(!c)return
+ const k=motors[kind],gain=c.createGain(),f=c.createBiquadFilter(),o=[];f.type='lowpass';f.Q.value=1.4;gain.gain.value=0;gain.gain.setTargetAtTime(.05,c.currentTime,.2);f.connect(gain).connect(c.destination)
+ for(const [m,v] of k.h){const x=c.createOscillator(),g=c.createGain();x.type='sawtooth';x.frequency.value=k.base*m;x.detune.value=(m*7)%5*3;g.gain.value=v*.5;x.connect(g).connect(f);x.start();o.push(x)}
+ motor={kind,c,k,gain,f,o}
+}
+export function rpm(r){if(!motor)return;const {c,k,gain,f,o}=motor,t=c.currentTime;o.forEach((x,i)=>x.frequency.setTargetAtTime(k.base*k.h[i][0]*(1+r*(k.mult-1)),t,.02));f.frequency.setTargetAtTime(k.cut+(k.open-k.cut)*r*r,t,.03);gain.gain.setTargetAtTime(.04+.09*r,t,.04)}

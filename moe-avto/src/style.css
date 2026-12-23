@@ -2,11 +2,11 @@
 @import '@fontsource-variable/sofia-sans-condensed';
 /* Two states of one room. .lit = studio lights on, otherwise headlights only. */
 :root{
- --ink:#f3f4f6;--soft:#a9afb8;--sheet:#15171b;--well:#22252b;--rule:#2d3138;--float:#1c1f24;--accent:#e01a4f;--ok:#58c99a;
+ --ink:#f4f6fa;--soft:#b6bfcc;--sheet:#14171d;--glass:linear-gradient(165deg,#262f41b8,#10141dd1);--film:linear-gradient(170deg,#3a455a80,#141a2499);--well:#ffffff17;--rule:#ffffff1f;--float:#1c1f24;--edge:#ffffff2e;--glint:#ffffff57;--cast:#0006;--accent:#e01a4f;--ok:#5fe0ab;--warn:#ffc24b;
  --type:'Sofia Sans Variable',system-ui,sans-serif;--cond:'Sofia Sans Condensed Variable','Arial Narrow',sans-serif;
- --ease:cubic-bezier(.22,.8,.24,1);--safe:env(safe-area-inset-bottom,0px);color-scheme:dark
+ --fire:linear-gradient(105deg,#d4145a,#f0383f 55%,#ff7a2f);--ease:cubic-bezier(.22,.8,.24,1);--safe:env(safe-area-inset-bottom,0px);color-scheme:dark
 }
-main.lit{--ink:#15171a;--soft:#575d66;--sheet:#fff;--well:#eff0f2;--rule:#e1e3e7;--float:#fff;--ok:#0b7a50;color-scheme:light}
+main.lit{--ink:#10141b;--soft:#465062;--sheet:#fff;--glass:linear-gradient(165deg,#ffffffd4,#e9eff8c4);--film:linear-gradient(170deg,#ffffffb3,#f2f6fc80);--well:#ffffff94;--rule:#1b26381a;--float:#fff;--edge:#ffffffb8;--glint:#fff;--cast:#1d2b4430;--ok:#08704a;--warn:#e09600;color-scheme:light}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:#07080a}
@@ -64,13 +64,11 @@ h1{font:680 clamp(25px,7.4vw,31px)/1 var(--type);letter-spacing:-.022em;white-sp
 .quick button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:68px;border-radius:16px;background:var(--well);font-size:14.5px;font-weight:560;padding:0}
 
 #panel{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:14px 20px calc(18px + var(--safe));transform:translateY(105%);visibility:hidden;overflow:auto;overscroll-behavior:contain;transition-property:transform,background-color,color,visibility}
-main[data-mode=services] #panel{transform:none;visibility:visible;height:62%}
 main[data-mode=tune] #panel{transform:none;visibility:visible}
 main:not([data-mode=home]) :is(header,.home,main>.console),main.intro :is(header,.home,main>.console){opacity:0;pointer-events:none;visibility:hidden}
 main:not([data-mode=home])>.console,main.intro>.console{opacity:0;pointer-events:none;visibility:hidden}
 main:is([data-mode=full],.intro) #vehicle{grid-area:1/1/5/2;margin:80px 8px 110px}
 main[data-mode=tune] #vehicle{grid-area:1/1/5/2;margin:40px 8px 300px}
-main[data-mode=services] #vehicle{grid-area:1/1/5/2;margin:14px 60px 62vh}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:8px;position:sticky;top:-14px;background:var(--sheet);z-index:1}
 h2{font:660 24px/1.15 var(--type);letter-spacing:-.015em}
 h3{font:560 15px/1 var(--type);color:var(--soft);margin:20px 0 4px}
@@ -145,7 +143,7 @@ main{grid-template-rows:auto minmax(0,1fr) auto auto auto;--tabs:calc(62px + var
 #tabs [aria-current]{color:var(--ink);font-weight:660}
 #tabs [aria-current] svg{stroke-width:2.2}
 .home{padding-bottom:16px}
-main.intro #tabs,main:is([data-mode=full],[data-mode=tune],[data-mode=services],[data-mode=key],[data-ride]) #tabs,main[data-section=share][data-sub=stage] #tabs{visibility:hidden;opacity:0;pointer-events:none}
+main.intro #tabs,main:is([data-mode=full],[data-mode=tune],[data-mode=lab],[data-mode=key],[data-ride]) #tabs,main[data-section=share][data-sub=stage] #tabs{visibility:hidden;opacity:0;pointer-events:none}
 main:is([data-mode=full],.intro,[data-mode=tune],[data-mode=services],[data-mode=key]) #vehicle{grid-row-end:6}
 #map{position:absolute;inset:0;z-index:1;touch-action:none;cursor:grab;transition:none;user-select:none;-webkit-user-select:none}
 #map:active{cursor:grabbing}
@@ -273,8 +271,7 @@ main[data-mode=key] #vehicle{grid-area:1/1/6/2;margin:50px 14px 380px}
  .quick{grid-template-columns:1fr 1fr;margin-top:14px}.quick button{min-height:84px;font-size:16px}
  #panel{left:auto;right:24px;bottom:24px;width:396px;margin-left:-24px;transform:translateX(110%);padding:18px 24px 22px;max-height:calc(100% - 48px)}
  #panel{width:372px}.home{width:372px}
- main[data-mode=services] #panel{height:auto}
- main:is([data-mode=tune],[data-mode=services]) #vehicle{grid-area:1/1/4/2;margin:60px 30px}
+ main[data-mode=tune] #vehicle{grid-area:1/1/4/2;margin:60px 30px}
  main:is([data-mode=full],.intro) #vehicle{grid-area:1/1/4/3;margin:70px 60px 110px}
  dialog{inset:auto 24px 24px auto;margin:0;width:372px;max-height:calc(100% - 48px);padding:20px 24px 24px}
  dialog::backdrop{background:#0b0d1040}
@@ -296,7 +293,7 @@ main[data-mode=key] #vehicle{grid-area:1/1/6/2;margin:50px 14px 380px}
  dialog{inset:auto 12px 12px auto;max-height:calc(100% - 24px);padding:14px 16px 16px}
  #vehicle{margin:0 18px}
  main:is([data-mode=full],.intro) #vehicle{margin:30px 60px 70px}
- main:is([data-mode=tune],[data-mode=services]) #vehicle{margin:20px 18px}
+ main[data-mode=tune] #vehicle{margin:20px 18px}
  .inspector .console{bottom:12px}
 }
 @media(hover:hover){button:not(:disabled,#surface,.plate,.primary,[aria-pressed=true],.active):hover{opacity:.72}.primary:hover{background:#c8123f}}

@@ -1,16 +1,19 @@
 import {create,clamp,smooth,rad} from './rig.js'
 const el=s=>document.querySelector(s)
 const root=el('#garage'), car=el('#vehicle'),surface=el('#surface')
-const START=49, DURATION=6400, R=.358
-const style=[0,0,0],arm={angle:START,elevation:6.8,zoom:1,x:0,y:.61,z:0,steer:0,left:0,right:0,head:0,night:0,slide:0}
+const START=46, DURATION=6400, R=.358
+const style=[0,0,0],arm={angle:START,elevation:6.8,zoom:1,x:0,y:.78,z:0,steer:0,left:0,right:0,head:0,night:0,slide:0}
 const dest={...arm},reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let renderer,request=0,previous=0,drive=null,orbit=null,velocity=0,spin=0,roll=0,finishBlend=1,from=style.slice(),dragging=false,resetting=false
 const place={}
 let plateText='',lit=0
-const loading=Promise.all([create(el('#model')),document.fonts.load('700 40px "Sofia Sans Condensed Variable"','UZ01').catch(()=>{})]).then(([r])=>{
- renderer=r;if(plateText)r.plate(plateText);schedule();return r
+const loading=Promise.all([create(el('#model')),document.fonts.load('700 40px "Sofia Sans Condensed Variable"','UZ01').catch(()=>{})]).then(async([r])=>{
+ renderer=r;await r.stand(null);r.place(ground);if(plateText)r.plate(plateText);schedule();return r
 })
 export function plate(text){plateText=text;renderer?.plate(text);schedule()}
+let ground='mountains'
+export function venue(name){ground=name;loading.then(r=>{r.place(name);schedule()})}
+export function film(wrap,tint){loading.then(r=>{r.film(wrap,tint);schedule()})}
 export function model(){return renderer?.info()}
 export async function replaceVehicle(file){
  const r=await loading
@@ -31,21 +34,25 @@ export async function stand(id,look){
  await new Promise((done,fail)=>{
   swap={t:0,phase:0,next:[id,look],done}
   previous=0;schedule()
-  Promise.resolve(id?r.bring(id):null).then(()=>{if(swap)swap.ready=true;schedule()},e=>{swap=null;arm.slide=0;schedule();fail(e)})
+  Promise.resolve(id&&id!=='ferrari'?r.bring(id):null).then(()=>{if(swap)swap.ready=true;schedule()},e=>{swap=null;arm.slide=0;schedule();fail(e)})
  })
 }
 export let suspended=false
 export const dress=async(id,look)=>{const r=await loading;await r.stand(id,look);schedule()}
-let watcher=null
+let watcher=null,busy=0,lazy=0
+const quick=location.search.includes('quick=1') // tests only
 export function watch(fn){watcher=fn;schedule()}
 export function view(a,e,zoom=1){dest.left=dest.right=0;setPose(a,e,zoom);status()}
 // Headlights answer the key.
 export function blink(n=2){let i=0;const f=()=>{dest.head=arm.head=i%2?lit:1.2;schedule();if(++i<=n*2)setTimeout(f,150);else{dest.head=lit;schedule()}};f()}
 export function suspend(v){suspended=v;previous=0;if(v&&swap){const s=swap;swap=null;arm.slide=0;renderer.stand(...s.next);s.done()}if(!v)schedule()}
+// Off the line and back again.
+let dash=0
+export function launch(){dash=.001;previous=0;schedule()}
 export const ready=()=>loading
 export const night=()=>dest.night
 function schedule(){if(renderer&&!request&&!suspended)request=requestAnimationFrame(frame)}
-function setPose(a=START,e=6.8,zoom=1,x=0,y=.61,z=0,steer=0){
+function setPose(a=START,e=6.8,zoom=1,x=0,y=renderer?.height()??.78,z=0,steer=0){
  orbit=null;velocity=0
  Object.assign(dest,{angle:arm.angle+near(a,arm.angle),elevation:e,zoom,x,y,z,steer})
  schedule()
@@ -70,8 +77,8 @@ export function finish(colors,index=-1){
 export function travel(i){
  car.dataset.focus=i
  dest.left=dest.right=0
- if(i===1)setPose(66,5,2.9,-.87,.43,-1.1,.22)
- else if(i===2)setPose(30,6,2.0,-.42,.62,-1.67,0)
+ if(i===1)setPose(66,5,2.6,-.80,.46,-1.38,.22)
+ else if(i===2)setPose(28,6,1.8,-.36,.80,-1.95,0)
  else setPose()
  status()
 }
@@ -95,7 +102,7 @@ export function door(){
  const side=Math.sin(arm.angle*rad)<-.02?'right':'left'
  if(dest.left||dest.right){dest.left=dest.right=0;dest.zoom=1;dest.elevation=6.8}
  else{
-  dest[side]=1.12
+  dest[side]=1.05
   dest.zoom=.91
   dest.angle=arm.angle+near(side==='left'?133:-133,arm.angle)
   dest.elevation=11
@@ -162,6 +169,7 @@ function frame(now){
   else if(swap.phase===2){arm.slide=15*Math.pow(1-Math.min(1,swap.t/1.05),2.6);if(swap.t>=1.05){arm.slide=0;swap.done();swap=null}}
   else arm.slide=-15
  }
+ if(dash){dash+=dt;live=true;if(dash<.9)arm.slide=-17*Math.pow(dash/.9,2);else if(dash<2){const k=(dash-.9)/1.1;arm.slide=15*Math.pow(1-k,2.6)}else{dash=0;arm.slide=0}}
  let t=6,travel=0,pitch=0,zoom=arm.zoom,angle=arm.angle,elevation=arm.elevation,ambient=1,head=arm.head,night=arm.night,tail=.25+.55*arm.night,distance=9.7
  if(drive){
   if(!drive.paused){drive.clock+=dt*1000;live=true}
@@ -186,7 +194,9 @@ function frame(now){
  zoom*=1-.093*Math.pow(Math.abs(Math.sin(rad*angle)),5)
  renderer.draw({angle,elevation,distance,zoom,rect:place,night,focus:[arm.x,arm.y,arm.z],spin:spin+(travel+arm.slide)/R,slide:arm.slide,pitch,steer:arm.steer,doorL:arm.left,doorR:arm.right,tail,run:head,travel,ambient,colors:style,from,mix:smooth(0,1,finishBlend)},live,dt)
  watcher?.(renderer.camera)
- if(live)schedule()
+ if(live){busy=now;schedule()}
+ // the lake keeps moving for a while, then the phone may rest
+ else if(ground!=='studio'&&!reduced&&!quick&&renderer.tier()===0&&now-busy<25000&&['home','full'].includes(root.dataset.mode)){clearTimeout(lazy);lazy=setTimeout(schedule,34)}
 }
 export function install(){
  const distance=()=>{const [a,b]=[...contacts.values()];return Math.hypot(a.x-b.x,a.y-b.y)}

@@ -31,6 +31,7 @@ export function drive(city,car,route,on){
    const a=city.along(route,S.s+d),b=city.along(route,Math.min(route.len,S.s+d+9)),t=Math.abs(wrap(Math.atan2(b[3],b[2])-Math.atan2(a[3],a[2]))),m=t>.9?4.2:t>.5?6.2:t>.25?9:t>.12?12.5:99
    v=Math.min(v,Math.sqrt(m*m+2*2.6*Math.max(0,d-2)))
   }
+  if(S.speedup===1&&S.view!=='top'){const g=city.ahead(me);v=Math.min(v,Math.sqrt(2*2.6*Math.max(0,g-8)))}
   return Math.min(v,Math.sqrt(2*2.4*Math.max(0,route.len-S.s-1))+.3)
  }
  S.tick=dt=>{

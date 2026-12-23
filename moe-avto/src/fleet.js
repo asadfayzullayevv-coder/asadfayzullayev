@@ -1,7 +1,7 @@
 // The other cars of the park: they drive into the same studio as the owner's car.
 import * as T from 'three'
 import {inRoom} from './studio.js'
-export const urls={xceed:'./fleet/xceed.bin',model3:'./fleet/model3.bin',sprinter:'./fleet/sprinter.bin',concept:'./fleet/concept.bin'}
+export const urls={xceed:'./fleet/xceed.bin',model3:'./fleet/model3.bin',sprinter:'./fleet/sprinter.bin',concept:'./fleet/concept.bin',song:'./fleet/song.bin'}
 export async function unpack(url){
  let b=url.startsWith('data:')?Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)).buffer:await (await fetch(url)).arrayBuffer()
  if(new Uint8Array(b)[0]===31)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -49,6 +49,7 @@ function materials(head){
   amber:P({color:0xb4560c,roughness:.25,clearcoat:1})
  }
  if(head.id==='concept')m.seats.color.set(0x5c1414),m.glass.opacity=.55
+ if(head.id==='song')m.caliper.color.set(0x55585d)
  if(head.id==='sprinter')m.black.color.set(0x17181b),m.drl.color.set(0x9aa0a6),m.drl.roughness=.1,m.drl.metalness=.7
  if(head.maps.mask){
   // One atlas for the whole shell: grey level of the source texture tells paint from trim.
@@ -62,7 +63,7 @@ function materials(head){
  return m
 }
 export async function fleetCar(id){
- const head=await read(urls[id]),mats=materials(head),car=new T.Group(),hull=new T.Group(),wheels=[]
+ const head=await read(urls[id]),mats=materials(head),car=new T.Group(),hull=new T.Group(),wheels=[],doors={}
  car.add(hull)
  for(const [k,at] of head.hubs.entries()){
   const steer=new T.Group(),rim=new T.Group(),side=new T.Group()
@@ -72,10 +73,11 @@ export async function fleetCar(id){
  let triangles=0
  for(const p of head.parts){
   const make=()=>{const o=new T.Mesh(p.geo,mats[p.role]??mats.black);o.name=p.role;if(p.role==='glass'||p.role==='cover')o.renderOrder=p.role==='glass'?2:1;triangles+=p.i/3;return o}
-  if(p.group==='main')hull.add(make());else for(const w of wheels)(p.group==='wheel'?w.rim:w.side).add(make())
+  if(p.group==='main')hull.add(make());else if(p.group.startsWith('door')){let h=doors[p.group];if(!h){h=doors[p.group]=new T.Group();h.position.set(...p.at);hull.add(h)}h.add(make())}else for(const w of wheels)(p.group==='wheel'?w.rim:w.side).add(make())
  }
  return {...head,car,hull,mats,triangles,
   pose(s){
+   if(doors.doorL){doors.doorL.rotation.y=-(s.doorL??0);doors.doorR.rotation.y=s.doorR??0}
    car.position.z=s.travel;hull.rotation.x=s.pitch;hull.position.y=-Math.abs(s.pitch)*.28
    for(const w of wheels){w.steer.rotation.y=w.front?s.steer:0;w.rim.rotation.x=w.dir*s.spin*.358/head.r}
   }}

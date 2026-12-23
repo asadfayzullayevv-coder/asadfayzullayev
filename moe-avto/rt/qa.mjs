@@ -15,7 +15,7 @@ async function open(query='?skip=1&quick=1',opts={}){
 }
 const checks={
  async intro(){
-  const t=await open('')
+  const t=await open('?quick=1')
   await t.waitForFunction("parseFloat(document.querySelector('.track').style.transform.slice(7))>.3")
   await t.tap('pause')
   assert.equal(await t.locator('[data-act=pause]').innerText(),'Продолжить')
@@ -26,24 +26,23 @@ const checks={
  },
  async fuel(){
   const t=await open();await t.ready()
-  await t.tap('services');await t.tap('stations','#panel');await t.tap('stations-price','dialog')
+  await t.tap('services');await t.locator('#hub [data-act=svc-stations]').click();await t.tap('stations-price','dialog')
   assert.match(await t.locator('dialog .stationlist button').first().innerText(),/Tatneft/)
   await t.tap('charger-1','dialog');await t.locator('#soc').fill('10');await t.tap('charge','dialog')
-  assert.match(await t.locator('dialog').innerText(),/62 л/)
+  assert.match(await t.locator('dialog').innerText(),/51 л/)
   await t.tap('cost','dialog');await t.tap('history','dialog')
   assert.match(await t.locator('dialog').innerText(),/Заправка · Tatneft/)
-  await t.tap('close','dialog');await t.tap('back','#panel')
-  assert.match(await t.locator('#stats').innerText(),/62 из 86 л/)
+  await t.tap('close','dialog');await t.tap('garage')
+  assert.match(await t.locator('#stats').innerText(),/51 из 52 л/)
  },
  async booking(){
   const t=await open();await t.ready()
-  await t.tap('services');await t.tap('wash','#panel');await t.tap('book-wash','dialog')
+  await t.tap('services');await t.tap('svc-wash','#hub');await t.tap('book-wash','dialog')
   assert.match(await t.locator('dialog').innerText(),/Запись на/)
-  await t.tap('close','dialog');await t.tap('back','#panel');await t.tap('park');await t.tap('hours-2','dialog');await t.tap('startpark','dialog')
+  await t.tap('close','dialog');await t.tap('svc-park','#hub');await t.tap('hours-2','dialog');await t.tap('startpark','dialog')
   assert.match(await t.locator('dialog').innerText(),/Парковка активна/)
-  await t.tap('close','dialog');await t.tap('services')
-  await t.locator('#panel h2').waitFor()
-  assert.match(await t.locator('#panel').innerText(),/10:00/)
+  await t.tap('close','dialog');await t.tap('svc-plan','#hub')
+  assert.match(await t.locator('dialog').innerText(),/10:00/)
  },
  async tuning(){
   const t=await open();await t.ready()
@@ -51,7 +50,7 @@ const checks={
   assert.equal(await t.locator('main.lit').count(),0)
   await t.tap('paint-1');await t.tap('tab-0');await t.tap('paint-3');await t.tap('save')
   assert.equal(await t.locator('main.lit').count(),1)
-  assert.deepEqual(await t.evaluate(()=>JSON.parse(localStorage.anorSpiderGlass1).garage[0].colors),[3,0,1])
+  assert.deepEqual(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).garage[0].colors),[3,0,1])
   await t.tap('edit');await t.locator('#enterPlate input').fill('bad');await t.locator('#enterPlate button').click()
   assert(await t.locator('dialog[open]').count())
   await t.locator('#enterPlate input').fill('10 a 777 bc');await t.locator('#enterPlate button').click()
@@ -78,7 +77,7 @@ const checks={
   await t.tap('inspect');for(const k of ['front','left','rear','right','cabin'])await t.tap('okay-'+k)
   await t.tap('place-7');await t.tap('go');await t.tap('wait');await t.tap('wait');await t.tap('tripview');await t.tap('speedup')
   await t.tap('endtrip');assert.match(await t.locator('.kpi').innerText(),/сум/)
-  const s=await t.evaluate(()=>JSON.parse(localStorage.anorSpiderGlass1));assert.equal(s.trips.length,1);assert.equal(s.rides,s.trips[0].cost);assert([79000,109000,99000,219000].includes(s.rides),'hour tariff '+s.rides);assert(!s.ride)
+  const s=await t.evaluate(()=>JSON.parse(localStorage.anorAuto2));assert.equal(s.trips.length,1);assert.equal(s.rides,s.trips[0].cost);assert([79000,109000,99000,219000].includes(s.rides),'hour tariff '+s.rides);assert(!s.ride)
   await t.tap('sharehome');await t.locator('.tile').first().waitFor();await t.tap('garage');assert.equal(await t.locator('main').getAttribute('data-mode'),'home')
  },
  async rental(){
@@ -91,7 +90,7 @@ const checks={
   await t.tap('offices');await t.tap('office-1','#deck');assert.match(await t.locator('#deck').innerText(),/Северный вокзал/)
   await t.tap('extras');await t.tap('extra-child','dialog');await t.tap('book2','dialog');assert.match(await t.locator('dialog').innerText(),/подтверждена/)
   await t.tap('close','dialog');await t.tap('rents');await t.tap('rentcard-0','dialog');await t.locator('dialog [data-act^=unrent]').click()
-  assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorSpiderGlass1).rents.length),0)
+  assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).rents.length),0)
  },
  async key(){
   const t=await open('?skip=1&quick=1',{reducedMotion:'reduce'});await t.ready()
@@ -101,6 +100,50 @@ const checks={
   await t.tap('climate');await t.tap('degree-up');assert.match(await t.locator('.degree').innerText(),/22/)
   await t.tap('find');await t.locator('#deck h2').waitFor();assert.match(await t.locator('#deck').innerText(),/Tashkent City/);await t.tap('garage')
   await t.tap('stations');await t.tap('fuelmap','dialog');await t.tap('station-1','#deck')
+ },
+ async services(){
+  const t=await open('?skip=1&quick=1',{reducedMotion:'reduce'});await t.ready();await t.tap('services')
+  const ids=await t.locator('#hub .svc').evaluateAll(l=>[...new Set(l.map(n=>n.dataset.act))]);assert(ids.length>=40,'tiles '+ids.length)
+  const seen={},faults=[]
+  for(const id of ids.filter(i=>!['svc-find','svc-cams'].includes(i))){
+   await t.locator(`#hub .bento:not(#found .bento) :not(.wide)[data-act="${id}"]`).last().click();await t.waitForTimeout(60)
+   const q=await t.evaluate(()=>{const d=document.querySelector('dialog[open]'),p=document.querySelector('main').dataset.mode==='lab'&&document.querySelector('#panel'),n=d||p;return n?{t:n.querySelector('h2').textContent,bad:/undefined|NaN|Infinity|\[object/.test(n.innerText)?n.innerText.slice(0,200):'',wide:Math.max(0,n.scrollWidth-n.clientWidth-1),lab:!!p&&!d}:null})
+   if(!q){faults.push(id+' ничего не открыл');continue}if(q.bad)faults.push(id+': '+q.bad);if(q.wide)faults.push(id+' шире экрана на '+q.wide);seen[id]=q.t
+   if(q.lab)await t.tap('back','#panel');else await t.tap('close','dialog')
+  }
+  assert.deepEqual(faults,[]);await t.locator('#hub input').fill('эвакуатор');assert.equal(await t.locator('#found .svc').count(),1)
+  return Object.keys(seen).length+' экранов'
+ },
+ async money(){
+  const t=await open('?skip=1&quick=1',{reducedMotion:'reduce'});await t.ready()
+  await t.tap('services');await t.tap('svc-fines','#hub');await t.tap('h-pay-1','dialog');await t.tap('h-pay-2','dialog');assert.match(await t.locator('dialog').innerText(),/штрафов нет/)
+  await t.tap('close','dialog');assert.equal(await t.locator('#hub [data-act=svc-fines] em').count(),0)
+  await t.tap('svc-loan','#hub');const a=await t.locator('#loankpi').innerText();await t.locator('#term').fill('24');assert.notEqual(a,await t.locator('#loankpi').innerText());await t.tap('close','dialog')
+  await t.tap('svc-crash','#hub');await t.tap('h-crash-1','dialog');await t.waitForTimeout(700);const r=await t.locator('[data-car=b]').boundingBox(),was=await t.locator('[data-car=b]').getAttribute('transform')
+  await t.mouse.move(r.x+r.width/2,r.y+r.height/2);await t.mouse.down();await t.mouse.move(r.x-40,r.y+30,{steps:4});await t.mouse.up();assert.notEqual(was,await t.locator('[data-car=b]').getAttribute('transform'))
+  await t.tap('h-crash-2','dialog');await t.locator('#body').click();assert.equal(await t.locator('.hit').count(),1);await t.tap('h-crash-3','dialog');assert.match(await t.locator('dialog').innerText(),/отмечено\s*1/);await t.tap('close','dialog')
+  await t.tap('svc-exam','#hub');for(const n of [1,1,0,1,1,1,0,0]){await t.tap('h-exam-'+n,'dialog');await t.tap('h-exam-next','dialog')}assert.match(await t.locator('dialog').innerText(),/8 из 8/);await t.tap('close','dialog')
+  await t.tap('svc-trust','#hub');await t.tap('h-who-Дочь','dialog');await t.tap('h-trusted','dialog');assert.match(await t.locator('dialog').innerText(),/Дочь\s*до 90/);await t.tap('close','dialog')
+  await t.tap('svc-mech','#hub');await t.tap('h-mech-noise','dialog');await t.tap('h-mech-=brake','dialog');assert.match(await t.locator('dialog').innerText(),/колодок/);await t.tap('close','dialog')
+  await t.tap('garage');assert.doesNotMatch(await t.locator('#today').innerText(),/штраф/)
+ },
+ async studio(){
+  const t=await open('?skip=1&quick=1',{reducedMotion:'reduce'});await t.ready();await t.tap('services')
+  await t.tap('svc-film','#hub');await t.tap('h-film-f-matte','#panel');await t.tap('h-film-c-4','#panel');await t.tap('h-filmok','#panel')
+  assert.equal(await t.locator('main').getAttribute('data-mode'),'services');assert.deepEqual(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).garage[0].wrap),{color:'#c7a13a',film:'matte'})
+  await t.tap('svc-tint','#hub');await t.locator('#vlt').fill('10');await t.tap('h-tintok','#panel');assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).garage[0].tint),.9)
+  await t.tap('svc-race','#hub');await t.tap('h-race-arm','#panel');await t.tap('h-race-gas','#panel');assert.match(await t.locator('#panel').innerText(),/Фальстарт/)
+  await t.tap('h-race-arm','#panel');await t.locator('.lights .go').first().waitFor();await t.tap('h-race-gas','#panel');assert.match(await t.locator('#panel').innerText(),/Реакция/);await t.tap('back','#panel')
+  await t.tap('svc-place','#hub');for(const p of ['desert','studio','mountains'])await t.tap('h-place-'+p,'#panel');await t.tap('back','#panel')
+  await t.tap('garage');await t.tap('car');await t.tap('add','dialog');await t.locator('#enterPlate input').fill('01a111aa');await t.locator('#enterPlate button').click();await t.waitForFunction("!document.querySelector('.intro')||(document.querySelector('[data-act=skip]').click(),false)")
+  await t.tap('car');await t.tap('remove','dialog');assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).garage.length),1)
+ },
+ async streets(){
+  const t=await open('?skip=1&quick=1&pace=1',{reducedMotion:'reduce'});await t.ready();await t.tap('services')
+  await t.tap('svc-sos','#hub');await t.tap('h-send-tyre','dialog');await t.locator('#crewt').waitFor();await t.tap('garage');await t.tap('services');assert.match(await t.locator('#hub').innerText(),/Шиномонтаж едет|Мастер на месте/)
+  await t.tap('h-crew','#hub');await t.tap('crewdone','#deck');await t.locator('.tile').first().waitFor();assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).garage[0].other),120000)
+  await t.tap('services');await t.tap('svc-test','#hub');await t.tap('h-drive-model3','dialog');await t.locator('#speed').waitFor();await t.tap('tripview');await t.tap('tripview');assert.equal(await t.locator('main').getAttribute('data-view'),'hood')
+  await t.tap('speedup');await t.tap('h-drive-model3','#deck');await t.locator('#speed').waitFor();await t.reload();await t.ready();assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).trips.length),0)
  },
  async offline(){
   const file=new URL('../../Ferrari-458.html',import.meta.url)
