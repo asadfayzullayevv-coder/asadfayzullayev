@@ -2,7 +2,7 @@ import {create,clamp,smooth,rad} from './rig.js'
 const el=s=>document.querySelector(s)
 const root=el('#garage'), car=el('#vehicle'),surface=el('#surface')
 const START=49, DURATION=6400, R=.358
-const style=[0,0,0],arm={angle:START,elevation:6.8,zoom:1,x:0,y:.61,z:0,steer:0,left:0,right:0,head:0,night:0}
+const style=[0,0,0],arm={angle:START,elevation:6.8,zoom:1,x:0,y:.61,z:0,steer:0,left:0,right:0,head:0,night:0,slide:0}
 const dest={...arm},reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let renderer,request=0,previous=0,drive=null,orbit=null,velocity=0,spin=0,roll=0,finishBlend=1,from=style.slice(),dragging=false,resetting=false
 const place={}
@@ -22,7 +22,29 @@ export async function replaceVehicle(file){
 }
 const near=(to,cur)=>((to-cur)%360+540)%360-180
 const contacts=new Map()
-function schedule(){if(renderer&&!request)request=requestAnimationFrame(frame)}
+let swap=null
+// The current car rolls out, the next one rolls in.
+export async function stand(id,look){
+ const r=await loading
+ if(swap){if(swap.phase===0&&!suspended){swap.next=[id,look];return}swap.done();swap=null;arm.slide=0}
+ if(suspended||reduced||location.search.includes('skip=1')){await r.stand(id,look);schedule();return}
+ await new Promise((done,fail)=>{
+  swap={t:0,phase:0,next:[id,look],done}
+  previous=0;schedule()
+  Promise.resolve(id?r.bring(id):null).then(()=>{if(swap)swap.ready=true;schedule()},e=>{swap=null;arm.slide=0;schedule();fail(e)})
+ })
+}
+export let suspended=false
+export const dress=async(id,look)=>{const r=await loading;await r.stand(id,look);schedule()}
+let watcher=null
+export function watch(fn){watcher=fn;schedule()}
+export function view(a,e,zoom=1){dest.left=dest.right=0;setPose(a,e,zoom);status()}
+// Headlights answer the key.
+export function blink(n=2){let i=0;const f=()=>{dest.head=arm.head=i%2?lit:1.2;schedule();if(++i<=n*2)setTimeout(f,150);else{dest.head=lit;schedule()}};f()}
+export function suspend(v){suspended=v;previous=0;if(v&&swap){const s=swap;swap=null;arm.slide=0;renderer.stand(...s.next);s.done()}if(!v)schedule()}
+export const ready=()=>loading
+export const night=()=>dest.night
+function schedule(){if(renderer&&!request&&!suspended)request=requestAnimationFrame(frame)}
 function setPose(a=START,e=6.8,zoom=1,x=0,y=.61,z=0,steer=0){
  orbit=null;velocity=0
  Object.assign(dest,{angle:arm.angle+near(a,arm.angle),elevation:e,zoom,x,y,z,steer})
@@ -106,6 +128,7 @@ export async function start(colors,done,first=false){
 }
 function frame(now){
  request=0
+ if(suspended)return
  const dt=previous?Math.min(.2,(now-previous)*.001):.016
  previous=now
  let live=dragging
@@ -133,6 +156,12 @@ function frame(now){
  }
  if(finishBlend<1){finishBlend=Math.min(1,finishBlend+dt*2.45);live=true}
  if(Math.abs(roll-spin)>.001){spin+=(roll-spin)*(1-Math.exp(-dt*5.9));live=true}
+ if(swap){
+  swap.t+=dt;live=true
+  if(swap.phase===0){arm.slide=-15*Math.pow(Math.min(1,swap.t/.55),2.2);if(swap.t>=.55&&swap.ready){swap.phase=1;swap.t=0;renderer.stand(...swap.next).then(()=>{swap&&(swap.phase=2,swap.t=0);schedule()})}}
+  else if(swap.phase===2){arm.slide=15*Math.pow(1-Math.min(1,swap.t/1.05),2.6);if(swap.t>=1.05){arm.slide=0;swap.done();swap=null}}
+  else arm.slide=-15
+ }
  let t=6,travel=0,pitch=0,zoom=arm.zoom,angle=arm.angle,elevation=arm.elevation,ambient=1,head=arm.head,night=arm.night,tail=.25+.55*arm.night,distance=9.7
  if(drive){
   if(!drive.paused){drive.clock+=dt*1000;live=true}
@@ -155,7 +184,8 @@ function frame(now){
   if(drive.clock>=DURATION){const done=drive.done;drive=null;done();live=true}
  }
  zoom*=1-.093*Math.pow(Math.abs(Math.sin(rad*angle)),5)
- renderer.draw({angle,elevation,distance,zoom,rect:place,night,focus:[arm.x,arm.y,arm.z],spin:spin+travel/R,pitch,steer:arm.steer,doorL:arm.left,doorR:arm.right,tail,run:head,travel,ambient,colors:style,from,mix:smooth(0,1,finishBlend)},live,dt)
+ renderer.draw({angle,elevation,distance,zoom,rect:place,night,focus:[arm.x,arm.y,arm.z],spin:spin+(travel+arm.slide)/R,slide:arm.slide,pitch,steer:arm.steer,doorL:arm.left,doorR:arm.right,tail,run:head,travel,ambient,colors:style,from,mix:smooth(0,1,finishBlend)},live,dt)
+ watcher?.(renderer.camera)
  if(live)schedule()
 }
 export function install(){

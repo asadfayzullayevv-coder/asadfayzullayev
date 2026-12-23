@@ -1,6 +1,7 @@
 import {vehicle,cacheVehicle} from './asset.js'
 import {cpuRenderer} from './software.js'
 import {lighting,contactShadow,inRoom,floor,shared} from './studio.js'
+import {fleetCar} from './fleet.js'
 import * as T from 'three'
 export const files=['./mesh/458.bin']
 const paints=[0xa90309,0x0b0d11,0xe9eae8,0xf7a600],alloys=[0x9ea3aa,0xe6e8ea,0xb07c45,0x33353b],leds=[0xd6e8ff,0xffd9a0,0x8fe6ff,0xdcc0ff]
@@ -185,10 +186,12 @@ export async function create(canvas){
   else hull.add(obj)
  }
  emblems(parts,hull,anchors)
- const plate=plateTexture()
- let gl,room,external=null,entry=null,target,ownShadow
+ const plate=plateTexture(),plateShape=new T.PlaneGeometry(.52,.112)
+ let gl,room,external=null,entry=null,target,ownShadow,guest=null
+ const guests=new Map(),guestPlate=plateTexture()
  const glows=[]
  if(context){
+  guestPlate.write('01A000AA')
   gl=new T.WebGLRenderer({canvas,context,antialias:true})
   gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.02
   room=lighting(gl)
@@ -197,18 +200,18 @@ export async function create(canvas){
   scene.environment=room.day
   target=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,samples:0})
   shared.refl.value=target.texture
-  const board=new T.Mesh(new T.PlaneGeometry(.52,.112),inRoom(new T.MeshStandardMaterial({map:plate,roughness:.38})))
+  const board=new T.Mesh(plateShape,inRoom(new T.MeshStandardMaterial({map:plate,roughness:.38})))
   board.name='plate';hull.add(board)
   board.position.set(0,.545,2.262);board.rotation.x=.06
   const tex=glowTexture()
   for(const k of [-1,1])for(const front of [true,false]){
    const s=new T.Sprite(new T.SpriteMaterial({map:tex,blending:T.AdditiveBlending,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}))
-   s.position.set(k*(front?.675:.768),front?.609:.873,front?-1.87:2.05)
-   s.userData={k,front,noShadow:true};glows.push(s);hull.add(s)
+   s.userData.home=[k*(front?.675:.768),front?.609:.873,front?-1.87:2.05]
+   Object.assign(s.userData,{k,front,noShadow:true});glows.push(s);hull.add(s)
   }
  }
  const stage=context?floor():null
- if(stage)scene.add(stage)
+ if(stage){stage.userData.stage=true;scene.add(stage)}
  const cpu=context?null:cpuRenderer(canvas,scene,camera,mats)
  let W=0,H=0,tier=0,slow=0
  const info=()=>external?{name:entry.name,flip:entry.flip,...external.meta}:null
@@ -231,6 +234,31 @@ export async function create(canvas){
  }
  const saved=await cacheVehicle().catch(()=>null)
  if(saved)try{await change(saved,true)}catch(error){console.warn(error.message)}
+ // Another car takes the stage: shared cars and rental cars.
+ async function bring(id){
+  if(!id||!context)return null
+  if(!guests.has(id))guests.set(id,fleetCar(id).then(g=>{
+   const mat=inRoom(new T.MeshStandardMaterial({map:guestPlate,roughness:.38}))
+   g.plates.forEach(([x,y,z],i)=>{const b=new T.Mesh(plateShape,mat);b.userData.noShadow=true;b.position.set(x,y,z+(i?.012:-.012));b.rotation.set(i?.06:-.03,i?0:Math.PI,0);if(!i)b.rotation.x=.05;g.hull.add(b)})
+   g.scene=new T.Scene();g.scene.environment=room.day;g.scene.add(g.car);g.shadow=contactShadow(g.car)
+   return g
+  }).catch(e=>{guests.delete(id);throw e}))
+  return guests.get(id)
+ }
+ async function stand(id,look={}){
+  const next=await bring(id)
+  guest=next
+  const at=guest?[guest.lamp??[.62,.66,-1.9],guest.tail??[.68,.86,2.05]]:[[.675,.609,-1.87],[.768,.873,2.05]]
+  for(const s of glows){const {k,front,home}=s.userData,p=at[front?0:1];s.position.set(k*p[0],p[1],p[2]+(guest?(front?-.05:.05):0));(guest?.hull??hull).add(s)}
+  shared.lampAt.value.set(at[0][0],at[0][2]-.08);shared.tailAt.value.set(at[1][0],at[1][2]+.3)
+  if(guest){
+   ;(guest.mats.atlas??guest.mats.body).color.set(look.paint??'#e9eae8')
+   const m=guest.mats.atlas??guest.mats.body;m.metalness=look.metal??.3
+   guest.mats.alloy.color.set(look.alloy??'#9ea3aa');guestPlate.write(look.plate??'01A000AA')
+   shared.shadowMap.value=guest.shadow;guest.scene.add(stage)
+  }else if(stage){shared.shadowMap.value=external?contactShadow(external.studio):ownShadow;(external?.studio??scene).add(stage)}
+ }
+ const quick=location.search.includes('quick=1') // tests only
  function size(moving,dt){
   const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight
   // Slow GPUs lose pixels only while something moves; a still frame is always full quality.
@@ -239,6 +267,7 @@ export async function create(canvas){
   k=Math.min(k,Math.sqrt((high?8e6:3.6e6)/(w*h)))
   if(cpu)k=moving?.8:1.4
   else if(moving&&!high)k*=[1,.72,.5,.36][tier]
+  if(quick)k=.4
   const sw=Math.round(w*k),sh=Math.round(h*k)
   if(sw===W&&sh===H)return
   W=sw;H=sh
@@ -250,16 +279,17 @@ export async function create(canvas){
  function draw(state,moving,dt=.016){
   size(moving,dt)
   if(!W)return
-  const {angle,elevation,distance,focus,zoom,run,ambient,night,travel,spin,pitch,steer,doorL,doorR,tail,rect}=state
+  const {angle,elevation,distance,focus,run,ambient,night,travel,slide=0,spin,pitch,steer,doorL,doorR,tail,rect}=state
+  const zoom=state.zoom/(guest?Math.max(1,guest.size[2]/4.3,guest.size[1]/1.95):1)
   const a=angle*rad,s=Math.sin(a),c=Math.cos(a)
-  car.position.z=travel
+  car.position.z=travel+slide
   hull.rotation.x=pitch;hull.position.y=-Math.abs(pitch)*.28
   for(const w of wheels){w.steer.rotation.y=w.front?steer:0;w.rim.rotation.x=spin}
   doors[0].rotation.y=-doorL;doors[1].rotation.y=doorR
   steering.rotation.z=-steer*2.4
   const to=V(...focus);to.z+=travel
   const y=distance*Math.sin(elevation*rad),d=distance*Math.cos(elevation*rad)
-  const off=-.125*Math.sin(2*a)*smooth(2,1,zoom)
+  const off=-.125*Math.sin(2*a)*smooth(2,1,state.zoom)
   camera.position.set(to.x-s*d-c*off,Math.max(.12,to.y+y),to.z-c*d+s*off)
   to.x-=c*off;to.z+=s*off
   camera.lookAt(to)
@@ -270,10 +300,11 @@ export async function create(canvas){
   camera.updateMatrixWorld()
   tint(mats.body.color,paints,state,0);tint(mats.alloy.color,alloys,state,1);tint(shared.lamp.value,leds,state,2)
   const flake=[0,.35,.12,0];mats.body.metalness=T.MathUtils.lerp(flake[state.from[0]],flake[state.colors[0]],state.mix)
-  Object.assign(shared.night,{value:night});shared.level.value=ambient;shared.travel.value=travel
+  Object.assign(shared.night,{value:night});shared.level.value=ambient;shared.travel.value=travel+slide
   shared.run.value=run;shared.tail.value=tail;shared.eye.value.copy(camera.position)
-  const view=external?.studio??scene
-  if(external)external.pose(state,shared.lamp.value)
+  const view=guest?.scene??external?.studio??scene
+  if(guest)guest.pose({...state,travel:travel+slide})
+  else if(external)external.pose({...state,travel:travel+slide},shared.lamp.value)
   if(cpu){scene.updateMatrixWorld(true);cpu.draw({night,level:ambient,run,tail,lamp:shared.lamp.value});return}
   for(const g of glows){
    const {k,front}=g.userData,near=k*s<=0
@@ -282,7 +313,7 @@ export async function create(canvas){
    g.scale.setScalar(front?1.1+1.1*night:.8)
    g.visible=facing*(front?run:tail)>.01
   }
-  const body=external?external.car:car
+  const body=guest?.car??external?.car??car
   stage.visible=false;shared.mirror.value=1;body.scale.y=-1
   const glowing=glows.map(g=>g.visible);glows.forEach(g=>g.visible=false)
   gl.setRenderTarget(target);gl.setClearColor(0,0);gl.clear();gl.render(view,camera)
@@ -290,5 +321,22 @@ export async function create(canvas){
   stage.visible=true;shared.mirror.value=0;body.scale.y=1;glows.forEach((g,i)=>g.visible=glowing[i])
   gl.render(view,camera)
  }
- return {draw,info,change,flip:()=>change({...entry,flip:!entry.flip}),plate:p=>plate.write(p)}
+ // The studio car inside the city: the camera moves into the car's own frame, so the studio materials stay valid.
+ const lens=new T.PerspectiveCamera(),W4=new T.Matrix4(),put=new T.Matrix4()
+ const under=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{map:shared.shadowMap,sun:{value:new T.Vector2()},night:shared.night},
+  vertexShader:'varying vec2 p;void main(){p=position.xz*vec2(9.,12.);gl_Position=projectionMatrix*viewMatrix*vec4(p.x,.02,p.y,1.);}',
+  fragmentShader:'varying vec2 p;uniform sampler2D map;uniform vec2 sun;uniform float night;float at(vec2 q){vec2 u=q/vec2(5.,8.)+.5;return texture2D(map,u).r*step(max(abs(u.x-.5),abs(u.y-.5)),.5);}void main(){float c=0.;for(float i=1.;i<7.;i++)c=max(c,at(p+sun*i/6.*1.15)*.9);gl_FragColor=vec4(vec3(.02,.025,.04),max(.84*at(p),c*.52*(1.-night)));}'}))
+ under.frustumCulled=false
+ function street(cam,at,night,sun){
+  if(!guest||cpu)return
+  lens.projectionMatrix.copy(cam.projectionMatrix);lens.projectionMatrixInverse.copy(cam.projectionMatrixInverse)
+  W4.makeRotationY(at.a).setPosition(at.x,0,at.z);put.copy(W4).invert();lens.matrixAutoUpdate=false;lens.matrix.multiplyMatrices(put,cam.matrixWorld);lens.updateMatrixWorld(true)
+  shared.night.value=night*.8;shared.level.value=1.12-.2*night;shared.travel.value=0;shared.mirror.value=0;shared.run.value=night;shared.tail.value=Math.max(.6*night,at.brake??0);shared.eye.value.setFromMatrixPosition(lens.matrixWorld)
+  const v=under.material.uniforms.sun.value,c=Math.cos(at.a),s=Math.sin(at.a),x=sun.x/sun.y,z=sun.z/sun.y;v.set(x*c-z*s,x*s+z*c)
+  guest.pose({travel:0,spin:at.spin??0,steer:at.steer??0,pitch:at.pitch??0})
+  const shown=stage.visible,lit=glows.map(g=>g.visible);stage.visible=false;glows.forEach(g=>g.visible=false);guest.scene.add(under)
+  gl.autoClear=false;gl.render(guest.scene,lens);gl.autoClear=true
+  guest.scene.remove(under);stage.visible=shown;glows.forEach((g,i)=>g.visible=lit[i])
+ }
+ return {street,owner:scene,tier:()=>tier,size,camera,draw,info,change,stand,bring,gl,canvas,guest:()=>guest,flip:()=>change({...entry,flip:!entry.flip}),plate:p=>plate.write(p)}
 }

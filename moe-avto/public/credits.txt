@@ -11,8 +11,24 @@ https://threejs.org/examples/models/gltf/ferrari.glb
 Указание авторства Creative Commons
 https://creativecommons.org/licenses/by/4.0/
 
-Перед коммерческой публикацией подтвердите права на модель и товарные знаки у их владельцев.
-Обозначения ANORBANK и Ferrari принадлежат соответствующим правообладателям.
+Машины каршеринга и аренды. Модели упрощены, перекрашены и разбиты на части для анимации.
+Tesla Model 3: Cyberbotics Ltd., Webots. CC BY 4.0
+https://github.com/cyberbotics/webots
+Mercedes-Benz Sprinter: Cyberbotics Ltd., Webots. Apache License 2.0
+https://github.com/cyberbotics/webots · https://www.apache.org/licenses/LICENSE-2.0
+Concept EV («Car Concept»): Khronos Group, glTF Sample Assets. CC BY 4.0, логотипы удалены
+https://github.com/KhronosGroup/glTF-Sample-Assets
+Kia XCeed («Suv Car»): Futurealiti. CC BY 4.0
+https://sketchfab.com/3d-models/suv-car-a8cb5f05f13341af8b1cfc0958f88260
+
+Карта Ташкента
+© участники OpenStreetMap, https://www.openstreetmap.org/copyright
+Overture Maps Foundation, https://overturemaps.org. Данные доступны по лицензии ODbL
+https://opendatacommons.org/licenses/odbl/1-0/
+Файл city.bin является производной базой данных и распространяется на условиях ODbL. Часть высот зданий, деревья и движение машин достроены для вида.
+
+Перед коммерческой публикацией подтвердите права на модели и товарные знаки у их владельцев.
+Обозначения ANORBANK, Ferrari, Kia, Tesla и Mercedes-Benz принадлежат соответствующим правообладателям.
 
 The MIT License
 

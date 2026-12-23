@@ -9,7 +9,7 @@ def data(f):
  mime=mimetypes.guess_type(f.name)[0] or 'application/octet-stream'
  return 'data:'+mime+';base64,'+base64.b64encode(f.read_bytes()).decode()
 for f in root.glob('assets/*.woff2'):css=css.replace('./'+f.name,data(f))
-for f in [root/'mark.svg',root/'mesh/458.bin']:
+for f in [root/'mark.svg',root/'mesh/458.bin',root/'city.bin',*sorted(root.glob('fleet/*.bin'))]:
  rel='./'+str(f.relative_to(root))
  assert rel in h or rel in js,rel
  d=data(f);h=h.replace(rel,d);js=js.replace(rel,d)

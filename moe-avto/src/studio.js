@@ -104,6 +104,7 @@ export function contactShadow(root){
 export const shared={
  envNight:{value:null},night:{value:0},level:{value:1},mirror:{value:0},
  shadowMap:{value:null},travel:{value:0},lamp:{value:new T.Color()},run:{value:0},tail:{value:0},
+ lampAt:{value:new T.Vector2(.70,-1.95)},tailAt:{value:new T.Vector2(.72,2.35)},
  refl:{value:null},resolution:{value:new T.Vector2(1,1)},eye:{value:new T.Vector3()}
 }
 const ENV=`
@@ -149,7 +150,7 @@ export function inRoom(mat,{baked=false,detail='',glass=false}={}){
     clearcoatSpecularIndirect*=smoothstep(.0,.55,ao0);
     #endif`:'#include <aomap_fragment>')
   if(glass)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-   float clear=(L.z<-1.28||L.z>1.94)?.05:opacity;
+   float clear=${glass==='plain'?'opacity':'(L.z<-1.28||L.z>1.94)?.05:opacity'};
    vec3 spec=totalSpecular;
    float a=clamp(clear+max(spec.r,max(spec.g,spec.b))*.9,0.,1.);
    gl_FragColor=vec4((totalDiffuse*clear+spec)/max(a,.001),a);`)
@@ -168,7 +169,7 @@ export function floor(){
   return mix(day,dark,night)*level;
  }`
  const ground=new T.ShaderMaterial({uniforms:shared,vertexShader:vs,fragmentShader:`
- varying vec3 w;uniform sampler2D refl,shadowMap;uniform vec2 resolution;uniform vec3 eye,lamp;uniform float travel,run,tail;`+wall+`
+ varying vec3 w;uniform sampler2D refl,shadowMap;uniform vec2 resolution,lampAt,tailAt;uniform vec3 eye,lamp;uniform float travel,run,tail;`+wall+`
  float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.13+7.7;a*=.5;}return s;}
@@ -188,13 +189,13 @@ export function floor(){
   c*=mix(1.-.87*s,1.-.80*s,night);
   // beams
   for(float k=-1.;k<2.;k+=2.){
-   vec2 b=q-vec2(k*.70,-1.95);float d=-b.y;
+   vec2 b=q-vec2(k*lampAt.x,lampAt.y);float d=-b.y;
    if(d>0.){
     float spread=.20+d*.24,x=(b.x-k*d*.03)/spread;
     float hot=exp(-x*x)*smoothstep(.15,1.3,d)*exp(-d*.27)*(1.-smoothstep(9.,14.,d));
     c+=lamp*run*hot*mix(.10,.55,night)*(.72+.5*fine);
    }
-   vec2 t=q-vec2(k*.72,2.35);
+   vec2 t=q-vec2(k*tailAt.x,tailAt.y);
    c+=vec3(1.,.02,.01)*tail*exp(-dot(t,t)*1.5)*mix(.015,.05,night)*smoothstep(-.35,.25,t.y);
   }
   // polished film: sharp at the contact patch, softer away from it

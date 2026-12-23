@@ -1,6 +1,10 @@
 import './style.css'
 import glyphs from './icons.json'
 import * as scene from './drive.js'
+import * as share from './share.js'
+import * as map from './map.js'
+import * as sound from './sound.js'
+import {Vector3} from 'three'
 const $=selector=>document.querySelector(selector)
 const main=$('main'),modal=$('dialog'),panel=$('#panel')
 const all=selector=>[...document.querySelectorAll(selector)]
@@ -8,6 +12,7 @@ glyphs.beam='<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-l
 glyphs.orbit='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 9.2C22 10 23 11 23 12c0 2.800-4.900 5-11 5S1 14.800 1 12s4.900-5 11-5c1.700 0 3.300.2 4.700.5M14 4.500l3 3-3 3"/></svg>'
 glyphs.door='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M3 20v-9l7-7h11v16zM3 11h18M10 4v7M15 14h3"/></svg>'
 glyphs.steering='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/><path d="m3 10 7 1m4 0 7-1M12 14v7"/></svg>'
+glyphs.minus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M5 12h14"/></svg>'
 const icon=name=>glyphs[name]
 const ico=name=>'<i>'+icon(name)+'</i>'
 const action=(cmd,name,ic,cls='')=>'<button data-act="'+cmd+'" class="'+cls+'">'+(ic?ico(ic):'')+name+'</button>'
@@ -24,7 +29,7 @@ const plate=p=>p.slice(0,2)+' '+p[2]+' '+p.slice(3,6)+' '+p.slice(6)
 let mode='home',tab=0,editing,light=false,toastTimer
 const range=()=>Math.round(car.soc*100/14.5)
 const next=()=>Math.max(0,15000-car.km)
-const total=()=>car.amount+385000+car.parking+100000
+const total=()=>car.amount+385000+car.parking+100000+(state.rides??0)
 const month=new Date().toLocaleDateString('ru',{day:'numeric',month:'long'}).split(' ')[1]
 const inMonth={января:'январе',февраля:'феврале',марта:'марте',апреля:'апреле',мая:'мае',июня:'июне',июля:'июле',августа:'августе',сентября:'сентябре',октября:'октябре',ноября:'ноябре',декабря:'декабре'}[month]
 function refresh(){
@@ -47,9 +52,10 @@ function setLight(value){
  all('[data-act=light]').forEach(n=>n.setAttribute('aria-pressed',value))
  if(!main.classList.contains('intro'))main.classList.toggle('lit',!value)
  $('meta[name=theme-color]').content=value?'#0b0d10':'#8f9297'
- scene.lights(value)
+ scene.lights(value);share.theme()
 }
 const inspector=$('.inspector')
+share.install({state,fmt,row:(...a)=>row(...a),action,round,icon,ico,toast,show,refresh,persist,setMode,car:()=>car,closeModal:()=>modal.close()})
 scene.install()
 function endIntro(){
  modelControls()
@@ -69,16 +75,18 @@ function intro(replay=false){
 function setMode(nextMode){
  main.dataset.mode=mode=nextMode
  for(const el of all('header,main>.console,.home'))el.inert=mode!=='home'
- $('#surface').inert=mode!=='home'&&mode!=='full'
+ $('#surface').inert=!['home','full','share','rent','key'].includes(mode)
+ $('#tabs').inert=!['home','share','rent'].includes(mode)
+ all('#tabs button').forEach(b=>b.dataset.act===(share.active()??'garage')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
  inspector.hidden=mode!=='full'
- panel.inert=mode!=='tune'&&mode!=='services'
+ panel.inert=!['tune','services','key'].includes(mode)
  panel.scrollTop=0
 }
 intro()
 const serviceList=()=>[
- ['В дороге',[['stations','Заправки','fuel','от 15 800 сум'],['park','Парковка','circle-parking',car.park?.until>Date.now()?'до '+car.park.end:''],['wash','Мойка','droplets',booked('wash')],['fines','Штрафы','scan-line','нет']]],
+ ['В дороге',[['find','Где машина','map-pin','Tashkent City'],['stations','Заправки','fuel','от 15 800 сум'],['park','Парковка','circle-parking',car.park?.until>Date.now()?'до '+car.park.end:''],['wash','Мойка','droplets',booked('wash')],['fines','Штрафы','scan-line','нет']]],
  ['Обслуживание',[['maint','Сервис и ТО','wrench',booked('maint')||'через '+fmt(next())+' км'],['tyres','Шиномонтаж','disc-3',booked('tyres')],['bookings','Мои записи','calendar-check',car.events.length||''],['log','Сервисная книжка','notebook-text','']]],
- ['Деньги и документы',[['cost','Расходы','chart-column',fmt(total())+' сум'],['ins','Страховка','shield-check','185 дней']]]
+ ['Деньги и документы',[['trips','Поездки','route',state.trips.length||''],['rents','Аренда','calendar-days',state.rents.length||''],['cost','Расходы','chart-column',fmt(total())+' сум'],['ins','Страховка','shield-check','185 дней']]]
 ]
 const booked=key=>{const e=car.events.find(v=>v.key===key);return e?e.day+', '+e.slot:''}
 function services(){
@@ -121,6 +129,7 @@ function updateSwatch(){
 }
 function back(){
  if(modal.open){modal.close();return}
+ if(mode==='key')closeKey()
  if(mode==='tune'){scene.finish(car.colors);setLight(false)}
  if(mode!=='home')scene.travel(0)
  setMode('home')
@@ -137,9 +146,9 @@ const row=(ic,label,value,sub='',cmd='')=>{
  return '<'+type+' class="row" '+(cmd?'data-act="'+cmd+'"':'')+'>'+ico(ic)+'<span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span><strong>'+value+'</strong>'+(cmd?icon('chevron-right'):'')+'</'+type+'>'
 }
 const points=[
- ['Ташкент Сити','1,2 км',2,16300],
- ['Минор','2,4 км',4,15800],
- ['Парк Ашхабад','3,8 км',1,16100]
+ ['Лукойл','0,4 км',2,16300],
+ ['Tatneft','1,8 км',4,15800],
+ ['Intrans Oil','2,3 км',1,16100]
 ]
 const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('ru',{day:'numeric',month:'long'})}
 const report=(text)=>'<div class="success">'+ico('circle-check')+text+'</div>'
@@ -153,7 +162,7 @@ function stations(sort='distance'){
  show('Заправки','<div class="lead">Ташкент · АИ-98</div><div class="slots">'+[['distance','Рядом'],['price','Дешевле'],['free','Свободнее']].map(([key,label])=>action('stations-'+key,label,null,sort===key?'active':'')).join('')+'</div><div class="list stationlist">'+order.map(i=>{
   const [name,dist,n,price]=points[i]
   return row('fuel',name,fmt(price)+' сум',dist+' · свободно '+n,'charger-'+i)
- }).join('')+'</div><p class="lab">Цены за литр и доступность колонок приведены для примера.</p>'+action('energy','Запас хода','fuel','secondary'))
+ }).join('')+'</div><p class="lab">Цены за литр и доступность колонок приведены для примера.</p>'+action('fuelmap','Показать на карте','map-pin','primary')+action('energy','Запас хода','fuel','secondary'))
 }
 function charger(id){
  const [name,,,price]=points[id]
@@ -176,7 +185,7 @@ function charger(id){
  }
 }
 function costs(){
- const entries=[['fuel','Топливо',car.amount,'#15803d'],['wrench','Обслуживание',385000,'#5b6b82'],['circle-parking','Парковка',car.parking,'#d38b00'],['droplets','Мойка',100000,'#e01a4f']]
+ const entries=[['fuel','Топливо',car.amount,'#15803d'],['wrench','Обслуживание',385000,'#5b6b82'],['circle-parking','Парковка',car.parking,'#d38b00'],['droplets','Мойка',100000,'#e01a4f'],...(state.rides?[['car','Каршеринг',state.rides,'#2f6fd6']]:[])]
  const rest=car.budget-total()
  show('Расходы за месяц',kpi(total(),'сум')+'<div class="bar">'+entries.map(([,,value,color])=>'<span style="width:'+value/total()*100+'%;background:'+color+'"></span>').join('')+'</div><div class="list expenses">'+entries.map(([ic,n,value,color])=>row(ic,n,fmt(value)+' сум').replace('<i>','<i style="color:'+color+'">')).join('')+'</div><div class="forecast">'+ico('wallet')+'<div><strong>'+(rest<0?'Сверх бюджета ':'Осталось ')+fmt(Math.abs(rest))+' сум</strong><small>Бюджет '+fmt(car.budget)+' сум</small></div></div>'+action('budget','Изменить бюджет',null,'secondary')+action('history','История операций',null,'secondary')+note)
 }
@@ -274,6 +283,19 @@ function vehicleSheet(){
  if(meta)$('.assetFile').textContent=meta.name
  $('#vehicleFile').onchange=e=>{if(e.target.files.length)importModel(e.target.files[0])}
 }
+// ---------- digital key
+const tyreBox=$('#tyres'),tyres=[['ПЛ',-.86,-1.32,'2,3'],['ПП',.86,-1.32,'2,3'],['ЗЛ',-.86,1.33,'2,2'],['ЗП',.86,1.33,'2,0']],at=new Vector3()
+function key3(){
+ setMode('key');keyPanel();scene.view(38,24,1)
+ tyreBox.innerHTML=tyres.map(([n,,,p])=>'<span class="'+(p==='2,0'?'low':'')+'"><b>'+p+'</b> бар</span>').join('')
+ tyreBox.hidden=!!scene.model()
+ scene.watch(cam=>tyres.forEach(([,x,z],i)=>{at.set(x*1.12,.36,z).project(cam);tyreBox.children[i].style.transform='translate('+(at.x+1)/2*innerWidth+'px,'+(1-at.y)/2*innerHeight+'px) translate(-50%,-50%)'}))
+}
+function closeKey(){scene.watch(null);tyreBox.hidden=true;if(state.engine){state.engine=false;setLight(false)}}
+function keyPanel(){
+ const t=state.degree??21,b=(cmd,ic,name,sub,on)=>'<button data-act="'+cmd+'" aria-pressed="'+!!on+'">'+ico(ic)+'<b>'+name+'</b><small>'+sub+'</small></button>'
+ panel.innerHTML='<div class="top"><h2>Цифровой ключ</h2>'+round('back','Закрыть','x')+'</div><div class="pads">'+b('lock',state.open?'lock-open':'lock',state.open?'Открыта':'Закрыта',state.open?'Нажмите, чтобы закрыть':'Нажмите, чтобы открыть',state.open)+b('engine','power',state.engine?'Работает':'Запуск',state.engine?'Заглушить':'Прогреть двигатель',state.engine)+b('climate','fan','Климат',state.climate?'Включён':'Выключен',state.climate)+b('find','map-pin','На карте','Tashkent City')+'</div>'+(state.climate?'<div class="degree">'+round('degree-down','Холоднее','minus')+'<b>'+t+'°</b>'+round('degree-up','Теплее','plus')+'</div>':'')+'<p class="tight">Заднее правое колесо чуть спущено, норма 2,2 бар.</p>'
+}
 let importing=false
 async function importModel(input){
  if(importing)return
@@ -295,8 +317,21 @@ async function importModel(input){
 modal.addEventListener('cancel',e=>{if(importing)e.preventDefault()})
 
 function command(cmd,b){
- const [key,param]=cmd.split('-')
+ const [key,param,more]=cmd.split('-')
+ if(key!=='month'&&key!=='day'&&key!=='extra'&&modal.open&&['share','rent','find','fuelmap'].includes(key))modal.close()
+ if(share.command(key,key==='month'&&more?'':param,b))return
  switch(key){
+  case 'garage':share.leave();setMode('home');break
+  case 'share':case 'rent':if(!share.busy()||!map.state.open)share.enter(key);break
+  case 'find':if(mode==='key')closeKey();share.enter('share',{find:true});break
+  case 'fuelmap':share.enter('share',{stations:true});break
+  case 'night':setLight(!light);break
+  case 'key':key3();break
+  case 'lock':state.open=!state.open;sound.chirp(state.open?2:1);scene.blink(state.open?2:1);persist();keyPanel();break
+  case 'engine':state.engine=!state.engine;if(state.engine)sound.engine();keyPanel();setLight(state.engine);break
+  case 'climate':state.climate=!state.climate;keyPanel();break
+  case 'degree':state.degree=Math.max(16,Math.min(28,(state.degree??21)+(param==='up'?1:-1)));keyPanel();break
+  case 'sound':toast(sound.toggle()?'Звук включён':'Звук выключен');modal.close();break
   case 'pause':scene.pause();break
   case 'skip':scene.skip();break
   case 'again':intro(true);break
@@ -306,9 +341,9 @@ function command(cmd,b){
   case 'clearmodel':importModel(null);break
   case 'flipmodel':importModel('flip');break
   case 'more':
-   show('Моё авто',row('rotate-ccw','Повторить заезд','','','again')+row('plus','Добавить авто','','','add')+row('car-front','3D-модель','',scene.model()?'Загружена с устройства':'Ferrari 458 Spider','model')+row('file-text','О демо','','','about'));break
-  case 'full':modal.close();setMode('full');scene.showcase();break
-  case 'light':setLight(!light);break
+   show('Моё авто',row('rotate-ccw','Повторить заезд','','','again')+row('plus','Добавить авто','','','add')+row(sound.enabled()?'volume-2':'volume-x','Звук','','','sound')+row('car-front','3D-модель','',scene.model()?'Загружена с устройства':'Ferrari 458 Spider','model')+row('file-text','О демо','','','about'));break
+  case 'full':if(mode!=='home')break;modal.close();setMode('full');scene.showcase();break
+  case 'light':setLight(!light);b?.setAttribute('aria-pressed',light);break
   case 'spin':scene.spinAround();break
   case 'door':scene.door();break
   case 'steer':scene.steering();break
@@ -345,7 +380,7 @@ function command(cmd,b){
   case 'ins':show('Страховка','<div class="list">'+row('shield-check','ОСАГО','Действует','Осталось 185 дней')+row('file-text','Автомобиль',plate(car.plate))+'</div>'+action('remind',car.reminder?'Отключить напоминание':'Напомнить за 7 дней','calendar-clock','primary')+'<p class="lab">В демо сохраняется только выбор в браузере. Уведомления не отправляются.</p>');break
   case 'remind':car.reminder=!car.reminder;persist();command('ins');break
   case 'fines':show('Штрафы',kpi(0,'сум')+'<p>Неоплаченных штрафов нет</p>'+row('car-front','Ferrari 458 Spider',plate(car.plate))+note);break
-  case 'about':show('Моё авто','<p>Проведите пальцем по машине для вращения. Разведите два пальца для приближения. Нажмите на машину, чтобы осмотреть её целиком. Там можно открыть дверь со стороны камеры и повернуть руль.</p><p>'+(scene.model()?'Загруженная с устройства 3D-модель.':'<a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6" target="_blank" rel="noopener">Ferrari 458 Spider</a> · vicent091036 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Для демо адаптированы геометрия, материалы и анимация.')+'</p><p class="lab">Тестовые данные. Оплата и бронирование не проводятся.</p>');break
+  case 'about':show('Моё авто','<p>Проведите пальцем по машине для вращения. Разведите два пальца для приближения. Нажмите на машину, чтобы осмотреть её целиком. Там можно открыть дверь со стороны камеры и повернуть руль.</p><p>'+(scene.model()?'Загруженная с устройства 3D-модель.':'<a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6" target="_blank" rel="noopener">Ferrari 458 Spider</a> · vicent091036 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Для демо адаптированы геометрия, материалы и анимация.')+'</p><h3>Машины каршеринга и аренды</h3><p>Tesla Model 3: Cyberbotics Webots, CC BY 4.0. Mercedes-Benz Sprinter: Cyberbotics Webots, Apache 2.0. Concept EV: Khronos Group, CC BY 4.0. Kia XCeed: <a href="https://sketchfab.com/3d-models/suv-car-a8cb5f05f13341af8b1cfc0958f88260" target="_blank" rel="noopener">Futurealiti</a>, CC BY 4.0. Модели упрощены и перекрашены.</p><h3>Карта</h3><p>© участники OpenStreetMap, Overture Maps Foundation (ODbL). Часть высот зданий и деревья достроены для вида. Маршрут не учитывает пробки.</p><p class="lab">Парк машин, цены, поездки и брони вымышлены. Оплата и бронирование не проводятся.</p>');break
   case 'car':
    if(param==null){cars();break}
    state.selected=+param;car=state.garage[state.selected];refresh();persist();modal.close()
@@ -365,6 +400,7 @@ window.onkeydown=e=>{
    if(e.key==='ArrowLeft'||e.key==='ArrowRight')scene.turn(e.key==='ArrowLeft'?-28:28)
    return
  }
+ if(share.active()){if(e.key==='Escape')share.escape();else if(map.key(e))e.preventDefault();return}
  if(e.key==='Escape')back()
  if(['home','full'].includes(mode)){
   if(e.key==='ArrowLeft')command('left')
