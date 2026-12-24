@@ -11,7 +11,7 @@ const loading=Promise.all([create(el('#model')),document.fonts.load('700 40px "S
  renderer=r;await r.stand(null);r.place(ground);if(plateText)r.plate(plateText);schedule();return r
 })
 export function plate(text){plateText=text;renderer?.plate(text);schedule()}
-let ground='mountains'
+let ground='soft'
 export function venue(name){ground=name;loading.then(r=>{r.place(name);schedule()})}
 export function film(wrap,tint){loading.then(r=>{r.film(wrap,tint);schedule()})}
 export function model(){return renderer?.info()}

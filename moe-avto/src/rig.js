@@ -263,10 +263,10 @@ export async function create(canvas){
  }
  let soft=1
  const quick=location.search.includes('quick=1') // tests only
- // Where the car stands: 'studio', 'mountains' or 'desert'.
+ // Where the car stands: 'soft', 'studio', 'mountains' or 'desert'.
  function place(name){
   if(!gl)return
-  room=pick(name);shared.out_.value=name==='studio'?0:1;shared.warm.value=name==='desert'?1:0;shared.envNight.value=room.night
+  const inside=name==='studio'||name==='soft';room=pick(inside?'studio':name);shared.out_.value=inside?0:1;shared.paperOn.value=name==='soft'?1:0;shared.warm.value=name==='desert'?1:0;shared.envNight.value=room.night
   if(room.view){shared.panoDay.value=room.view[0];shared.panoNight.value=room.view[1]}
   scene.environment=room.day;if(external)external.studio.environment=room.day
   for(const g of guests.values())g.then(v=>{v.scene.environment=room.day})

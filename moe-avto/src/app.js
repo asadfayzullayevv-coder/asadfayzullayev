@@ -1,6 +1,5 @@
 import './style.css'
-import './glass.css'
-import * as glass from './glass.js'
+import './skin.css'
 import * as hub from './hub.js'
 import glyphs from './icons.json'
 import * as scene from './drive.js'
@@ -45,7 +44,7 @@ function refresh(){
  $('.plate b').textContent=p.slice(0,2)
  $('.plate span').textContent=p.slice(3)
  scene.plate(car.plate)
- $('#stats').innerHTML='<button class="tank" data-act="energy"><strong>'+range()+'<small> км</small></strong><span>Бак '+car.soc+' из '+SPEC.tank+' л, батарея '+Math.round(car.bat??0)+' %</span><div class="scale">'+Array.from({length:45},(_,i)=>'<i style="--k:'+i+'"'+(i/44<=car.soc/SPEC.tank?' class="on"':'')+'></i>').join('')+'</div></button>'
+ $('#stats').innerHTML='<button class="tank" data-act="energy"><strong>'+range()+'<small>км запас хода</small></strong><span>Бак <b>'+car.soc+' из '+SPEC.tank+' л</b><br>Батарея <b>'+Math.round(car.bat??0)+' %</b></span><div class="fuel" aria-hidden="true"><i style="width:'+car.soc/SPEC.tank*100+'%"></i></div></button>'
  $('#today').innerHTML=hub.today();scene.film(car.wrap??null,car.tint??null)
  if(mode==='services'&&!$('#hub input')?.value)hub.pageHtml()
 }
@@ -57,14 +56,13 @@ function setLight(value){
  light=value
  all('[data-act=light]').forEach(n=>n.setAttribute('aria-pressed',value))
  if(!main.classList.contains('intro'))main.classList.toggle('lit',!value)
- $('meta[name=theme-color]').content=value?'#0b0d10':'#8f9297'
  scene.lights(value);share.theme()
 }
 const inspector=$('.inspector')
 const ctx={state,SPEC,fmt,plate,row:(...a)=>row(...a),action,round,icon,ico,toast,show,refresh,persist,setMode,lab,labBody,back,tomorrow:()=>tomorrow(),next,total,range,car:()=>car,closeModal:()=>modal.close(),miniPlate:p=>'<span class="mini-plate"><b>'+p.slice(0,2)+'</b>'+p.slice(2)+'</span>',shopName:k=>shops[k]?.[0]??'Запись',pressed:k=>all('dialog [data-act^=h-who-]').forEach(n=>n.classList.toggle('active',n.dataset.act==='h-who-'+k))}
 share.install(ctx);hub.install(ctx);refresh()
-scene.venue(state.venue??'mountains')
-scene.install();glass.install()
+scene.venue(state.venue??'soft')
+scene.install()
 $('#model').addEventListener('webglcontextlost',e=>{e.preventDefault();const n=$('#issue');n.innerHTML='Телефон освободил память графики. <button class="primary" onclick="location.reload()">Продолжить</button>';n.hidden=false})
 function endIntro(){
  modelControls()
@@ -88,7 +86,7 @@ function setMode(nextMode){
  $('#surface').inert=!['home','full','share','rent','key','lab'].includes(mode)
  $('#tabs').inert=!['home','share','rent','services'].includes(mode)
  $('#hub').inert=mode!=='services'
- const now=share.active()??(mode==='services'?'services':'garage');$('#tabs').style.setProperty('--at',['garage','share','rent','services'].indexOf(now))
+ const now=share.active()??(mode==='services'?'services':'garage');$('#tabs').style.setProperty('--at',['garage','services','share','rent'].indexOf(now))
  all('#tabs button').forEach(b=>b.dataset.act===now?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
  inspector.hidden=mode!=='full'
  panel.inert=!['tune','lab','key'].includes(mode)
@@ -97,7 +95,7 @@ function setMode(nextMode){
 const booked=key=>{const e=car.events.find(v=>v.key===key);return e?e.day+', '+e.slot:''}
 function services(){
  if(share.active())share.leave()
- setMode('services');scene.travel(0);hub.pageHtml()
+ setMode('services');scene.travel(0);hub.pageHtml(from==='keep'?undefined:'')
 }
 // A panel over the live car; back returns to where it was opened.
 let from='home'
@@ -146,7 +144,7 @@ function back(){
  if(mode==='key')closeKey()
  if(mode==='tune'){scene.finish(car.colors);setLight(false)}
  if(mode!=='home')scene.travel(0)
- if(mode==='lab'&&from==='services'){services();return}
+ if(mode==='lab'&&from==='services'){from='keep';services();from='home';return}
  setMode('home')
 }
 function show(title,body){
@@ -201,9 +199,9 @@ function charger(id){
  }
 }
 function costs(){
- const entries=[['fuel','Топливо',car.amount,'#15803d'],['wrench','Обслуживание',385000,'#5b6b82'],['circle-parking','Парковка',car.parking,'#d38b00'],['droplets','Мойка',100000,'#e01a4f'],...(car.other?[['ellipsis','Остальное',car.other,'#6a4be0']]:[]),...(state.rides?[['car','Каршеринг',state.rides,'#2f6fd6']]:[])]
+ const entries=[['fuel','Топливо',car.amount,'#e3cda4'],['wrench','Обслуживание',385000,'#a58a5e'],['circle-parking','Парковка',car.parking,'#7b828c'],['droplets','Мойка',100000,'#b4bac2'],...(car.other?[['ellipsis','Остальное',car.other,'#6b5a40']]:[]),...(state.rides?[['car','Каршеринг',state.rides,'#4d535c']]:[])]
  const rest=car.budget-total()
- show('Расходы за месяц',kpi(total(),'сум')+'<div class="bar">'+entries.map(([,,value,color])=>'<span style="width:'+value/total()*100+'%;background:'+color+'"></span>').join('')+'</div><div class="list expenses">'+entries.map(([ic,n,value,color])=>row(ic,n,fmt(value)+' сум').replace('<i>','<i style="color:'+color+'">')).join('')+'</div><div class="forecast">'+ico('wallet')+'<div><strong>'+(rest<0?'Сверх бюджета ':'Осталось ')+fmt(Math.abs(rest))+' сум</strong><small>Бюджет '+fmt(car.budget)+' сум</small></div></div>'+action('budget','Изменить бюджет',null,'secondary')+action('history','История операций',null,'secondary')+note)
+ show('Расходы за месяц',kpi(total(),'сум')+'<div class="bar">'+entries.map(([,,value,color])=>'<span style="width:'+value/total()*100+'%;background:'+color+'"></span>').join('')+'</div><div class="list expenses">'+entries.map(([ic,n,value,color])=>row(ic,n,fmt(value)+' сум').replace('<i>','<i style="background:'+color+'">')).join('')+'</div><div class="forecast">'+ico('wallet')+'<div><strong>'+(rest<0?'Сверх бюджета ':'Осталось ')+fmt(Math.abs(rest))+' сум</strong><small>Бюджет '+fmt(car.budget)+' сум</small></div></div>'+action('budget','Изменить бюджет',null,'secondary')+action('history','История операций',null,'secondary')+note)
 }
 const zones=[['Амира Темура',10000],['Ойбек',6000]]
 let want={zone:0,hours:1}
@@ -338,6 +336,7 @@ function command(cmd,b){
   case 'skip':scene.skip();break
   case 'again':intro(true);break
   case 'back':back();break
+  case 'ask':services();$('#hub input').focus();break
   case 'svc':{const t=hub.open(param);if(t)command(t,b);break}
   case 'h':hub.command(cmd,b);break
   case 'zone':want.zone=+param;parking();break

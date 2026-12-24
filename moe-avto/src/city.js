@@ -192,16 +192,16 @@ void main(){
 uniform sampler2D map;in vec2 uv;in float a;void main(){vec2 m=texture(map,uv).rg;vec3 ink=mix(vec3(.16,.17,.19),vec3(.93,.90,.84),night),halo=mix(vec3(1.),vec3(.05,.055,.07),night);float o=max(m.r,m.g*.8);frag=vec4(mix(halo,ink,m.r),o*a);}`,{transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:map}}})
 const ROUTE=()=>mat(`in vec4 at;uniform float wide;out vec2 q;out vec3 w;void main(){q=vec2(at.w,at.z);vec2 p=at.xy;w=vec3(p.x,0.,p.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,`
 in vec2 q;in vec3 w;uniform vec4 line;uniform float ghost;void main(){
- if(q.x<line.x||q.x>line.y)discard;float e=abs(q.y);vec3 c=mix(vec3(.88,.10,.31),vec3(1.,.20,.42),night);
+ if(q.x<line.x||q.x>line.y)discard;float e=abs(q.y);vec3 c=mix(vec3(.075,.08,.06),vec3(.83,.70,.49),night);
  float tick=smoothstep(.0,.16,abs(fract((q.x-time*22.)/46.-abs(q.y)*.12)-.5)-.40);
- c=mix(c,vec3(1.),smoothstep(.62,.72,e));c=mix(c,mix(c,vec3(1.),.5),tick*step(e,.6)*line.w);
+ c=mix(c,vec3(1.),smoothstep(.62,.72,e));c=mix(c,mix(vec3(.83,.70,.49),vec3(1.),night*.6),tick*step(e,.6)*line.w);
  frag=vec4(c,line.z*ghost*(1.-smoothstep(.94,1.,e)));}`,{transparent:true,depthTest:false,depthWrite:false,uniforms:{line:{value:new T.Vector4(0,1e6,1,1)},ghost:{value:1},wide:{value:1}}})
 const ZONE=()=>mat('in vec3 position;out vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',`in vec3 w;uniform vec2 poly[12];uniform float show;void main(){
  float d=1e9,s=1.;for(int i=0,j=11;i<12;j=i,i++){vec2 e=poly[j]-poly[i],q=w.xz-poly[i],b=q-e*clamp(dot(q,e)/dot(e,e),0.,1.);d=min(d,dot(b,b));bvec3 c=bvec3(w.z>=poly[i].y,w.z<poly[j].y,e.x*q.y>e.y*q.x);if(all(c)||all(not(c)))s=-s;}
  d=sqrt(d)*s;float e=px*1.6;
  float line=1.-smoothstep(e,e*1.8,abs(d));float outside=smoothstep(0.,60.,d);
  float hatch=smoothstep(.40,.5,abs(fract((w.x+w.z)/(px*18.))-.5));
- vec3 c=mix(vec3(.88,.10,.31),vec3(.75,.78,.84),0.);
+ vec3 c=mix(vec3(.075,.08,.06),vec3(.83,.70,.49),night);
  frag=vec4(mix(mix(vec3(.45,.47,.50),vec3(.02,.03,.05),night),c,line),max(line*.9,outside*(.24+.10*hatch))*show);}`,{transparent:true,depthTest:false,depthWrite:false,uniforms:{poly:{value:Array.from({length:12},()=>new T.Vector2())},show:{value:0}}})
 
 function parse(buf){
@@ -355,7 +355,7 @@ export async function createCity(gl,progress=()=>{}){
  {
   const c=document.createElement('canvas');c.width=1664;c.height=4096
   const g=c.getContext('2d',{willReadFrequently:false}),em=64;g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='lighter'
-  g.font='600 40px "Sofia Sans Variable",Arial,sans-serif';g.textBaseline='middle';g.lineJoin='round'
+  g.font='600 40px "Inter Tight Variable",Arial,sans-serif';g.textBaseline='middle';g.lineJoin='round'
   const by=new Map();for(const e of edges)if(e.name&&e.cls<=3){const k=by.get(e.name)??by.set(e.name,{len:0,cls:9,list:[]}).get(e.name);k.len+=e.len;k.cls=Math.min(k.cls,e.cls);k.list.push(e)}
   const top=[...by].filter(([,v])=>v.len>420).sort((a,b)=>b[1].len-a[1].len).slice(0,64),A=[],B=[],S=[],I=[]
   top.forEach(([name,v],r)=>{

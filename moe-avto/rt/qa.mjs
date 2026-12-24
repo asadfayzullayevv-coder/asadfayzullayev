@@ -9,7 +9,8 @@ async function open(query='?skip=1&quick=1',opts={}){
  t.on('pageerror',e=>errors.push(String(e)))
  t.on('console',m=>m.type()==='error'&&errors.push(m.text()))
  await t.goto(url+query)
- t.tap=(k,scope='')=>t.locator(`${scope} [data-act="${k}"]:visible`).first().click()
+ t.tap=async(k,scope='')=>{if(scope==='#hub'&&k.startsWith('svc-'))await t.section(k);return t.locator(`${scope} [data-act="${k}"]:visible`).first().click()}
+ t.section=async k=>{for(const g of ['','road','help','docs','care','money','fun']){if(await t.locator(`#hub .svc[data-act="${k}"]`).count())return;if(await t.locator('#hub .crumb').count())await t.locator('#hub .crumb').click();if(g)await t.locator(`#hub [data-act=h-cat-${g}]`).click()}}
  t.ready=()=>t.waitForFunction("!document.querySelector('.intro')")
  return t
 }
@@ -26,7 +27,7 @@ const checks={
  },
  async fuel(){
   const t=await open();await t.ready()
-  await t.tap('services');await t.locator('#hub [data-act=svc-stations]').click();await t.tap('stations-price','dialog')
+  await t.tap('services');await t.tap('svc-stations','#hub');await t.tap('stations-price','dialog')
   assert.match(await t.locator('dialog .stationlist button').first().innerText(),/Tatneft/)
   await t.tap('charger-1','dialog');await t.locator('#soc').fill('10');await t.tap('charge','dialog')
   assert.match(await t.locator('dialog').innerText(),/51 л/)
@@ -103,21 +104,21 @@ const checks={
  },
  async services(){
   const t=await open('?skip=1&quick=1',{reducedMotion:'reduce'});await t.ready();await t.tap('services')
-  const ids=await t.locator('#hub .svc').evaluateAll(l=>[...new Set(l.map(n=>n.dataset.act))]);assert(ids.length>=40,'tiles '+ids.length)
+  const ids=[];for(const g of ['road','help','docs','care','money','fun']){await t.tap('h-cat-'+g,'#hub');ids.push(...await t.locator('#hub .svc').evaluateAll(l=>l.map(n=>n.dataset.act)));await t.tap('h-cat','#hub')}assert.equal(new Set(ids).size,ids.length);assert(ids.length>=40,'tiles '+ids.length)
   const seen={},faults=[]
   for(const id of ids.filter(i=>!['svc-find','svc-cams'].includes(i))){
-   await t.locator(`#hub .bento:not(#found .bento) :not(.wide)[data-act="${id}"]`).last().click();await t.waitForTimeout(60)
+   await t.tap(id,'#hub');await t.waitForTimeout(60)
    const q=await t.evaluate(()=>{const d=document.querySelector('dialog[open]'),p=document.querySelector('main').dataset.mode==='lab'&&document.querySelector('#panel'),n=d||p;return n?{t:n.querySelector('h2').textContent,bad:/undefined|NaN|Infinity|\[object/.test(n.innerText)?n.innerText.slice(0,200):'',wide:Math.max(0,n.scrollWidth-n.clientWidth-1),lab:!!p&&!d}:null})
    if(!q){faults.push(id+' ничего не открыл');continue}if(q.bad)faults.push(id+': '+q.bad);if(q.wide)faults.push(id+' шире экрана на '+q.wide);seen[id]=q.t
    if(q.lab)await t.tap('back','#panel');else await t.tap('close','dialog')
   }
-  assert.deepEqual(faults,[]);await t.locator('#hub input').fill('эвакуатор');assert.equal(await t.locator('#found .svc').count(),1)
+  assert.deepEqual(faults,[]);if(await t.locator('#hub .crumb').count())await t.tap('h-cat','#hub');await t.locator('#hub input').fill('эвакуатор');assert.equal(await t.locator('#found .svc').count(),1)
   return Object.keys(seen).length+' экранов'
  },
  async money(){
   const t=await open('?skip=1&quick=1',{reducedMotion:'reduce'});await t.ready()
   await t.tap('services');await t.tap('svc-fines','#hub');await t.tap('h-pay-1','dialog');await t.tap('h-pay-2','dialog');assert.match(await t.locator('dialog').innerText(),/штрафов нет/)
-  await t.tap('close','dialog');assert.equal(await t.locator('#hub [data-act=svc-fines] em').count(),0)
+  await t.tap('close','dialog');assert.equal(await t.locator('#hub [data-act=svc-fines]').filter({hasText:'новых'}).count(),0)
   await t.tap('svc-loan','#hub');const a=await t.locator('#loankpi').innerText();await t.locator('#term').fill('24');assert.notEqual(a,await t.locator('#loankpi').innerText());await t.tap('close','dialog')
   await t.tap('svc-crash','#hub');await t.tap('h-crash-1','dialog');await t.waitForTimeout(700);const r=await t.locator('[data-car=b]').boundingBox(),was=await t.locator('[data-car=b]').getAttribute('transform')
   await t.mouse.move(r.x+r.width/2,r.y+r.height/2);await t.mouse.down();await t.mouse.move(r.x-40,r.y+30,{steps:4});await t.mouse.up();assert.notEqual(was,await t.locator('[data-car=b]').getAttribute('transform'))
@@ -141,7 +142,7 @@ const checks={
  async streets(){
   const t=await open('?skip=1&quick=1&pace=1',{reducedMotion:'reduce'});await t.ready();await t.tap('services')
   await t.tap('svc-sos','#hub');await t.tap('h-send-tyre','dialog');await t.locator('#crewt').waitFor();await t.tap('garage');await t.tap('services');assert.match(await t.locator('#hub').innerText(),/Шиномонтаж едет|Мастер на месте/)
-  await t.tap('h-crew','#hub');await t.tap('crewdone','#deck');await t.locator('.tile').first().waitFor();assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).garage[0].other),120000)
+  if(await t.locator('#hub .crumb').count())await t.tap('h-cat','#hub');await t.tap('h-crew','#hub');await t.tap('crewdone','#deck');await t.locator('.tile').first().waitFor();assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).garage[0].other),120000)
   await t.tap('services');await t.tap('svc-test','#hub');await t.tap('h-drive-model3','dialog');await t.locator('#speed').waitFor();await t.tap('tripview');await t.tap('tripview');assert.equal(await t.locator('main').getAttribute('data-view'),'hood')
   await t.tap('speedup');await t.tap('h-drive-model3','#deck');await t.locator('#speed').waitFor();await t.reload();await t.ready();assert.equal(await t.evaluate(()=>JSON.parse(localStorage.anorAuto2).trips.length),0)
  },

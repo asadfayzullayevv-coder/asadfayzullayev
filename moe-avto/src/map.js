@@ -9,7 +9,7 @@ let pins=[],cars=[],tap=null,tick=null,inset={top:120,bottom:300,right:0},shift=
 const vel={x:0,z:0,yaw:0},wrap=a=>((a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI
 export const state={get city(){return city},get open(){return open}}
 export function load(progress){
- return loading??=Promise.all([scene.ready(),import('./city.js'),document.fonts.load('600 40px "Sofia Sans Variable"','Амир Temur').catch(()=>{})]).then(async([r,m])=>{
+ return loading??=Promise.all([scene.ready(),import('./city.js'),document.fonts.load('600 40px "Inter Tight Variable"','Амир Temur').catch(()=>{})]).then(async([r,m])=>{
   rig=r;if(!r.gl)throw new Error('Для карты нужен WebGL 2.')
   city=await m.createCity(r.gl,progress);return city
  }).catch(e=>{loading=null;throw e})

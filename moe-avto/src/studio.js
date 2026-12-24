@@ -75,6 +75,10 @@ const OUTROOM=`vec3 outRoom(vec3 d,float warm,float night){
  return mix(r,c,mix(.42,.5,night)*smoothstep(-.02,.03,d.y));
 }`
 // The view is painted once into a panorama, so that it costs one lookup per pixel afterwards.
+// The graphite room fades into the page: the same colour as the interface, past the tone curve.
+const PAPER=`vec3 paper(){return vec3(.00439,.00478,.00561);}
+vec3 dusk(vec3 d){float a=atan(d.x,-d.z);vec3 c=mix(vec3(.045,.075,.135),vec3(.105,.082,.070),.5+.5*sin(a+.6));return c*exp(-pow(max(d.y,0.)*3.4,1.3))*mix(1.,.55,night);}
+vec3 plain(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));}`
 const PANO=`uniform sampler2D panoDay,panoNight;
 vec3 view(vec3 d,float lod){vec2 q=vec2(atan(d.x,d.z)/6.283185+.5,sqrt(clamp(d.y,0.,1.)));
  vec3 a=textureLod(panoDay,q,lod).rgb,b=textureLod(panoNight,q,lod).rgb;a*=a*2.;b*=b*2.;return mix(a,b,night);}`
@@ -157,7 +161,7 @@ export function contactShadow(root){
 }
 
 export const shared={
- out_:{value:0},panoDay:{value:null},panoNight:{value:null},clock:{value:0},warm:{value:0},envNight:{value:null},night:{value:0},level:{value:1},mirror:{value:0},
+ out_:{value:0},paperOn:{value:0},panoDay:{value:null},panoNight:{value:null},clock:{value:0},warm:{value:0},envNight:{value:null},night:{value:0},level:{value:1},mirror:{value:0},
  shadowMap:{value:null},travel:{value:0},lamp:{value:new T.Color()},run:{value:0},tail:{value:0},
  lampAt:{value:new T.Vector2(.70,-1.95)},tailAt:{value:new T.Vector2(.72,2.35)},
  refl:{value:null},resolution:{value:new T.Vector2(1,1)},eye:{value:new T.Vector3()}
@@ -216,7 +220,7 @@ export function inRoom(mat,{baked=false,detail='',glass=false}={}){
 
 export function floor(){
  const vs='varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}'
- const wall=`uniform float night,level,out_,warm;`+PANO+`
+ const wall=`uniform float night,level,out_,warm,paperOn;`+PANO+PAPER+`
  vec3 wall(float e){
   vec3 day=mix(vec3(.47,.482,.50),vec3(.20,.208,.225),smoothstep(-.03,.50,e));
   vec3 dark=mix(vec3(.020,.023,.029),vec3(.0045,.005,.0075),smoothstep(-.05,.42,e));
@@ -252,6 +256,7 @@ export function floor(){
    vec2 t=q-vec2(k*tailAt.x,tailAt.y);
    c+=vec3(1.,.02,.01)*tail*exp(-dot(t,t)*1.5)*mix(.015,.05,night)*smoothstep(-.35,.25,t.y);
   }
+  vec3 c0=c-mix(day,dark,night)*level*(1.-.42*joint)*mix(1.-.87*s,1.-.80*s,night);
   // polished film: sharp at the contact patch, softer away from it
   float fres=.04+.96*pow(1.-max(-v.y,0.),5.);
   vec2 uv=gl_FragCoord.xy/resolution;
@@ -291,6 +296,13 @@ export function floor(){
   c+=(m.rgb-ambient*m.a)*gloss*(m.a>0.?1.:0.);
   c=max(c,vec3(0.));
   c=mix(c,wall(v.y),smoothstep(4.5,17.,r));}
+  if(paperOn>.5){
+   vec3 glow=max(c0,vec3(0.))*mix(.25,1.,night);
+   float k=m.a*.42*(.55+fres)*exp(-r*r*.03);
+   vec3 p=(paper()+dusk(vec3(v.x,0.,v.z))*exp(-max(-v.y,0.)*9.)+vec3(.074,.077,.084)*mix(1.,.16,night)*exp(-r*r*.06)*(.94+.06*fine))*(1.-.9*s);
+   gl_FragColor=vec4(plain((p+m.rgb*clamp(k,0.,.5))*mix(1.,level,.9)+glow*level),1.);
+   gl_FragColor.rgb+=(hash(gl_FragCoord.xy)-.5)/255.;return;
+  }
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -298,7 +310,7 @@ export function floor(){
  }`})
  const dome=new T.ShaderMaterial({uniforms:shared,side:T.BackSide,depthWrite:false,vertexShader:vs,fragmentShader:'varying vec3 w;uniform vec3 eye;'+wall+`
  float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
- void main(){vec3 d=normalize(w-eye);gl_FragColor=vec4(out_>.5?view(d,0.)*level:wall(d.y),1.);
+ void main(){vec3 d=normalize(w-eye);if(paperOn>.5){gl_FragColor=vec4(plain((paper()+dusk(d))*mix(1.,level,.9)),1.);return;}gl_FragColor=vec4(out_>.5?view(d,0.)*level:wall(d.y),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(hash(gl_FragCoord.xy)-.5)/255.;}`})
