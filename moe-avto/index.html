@@ -1,0 +1,62 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11"><title>Моё авто · ANORBANK</title>
+<meta name="claude:search" content="Интерактивное демо раздела «Моё авто»: красный Ferrari 458 Spider в 3D на графитовом фоне. Машину можно вращать, открыть дверь, включить фары, сменить цвет и номер. Каршеринг и аренда машин на 3D-карте Ташкента: бронь, маршрут, поездка по городу, чек. Около 40 сервисов: 3D-диагностика, оклейка, тест-драйв по городу, помощь на дороге, штрафы, КАСКО, кредит, продажа, номера, ПДД. Данные условные. 3D car configurator, car sharing and rental on a 3D city map.">
+<link rel="icon" href="./mark.svg">
+</head>
+<body>
+<main id="garage" class="intro" data-mode="home">
+ <canvas id="model"></canvas>
+ <div id="vehicle"><button id="surface" data-act="full" aria-label="Осмотреть автомобиль. Поворачивайте его движением пальца"></button></div>
+ <header>
+  <button class="who" data-act="car" aria-label="Мои авто"><h1>Ferrari 458</h1><i data-icon="chevron-down"></i></button>
+  <button class="round lens" data-act="more" aria-label="Меню" data-icon="ellipsis"></button>
+  <button class="plate" data-act="edit" aria-label="Изменить номер"></button>
+ </header>
+ <div class="console lens" role="toolbar" aria-label="Автомобиль">
+  <button data-act="key"><i data-icon="key-square"></i>Ключ</button>
+  <button data-act="full"><i data-icon="orbit"></i>Осмотр</button>
+  <button data-act="tune"><i data-icon="palette"></i>Тюнинг</button>
+  <button data-act="light" class="headlights" aria-pressed="false"><i data-icon="beam"></i>Фары</button>
+ </div>
+ <section class="sheet home" aria-label="Сводка по автомобилю">
+  <div id="stats"></div>
+  <button class="ask" data-act="ask"><i data-icon="search"></i>Что нужно сделать?</button>
+  <div id="today"></div>
+  <nav class="quick" aria-label="Частые дела">
+   <button data-act="stations"><i data-icon="fuel"></i>Заправка</button>
+   <button data-act="park"><i data-icon="circle-parking"></i>Парковка</button>
+   <button data-act="wash"><i data-icon="droplets"></i>Мойка</button>
+   <button data-act="svc-sos"><i data-icon="life-buoy"></i>Помощь</button>
+  </nav>
+ </section>
+ <section class="inspector" hidden>
+  <button data-act="back" aria-label="Закрыть осмотр" class="round lens" data-icon="x"></button>
+  <div class="console lens" role="toolbar" aria-label="Осмотр">
+   <button data-act="spin" aria-pressed="false"><i data-icon="orbit"></i>Вокруг</button>
+   <button data-act="door" aria-pressed="false"><i data-icon="door"></i>Дверь</button>
+   <button data-act="steer" aria-pressed="false"><i data-icon="steering"></i>Руль</button>
+   <button data-act="light" aria-pressed="false"><i data-icon="beam"></i>Фары</button>
+  </div>
+ </section>
+ <div id="map" hidden aria-label="Карта Ташкента"><div id="pins"></div><p class="credit">© OpenStreetMap, Overture Maps</p></div>
+ <div id="tyres" hidden></div>
+ <div id="calls" hidden></div>
+ <div id="bar"></div>
+ <div id="hud" hidden aria-live="polite"></div>
+ <section id="deck" class="sheet"></section>
+ <nav id="tabs" class="lens" aria-label="Разделы"><u></u>
+  <button data-act="garage" aria-current="page"><i data-icon="warehouse"></i>Гараж</button>
+  <button data-act="services" id="svcTab"><i data-icon="layout-grid"></i>Сервисы</button>
+  <button data-act="share"><i data-icon="car"></i>Каршеринг</button>
+  <button data-act="rent"><i data-icon="calendar-days"></i>Аренда</button>
+ </nav>
+ <section id="hub" aria-label="Сервисы" inert></section>
+ <section id="panel" class="sheet" aria-live="polite"></section>
+ <div id="toast" role="status"></div>
+ <dialog id="modal" class="sheet"></dialog>
+ <div class="opening"><button data-act="pause">Пауза</button><button data-act="skip">Пропустить</button><div class="track"></div></div>
+ <div id="issue" hidden role="alert">Не удалось загрузить модель. Обновите страницу.</div>
+</main>
+<script type="module" src="/src/app.js"></script>
+</body></html>
