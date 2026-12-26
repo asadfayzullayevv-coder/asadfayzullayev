@@ -18,7 +18,7 @@ export function engine(electric){
 
 export function beep(f){tone(f,0,.16,.05,'square')}
 // A running engine for the rev pedal: harmonics of the firing order through one filter.
-const motors={ferrari:{base:58,mult:9,h:[[.5,.35],[1,1],[1.5,.4],[2,.7],[3,.45],[4,.3]],cut:900,open:5200},song:{base:26,mult:6.4,h:[[1,1],[2,.55],[3,.2]],cut:380,open:1900},xceed:{base:28,mult:6.6,h:[[.5,.3],[1,1],[2,.6],[3,.3]],cut:420,open:2500}}
+const motors={ferrari:{base:58,mult:9,h:[[.5,.35],[1,1],[1.5,.4],[2,.7],[3,.45],[4,.3]],cut:900,open:5200},xceed:{base:28,mult:6.6,h:[[.5,.3],[1,1],[2,.6],[3,.3]],cut:420,open:2500}}
 let motor=null
 export function idle(kind){
  if(motor&&motor.kind===kind)return

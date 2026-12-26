@@ -2,7 +2,7 @@
 import {launch} from '../rt/browser.mjs'
 import {writeFileSync,mkdirSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:3002/',b=await launch()
-const list=[['song','#174a86',.42],['song','#eceeee',.05],['song','#0b0d11',.35],['xceed','#1d4f8f',.35],['xceed','#e9eae8',.1],['xceed','#7d1218',.35],['model3','#e9eae8',.1],['model3','#17191d',.4],['model3','#8b1016',.35],['sprinter','#eeeeea',.0],['concept','#b9bec5',.55],['concept','#a3121a',.5],['ferrari']]
+const list=[['xceed','#1d4f8f',.35],['xceed','#e9eae8',.1],['xceed','#7d1218',.35],['model3','#e9eae8',.1],['model3','#17191d',.4],['model3','#8b1016',.35],['sprinter','#eeeeea',.0],['concept','#b9bec5',.55],['concept','#a3121a',.5],['ferrari']]
 if(process.env.ONLY)list.splice(0,99,...list.filter(l=>l[0]===process.env.ONLY))
 const save=[]
 mkdirSync('src/pics',{recursive:true})

@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {mini} from './fleet.mjs'
 const [,,dir,out]=process.argv,cars={}
-for(const id of ['xceed','model3','sprinter','concept','song'])cars[id]=JSON.parse(readFileSync(`${dir}/${id}.mini.json`))
+for(const id of ['xceed','model3','sprinter','concept'])cars[id]=JSON.parse(readFileSync(`${dir}/${id}.mini.json`))
 {
  let b=readFileSync('public/mesh/458.bin');if(b[0]===31)b=gunzipSync(b);b=b.buffer.slice(b.byteOffset,b.byteOffset+b.length)
  const parts=[],roles={body:'body',glass:'glass',tire:'tire',chrome:'chrome',lights_red:'lens',leds:'drl',wheel:'alloy'};let i=0

@@ -2,7 +2,7 @@
 import * as map from './map.js'
 import * as scene from './drive.js'
 import * as sound from './sound.js'
-import {models,metal,picture,kinds,home,shared,places,offices,stations,zone,cams,chargers} from './park.js'
+import {models,metal,picture,kinds,home,shared,places,offices,stations,zone,cams} from './park.js'
 import {drive,linear,turns} from './trip.js'
 const $=s=>document.querySelector(s),deck=$('#deck'),bar=$('#bar'),hud=$('#hud'),main=$('main')
 let ui,state,city=null,filter='all',chosen=null,me=null,section=null,step='',goal=null,plan=null,trip=null,order=null,checked=new Set(),shown=null,carry=null,base=null
@@ -40,7 +40,7 @@ async function openMap(){
  return c
 }
 const parked=()=>{const l=shared.filter(s=>trip?.src!==s).map(s=>({model:s.model,x:s.x,z:s.z,a:s.a,paint:linear(s.paint),big:s===chosen,on:s.flash>performance.now()&&(performance.now()/180|0)%2?1:0,dark:true}));return l}
-const own=()=>({model:'song',x:base.at.x-base.at.dz*3.6,z:base.at.z+base.at.dx*3.6,a:Math.atan2(-base.at.dx,-base.at.dz),paint:linear(ui.car().wrap?.color??['#174a86','#eceeee','#62696f','#0b0d11'][ui.car().colors[0]]??'#174a86')})
+const own=()=>({model:'ferrari',x:base.at.x-base.at.dz*3.6,z:base.at.z+base.at.dx*3.6,a:Math.atan2(-base.at.dx,-base.at.dz),paint:linear(ui.car().wrap?.color??['#a90309','#0b0d11','#e9eae8','#f7a600'][ui.car().colors[0]]??'#a90309')})
 const spot=()=>({id:'me',x:me.x,z:me.z,html:'<i></i>',cls:'here',rank:99,keep:true,label:'Вы здесь'})
 const metro=()=>Object.entries(city.metro).map(([n,[x,z]])=>({id:'m'+n,x,z,cls:'metro',html:'<i>M</i><span>'+n.replace(/[ʻʼ‘’]/g,'ʼ')+'</span>',rank:1,max:1700}))
 const list=()=>shared.filter(s=>filter==='all'||models[s.model].kind===filter).sort((a,b)=>a.walk-b.walk)
@@ -305,20 +305,16 @@ function layer(kind){
   map.setPins([spot(),...cams.map(([lo,la,v],i)=>{const q=at(lo,la);return {id:'k'+i,x:q.x,z:q.z,cls:'price',html:ui.icon('cctv')+'<b>'+v+'</b>',label:'Камера, '+v,keep:true,rank:9}})])
   map.fit(cams.map(([a,b])=>city.xy(a,b)),{pitch:.95,yaw:0});return
  }
- head('Зарядка',tools());stepIn('layer','<h2>Станции рядом</h2><div class="list">'+chargers.map(([n,lo,la,kw,f],i)=>{const q=at(lo,la);return ui.row('plug-zap',n,km(Math.hypot(q.x-me.x,q.z-me.z)*1.3),kw+' кВт, '+(f?'свободно '+f:'всё занято'),'plug-'+i)}).join('')+'</div><p class="lab">Станции условные, для вида.</p>')
- map.setPins([spot(),...chargers.map(([n,lo,la,,f],i)=>{const q=at(lo,la);return {id:'z'+i,x:q.x,z:q.z,cls:'price',act:'plug-'+i,html:ui.icon('zap')+'<b>'+(f||'занято')+'</b>',label:n,keep:true,rank:9}})])
- map.fit(chargers.map(([,a,b])=>city.xy(a,b)),{pitch:.95,yaw:0})
 }
-function plug(i){const [n,lo,la]=chargers[i],r=city.route(me.at,city.snap(...city.xy(lo,la)));if(!r)return;city.setRoute(r);map.fit(r.pts,{pitch:.9,yaw:-.2});ui.toast(n+': '+km(r.len)+', '+mins(r.time/60*1.25))}
 // ---------- test drive
 export function testDrive(id){if(busy()){ui.toast('Сначала завершите поездку');return}enter('share',{test:id})}
 function test(id){
- const m=models[id],g=places[3],to=city.snap(...city.xy(g[1],g[2]),3);chosen={id:-1,model:id,paint:m.paints[0],plate:id==='song'?ui.car().plate:'01T001DR',at:base.at,x:base.at.x,z:base.at.z}
+ const m=models[id],g=places[3],to=city.snap(...city.xy(g[1],g[2]),3);chosen={id:-1,model:id,paint:m.paints[0],plate:id==='ferrari'?ui.car().plate:'01T001DR',at:base.at,x:base.at.x,z:base.at.z}
  goal={name:g[0],x:to.x,z:to.z};plan=city.route(base.at,to);go();trip.test=true;ui.toast('Меняйте камеру и скорость внизу')
 }
 function testEnd(){
  const s=trip.src,m=models[s.model],c=trip.S.car;trip.over=true;map.onTick(null);sound.done();hud.hidden=true;city.setRoute(null);main.dataset.ride='';head('Тест-драйв',tools())
- stepIn('tested','<div class="hero"><div><h2>'+m.name+'</h2><p>'+km(trip.plan.len)+' по центру. Понравилось?</p></div></div>'+photo(s.model,s.paint,'big')+(s.model==='song'?'':ui.action('h-loan-'+s.model,'Рассчитать кредит','badge-percent','primary'))+ui.action('h-drive-'+s.model,'Проехать ещё раз','rotate-ccw','secondary')+ui.action('services','К сервисам',null,'secondary'))
+ stepIn('tested','<div class="hero"><div><h2>'+m.name+'</h2><p>'+km(trip.plan.len)+' по центру. Понравилось?</p></div></div>'+photo(s.model,s.paint,'big')+(s.model==='ferrari'?'':ui.action('h-loan-'+s.model,'Рассчитать кредит','badge-percent','primary'))+ui.action('h-drive-'+s.model,'Проехать ещё раз','rotate-ccw','secondary')+ui.action('services','К сервисам',null,'secondary'))
  map.setPins([]);trip=null;chosen=null;scene.dress(null);map.setCars([...parked(),{...c,fine:false,hide:false}]);map.fly({x:c.x,z:c.z,dist:44,pitch:.36,yaw:c.a+.7,y:0,fov:38},1600)
 }
 
@@ -351,7 +347,6 @@ export function command(key,p,b){
   case 'trips':trips();break
   case 'replay':ui.closeModal();section==='share'&&map.state.open?replay(+p):enter('share',{trip:+p});break
   case 'station':station(+p);break
-  case 'plug':plug(+p);break
   case 'crewcall':ui.toast('Рустам: «Буду через несколько минут»');break
   case 'crewstop':crew=null;map.onTick(null);browse(true);ui.toast('Вызов отменён');break
   case 'crewdone':crew.paid?.();crew=null;sound.chirp(1);ui.toast('Спасибо! Оплата в расходах');browse(true);break

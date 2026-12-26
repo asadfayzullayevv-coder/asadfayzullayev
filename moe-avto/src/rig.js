@@ -4,9 +4,8 @@ import {lighting,contactShadow,inRoom,floor,shared} from './studio.js'
 import {fleetCar} from './fleet.js'
 import * as T from 'three'
 export const files=['./mesh/458.bin']
-// The owner's car and its paints; the Ferrari from the rental park keeps its own red.
-export const OWN='song'
-const paints=[0x174a86,0xeceeee,0x62696f,0x0b0d11],flake=[.42,.05,.5,.35],alloys=[0x9ea3aa,0xe6e8ea,0xb07c45,0x33353b],leds=[0xd6e8ff,0xffd9a0,0x8fe6ff,0xdcc0ff]
+// The owner's car and its paints. The same model from the rental park keeps its own red and its own plate.
+const paints=[0xa90309,0x0b0d11,0xe9eae8,0xf7a600],flake=[0,.35,.12,0],alloys=[0x9ea3aa,0xe6e8ea,0xb07c45,0x33353b],leds=[0xd6e8ff,0xffd9a0,0x8fe6ff,0xdcc0ff]
 const V=(...args)=>new T.Vector3(...args)
 export const rad=Math.PI/180
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -56,7 +55,7 @@ const LED=`if(L.z<-1.)totalEmissiveRadiance+=lamp*smoothstep(0.,.18,run*1.75-(L.
 function materials(){
  const P=(o,extra)=>inRoom(new T.MeshPhysicalMaterial(o),{baked:true,...extra})
  const S=(o,extra)=>inRoom(new T.MeshStandardMaterial(o),{baked:true,...extra})
- const body=P({roughness:.42,metalness:0,clearcoat:1,clearcoatRoughness:.025})
+ const body=P({roughness:.42,metalness:0,specularIntensity:.45,clearcoat:1,clearcoatRoughness:.012})
  const alloy=S({roughness:.27,metalness:1},{detail:'cavity=mix(.06,1.,smoothstep(.80,.92,abs(L.x)));'})
  const lens=P({color:0x5a0604,roughness:.25,clearcoat:1,clearcoatRoughness:.03},{detail:LENS})
  const yellow=P({color:0xf2a200,roughness:.4,clearcoat:1,clearcoatRoughness:.05})
@@ -189,7 +188,7 @@ export async function create(canvas){
  }
  emblems(parts,hull,anchors)
  const plate=plateTexture(),plateShape=new T.PlaneGeometry(.52,.112)
- let base=null,wrap=null,tint=null
+ let mine=true,wrap=null,tint=null
  let gl,room,pick,external=null,entry=null,target,ownShadow,guest=null
  const guests=new Map(),guestPlate=plateTexture()
  const glows=[]
@@ -249,24 +248,23 @@ export async function create(canvas){
   return guests.get(id)
  }
  async function stand(id,look={}){
-  const next=id==='ferrari'?null:await bring(id??(external?null:OWN))
-  guest=next;base=!id&&next
+  guest=!id||id==='ferrari'?null:await bring(id);mine=!id
   const at=guest?[guest.lamp??[.62,.66,-1.9],guest.tail??[.68,.86,2.05]]:[[.675,.609,-1.87],[.768,.873,2.05]]
   for(const s of glows){const {k,front,home}=s.userData,p=at[front?0:1];s.position.set(k*p[0],p[1],p[2]+(guest?(front?-.05:.05):0));(guest?.hull??hull).add(s)}
   shared.lampAt.value.set(at[0][0],at[0][2]-.08);shared.tailAt.value.set(at[1][0],at[1][2]+.3)
   if(guest){
    const m=guest.mats.atlas??guest.mats.body;m.color.set(look.paint??'#e9eae8');m.metalness=look.metal??.3;Object.assign(m,FILM.gloss)
-   if(guest.id===OWN)guest.mats.glass.opacity=.42
-   guest.mats.alloy.color.set(look.alloy??'#9ea3aa');guestPlate.write(base?text:look.plate??'01A000AA')
+   guest.mats.alloy.color.set(look.alloy??'#9ea3aa');guestPlate.write(look.plate??'01A000AA')
    shared.shadowMap.value=guest.shadow;guest.scene.add(stage)
-  }else if(stage){shared.shadowMap.value=external?contactShadow(external.studio):ownShadow;(external?.studio??scene).add(stage)}
+  }else plate.write(mine?text:look.plate??'01A000AA')
+  if(!guest&&stage){shared.shadowMap.value=external?contactShadow(external.studio):ownShadow;(external?.studio??scene).add(stage)}
  }
  let soft=1
  const quick=location.search.includes('quick=1') // tests only
  // Where the car stands: 'soft', 'studio', 'mountains' or 'desert'.
  function place(name){
   if(!gl)return
-  const inside=name==='studio'||name==='soft';room=pick(inside?'studio':name);shared.out_.value=inside?0:1;shared.paperOn.value=name==='soft'?1:0;shared.warm.value=name==='desert'?1:0;shared.envNight.value=room.night
+  const inside=name==='studio'||name==='soft';room=pick(name);shared.out_.value=inside?0:1;shared.paperOn.value=name==='soft'?1:0;shared.warm.value=name==='desert'?1:0;shared.envNight.value=room.night
   if(room.view){shared.panoDay.value=room.view[0];shared.panoNight.value=room.view[1]}
   scene.environment=room.day;if(external)external.studio.environment=room.day
   for(const g of guests.values())g.then(v=>{v.scene.environment=room.day})
@@ -290,7 +288,7 @@ export async function create(canvas){
   target.setSize(W>>soft,H>>soft);shared.resolution.value.set(W,H)
  }
  // Vinyl over the factory paint: {color, film}; glass film: 0..1
- const FILM={gloss:{roughness:.42,clearcoat:1,clearcoatRoughness:.03,iridescence:0,sheen:0},satin:{roughness:.36,clearcoat:.35,clearcoatRoughness:.42,iridescence:0},matte:{roughness:.62,clearcoat:.0,clearcoatRoughness:.6,iridescence:0},chrome:{roughness:.09,metalness:1,clearcoat:1,clearcoatRoughness:.02,iridescence:0},pearl:{roughness:.3,metalness:.55,clearcoat:1,clearcoatRoughness:.03,iridescence:1,iridescenceIOR:2.1,iridescenceThicknessRange:[260,420]}}
+ const FILM={gloss:{roughness:.42,clearcoat:1,clearcoatRoughness:.012,iridescence:0,sheen:0},satin:{roughness:.36,clearcoat:.35,clearcoatRoughness:.42,iridescence:0},matte:{roughness:.62,clearcoat:.0,clearcoatRoughness:.6,iridescence:0},chrome:{roughness:.09,metalness:1,clearcoat:1,clearcoatRoughness:.02,iridescence:0},pearl:{roughness:.3,metalness:.55,clearcoat:1,clearcoatRoughness:.03,iridescence:1,iridescenceIOR:2.1,iridescenceThicknessRange:[260,420]}}
  let text='01A000AA'
  const from3=new T.Color(),mixer=(color,set,state,i)=>color.set(set[state.from[i]]).lerp(from3.set(set[state.colors[i]]),state.mix)
  function draw(state,moving,dt=.016){
@@ -315,13 +313,12 @@ export async function create(canvas){
   camera.aspect=vw/vh;camera.fov=2*Math.atan(vh/px/2/distance)/rad
   camera.setViewOffset(vw,vh,vw/2-rect.x,vh/2-rect.y,vw,vh)
   camera.updateMatrixWorld()
-  const skin=base?guest.mats:mats
   mixer(shared.lamp.value,leds,state,2)
-  if(base){
-   const b=skin.body;mixer(b.color,paints,state,0);b.metalness=T.MathUtils.lerp(flake[state.from[0]],flake[state.colors[0]],state.mix);Object.assign(b,FILM[wrap?.film??'gloss'])
+  if(!guest&&mine){
+   const b=mats.body;mixer(b.color,paints,state,0);b.metalness=T.MathUtils.lerp(flake[state.from[0]],flake[state.colors[0]],state.mix);Object.assign(b,FILM[wrap?.film??'gloss'])
    if(wrap)b.color.set(wrap.color)
-   mixer(skin.alloy.color,alloys,state,1);skin.glass.opacity=tint??.42
-  }else if(!guest){mats.body.color.set(0xa90309);mats.body.metalness=0;mats.alloy.color.set(alloys[0])}
+   mixer(mats.alloy.color,alloys,state,1);mats.get('glass').opacity=tint??.30
+  }else if(!guest){mats.body.color.set(0xa90309);mats.body.metalness=0;Object.assign(mats.body,FILM.gloss);mats.get('glass').opacity=.30;mats.alloy.color.set(alloys[0])}
   Object.assign(shared.night,{value:night});shared.level.value=ambient;shared.travel.value=travel+slide
   shared.run.value=run;shared.tail.value=tail;shared.eye.value.copy(camera.position)
   const view=guest?.scene??external?.studio??scene
@@ -360,5 +357,5 @@ export async function create(canvas){
   gl.autoClear=false;gl.render(guest.scene,lens);gl.autoClear=true
   guest.scene.remove(under);stage.visible=shown;glows.forEach((g,i)=>g.visible=lit[i])
  }
- return {place,street,owner:scene,tier:()=>tier,size,camera,draw,info,change,stand,bring,gl,canvas,guest:()=>guest,flip:()=>change({...entry,flip:!entry.flip}),plate:p=>{text=p;plate.write(p);if(base)guestPlate.write(p)},film:(w,t)=>{wrap=w;tint=t},height:()=>guest?.78:.61}
+ return {place,street,owner:scene,tier:()=>tier,size,camera,draw,info,change,stand,bring,gl,canvas,guest:()=>guest,flip:()=>change({...entry,flip:!entry.flip}),plate:p=>{text=p;if(mine)plate.write(p)},film:(w,t)=>{wrap=w;tint=t},height:()=>guest?.78:.61}
 }

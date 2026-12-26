@@ -20,9 +20,9 @@ const ico=name=>'<i>'+icon(name)+'</i>'
 const action=(cmd,name,ic,cls='')=>'<button data-act="'+cmd+'" class="'+cls+'">'+(ic?ico(ic):'')+name+'</button>'
 const round=(cmd,label,ic)=>'<button class="round" data-act="'+cmd+'" aria-label="'+label+'">'+icon(ic)+'</button>'
 all('[data-icon]').forEach(n=>n.innerHTML=icon(n.dataset.icon))
-const storage='anorAuto2',SPEC={name:'BYD Song Pro Champion',tank:52,use:5.3,electric:71}
-const fresh=p=>({plate:p,colors:[0,0,0],soc:41,bat:78,km:12750,amount:382000,parking:92000,events:[],transactions:[],budget:1500000})
-const defaults={garage:[fresh('01B777YD')],selected:0}
+const storage='anorAuto3',SPEC={name:'Ferrari 458 Spider',tank:86,use:12,price:3100e6}
+const fresh=p=>({plate:p,colors:[0,0,0],soc:62,km:12750,amount:382000,parking:92000,events:[],transactions:[],budget:1500000})
+const defaults={garage:[fresh('01F458SP')],selected:0}
 let state
 try{state=JSON.parse(localStorage.getItem(storage))||defaults}catch{state=defaults}
 let car=state.garage[state.selected]??state.garage[state.selected=0]
@@ -32,7 +32,7 @@ function persist(){try{localStorage.setItem(storage,JSON.stringify(state))}catch
 const fmt=n=>Math.round(n).toLocaleString('ru-RU')
 const plate=p=>p.slice(0,2)+' '+p[2]+' '+p.slice(3,6)+' '+p.slice(6)
 let mode='home',tab=0,editing,light=false,toastTimer
-const reach=l=>Math.round(l*100/SPEC.use+(car.bat??0)*SPEC.electric/100)
+const reach=l=>Math.round(l*100/SPEC.use)
 const range=()=>reach(car.soc)
 const next=()=>Math.max(0,15000-car.km)
 const total=()=>car.amount+385000+car.parking+100000+(car.other??0)+(state.rides??0)
@@ -44,7 +44,7 @@ function refresh(){
  $('.plate b').textContent=p.slice(0,2)
  $('.plate span').textContent=p.slice(3)
  scene.plate(car.plate)
- $('#stats').innerHTML='<button class="tank" data-act="energy"><strong>'+range()+'<small>км запас хода</small></strong><span>Бак <b>'+car.soc+' из '+SPEC.tank+' л</b><br>Батарея <b>'+Math.round(car.bat??0)+' %</b></span><div class="fuel" aria-hidden="true"><i style="width:'+car.soc/SPEC.tank*100+'%"></i></div></button>'
+ $('#stats').innerHTML='<button class="tank" data-act="energy"><strong>'+range()+'<small>км запас хода</small></strong><span>Бак <b>'+car.soc+' из '+SPEC.tank+' л</b><br>Расход <b>'+SPEC.use+' л</b></span><div class="fuel" aria-hidden="true"><i style="width:'+car.soc/SPEC.tank*100+'%"></i></div></button>'
  $('#today').innerHTML=hub.today();scene.film(car.wrap??null,car.tint??null)
  if(mode==='services'&&!$('#hub input')?.value)hub.pageHtml()
 }
@@ -108,7 +108,7 @@ function lab(title,body){
 function labBody(body){const n=$('#lab');if(n){n.innerHTML=body;fitLab()}}
 function fitLab(){main.style.setProperty('--panel',panel.offsetHeight+'px')}
 const options=[
- [['Синий','#1d56a0'],['Белый','#f1f3f3'],['Серый','#767d84'],['Чёрный','#14161a']],
+ [['Красный','#b5121b'],['Чёрный','#14161a'],['Белый','#f1f3f3'],['Жёлтый','#f7a600']],
  [['Сатин','#9396a0'],['Платина','#d9dce5'],['Бронза','#bd8a58'],['Графит','#282a31']],
  [['Холодный','#cce5ff'],['Тёплый','#ffe1ac'],['Лазурный','#8ceaff'],['Лавандовый','#d6b8ff']]
 ]
@@ -166,7 +166,7 @@ const points=[
 const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('ru',{day:'numeric',month:'long'})}
 const report=(text)=>'<div class="success">'+ico('circle-check')+text+'</div>'
 function energy(){
- show('Запас хода',kpi(range(),'км')+'<div class="meter"><b style="width:'+car.soc/SPEC.tank*100+'%"></b></div><div class="list">'+row('fuel','В баке',car.soc+' из '+SPEC.tank+' л')+row('battery-charging','Батарея',Math.round(car.bat??0)+' %','≈ '+Math.round((car.bat??0)*.71)+' км на токе','svc-charge')+row('gauge','Расход на 100 км','5,3 л')+'</div>'+action('stations','Выбрать АЗС','fuel','primary')+'<p class="lab">Пример расчёта по среднему расходу. Данные автомобиля смоделированы.</p>')
+ show('Запас хода',kpi(range(),'км')+'<div class="meter"><b style="width:'+car.soc/SPEC.tank*100+'%"></b></div><div class="list">'+row('fuel','В баке',car.soc+' из '+SPEC.tank+' л')+row('gauge','Расход на 100 км',SPEC.use+' л')+'</div>'+action('stations','Выбрать АЗС','fuel','primary')+'<p class="lab">Пример расчёта по среднему расходу. Данные автомобиля смоделированы.</p>')
 }
 function stations(sort='distance'){
  const order=points.map((_,i)=>i)
@@ -271,7 +271,7 @@ function vehicleSheet(){
  const meta=scene.model()
  const spec=meta?
   '<p class="assetFile"></p><p class="lab">'+meta.triangles.toLocaleString('ru-RU')+' треугольников · Колёса '+meta.wheels+'/4 · Передние двери '+meta.doors+'/2</p>':
-  '<p>BYD Song Pro Champion. Собственная интерпретация для демо на основе кузова <a href="https://sketchfab.com/3d-models/suv-car-a8cb5f05f13341af8b1cfc0958f88260" target="_blank" rel="noopener">Futurealiti</a>, CC BY 4.0. Это не заводская модель BYD.</p>'
+  '<p><a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6" target="_blank" rel="noopener">Ferrari 458 Spider</a> · vicent091036 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Для демо адаптированы геометрия, материалы и анимация</p>'
  show('3D-модель',spec+
   '<p class="lab">Для всех авто в этом демо. Выберите GLB или FBX с текстурами внутри файла. Анимация зависит от отдельных узлов колёс и дверей.</p>'+
   '<input type="file" hidden id="vehicleFile" accept=".glb,.fbx">'+
@@ -283,7 +283,7 @@ function vehicleSheet(){
  $('#vehicleFile').onchange=e=>{if(e.target.files.length)importModel(e.target.files[0])}
 }
 // ---------- digital key
-const tyreBox=$('#tyres'),tyres=[['ПЛ',-.98,-1.38,'2,3'],['ПП',.98,-1.38,'2,3'],['ЗЛ',-.98,1.38,'2,3'],['ЗП',.98,1.38,'2,0']],at=new Vector3()
+const tyreBox=$('#tyres'),tyres=[['ПЛ',-.86,-1.32,'2,3'],['ПП',.86,-1.32,'2,3'],['ЗЛ',-.86,1.33,'2,3'],['ЗП',.86,1.33,'2,0']],at=new Vector3()
 function key3(){
  setMode('key');keyPanel();scene.view(28,58,.86)
  tyreBox.innerHTML=tyres.map(([n,,,p])=>'<span class="'+(p==='2,0'?'low':'')+'"><b>'+p+'</b> бар</span>').join('')
@@ -387,7 +387,7 @@ function command(cmd,b){
   case 'ins':hub.open('cover');hub.command('h-cover-osago');break
   case 'remind':car.reminder=!car.reminder;persist();command('ins');break
   case 'fines':hub.open('fines');break
-  case 'about':show('Моё авто','<p>Проведите пальцем по машине для вращения. Разведите два пальца для приближения. Нажмите на машину, чтобы осмотреть её целиком. Там можно открыть дверь со стороны камеры и повернуть руль.</p><p>'+(scene.model()?'Загруженная с устройства 3D-модель.':'BYD Song Pro Champion: собственная интерпретация для демо, не заводская модель. Основа кузова: <a href="https://sketchfab.com/3d-models/suv-car-a8cb5f05f13341af8b1cfc0958f88260" target="_blank" rel="noopener">Futurealiti</a>, CC BY 4.0. Габариты по данным BYD.')+'</p><h3>Машины каршеринга и аренды</h3><p><a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6" target="_blank" rel="noopener">Ferrari 458 Spider</a>: vicent091036, CC BY 4.0. Tesla Model 3: Cyberbotics Webots, CC BY 4.0. Mercedes-Benz Sprinter: Cyberbotics Webots, Apache 2.0. Concept EV: Khronos Group, CC BY 4.0. Kia XCeed: <a href="https://sketchfab.com/3d-models/suv-car-a8cb5f05f13341af8b1cfc0958f88260" target="_blank" rel="noopener">Futurealiti</a>, CC BY 4.0. Модели упрощены и перекрашены.</p><h3>Карта</h3><p>© участники OpenStreetMap, Overture Maps Foundation (ODbL). Часть высот зданий и деревья достроены для вида. Маршрут не учитывает пробки.</p><p class="lab">Штрафы, документы, ставки, парк машин, цены, поездки и брони вымышлены. Оплата и бронирование не проводятся.</p>');break
+  case 'about':show('Моё авто','<p>Проведите пальцем по машине для вращения. Разведите два пальца для приближения. Нажмите на машину, чтобы осмотреть её целиком. Там можно открыть дверь со стороны камеры и повернуть руль.</p><p>'+(scene.model()?'Загруженная с устройства 3D-модель.':'Ferrari 458 Spider: <a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6" target="_blank" rel="noopener">vicent091036</a>, CC BY 4.0. Геометрия, материалы и анимация адаптированы для демо.')+'</p><h3>Машины каршеринга и аренды</h3><p>Tesla Model 3: Cyberbotics Webots, CC BY 4.0. Mercedes-Benz Sprinter: Cyberbotics Webots, Apache 2.0. Concept EV: Khronos Group, CC BY 4.0. Kia XCeed: <a href="https://sketchfab.com/3d-models/suv-car-a8cb5f05f13341af8b1cfc0958f88260" target="_blank" rel="noopener">Futurealiti</a>, CC BY 4.0. Модели упрощены и перекрашены.</p><h3>Карта</h3><p>© участники OpenStreetMap, Overture Maps Foundation (ODbL). Часть высот зданий и деревья достроены для вида. Маршрут не учитывает пробки.</p><p class="lab">Штрафы, документы, ставки, парк машин, цены, поездки и брони вымышлены. Оплата и бронирование не проводятся.</p>');break
   case 'car':
    if(param==null){cars();break}
    state.selected=+param;car=state.garage[state.selected];refresh();persist();modal.close()

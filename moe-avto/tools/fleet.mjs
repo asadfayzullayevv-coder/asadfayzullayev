@@ -42,74 +42,6 @@ const cars={
   role:n=>has(n,'Wheel')?null:has(n,'Coachwork')?'atlas':has(n,'Windows')?'glass':has(n,'FrontLights')?'cover':'details'},
 }
 
-// BYD Song Pro DM-i Champion, 4738 x 1860 x 1710 mm, wheelbase 2712 mm. An own interpretation built on the licensed
-// crossover body: new proportions, upright tail, front end, light bar, lettering and wheels.
-cars.song={...cars.xceed,wheels:{...cars.xceed.wheels,make2:'song',r:.366,R:.350},
- role(n,m,c,wheel){const r=cars.xceed.role(n,m,c,wheel);return r},
- warp([x,y,z]){
-  const zc=-.0681;z-=zc
-  const Y=y<.75?y*1.10:.825+(y-.75)*1.157+.045*mixs(.2,1.9,z)*mixs(1.0,1.42,y)
-  let Z=Math.abs(z)<1.326?z*1.0226:z<0?-1.356+(z+1.326)*1.155:1.356+(z-1.326)*1.19
-  // the tail stands up: the higher and further back, the more it moves
-  Z+=mixs(1.25,2.0,z)*Math.max(0,y-.92)*.42
-  const X=x*(1.018+.045*mixs(1.05,1.5,y))
-  return [X,Y,Z+zc]
- },build:song}
-function song(parts){
- // outer skin of the nose and the tail as a smooth surface z(x,y)
- const skin=parts.filter(q=>q.group==='main'&&['body','black','gloss','chrome','lens'].includes(q.role)),n=skin.reduce((a,q)=>a+q.full.i.length,0),tri=new Float32Array(n*3);let o=0
- for(const q of skin)for(const j of q.full.i)for(let k=0;k<3;k++)tri[o++]=q.full.p[j*3+k]
- const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(tri,3));const bvh=new MeshBVH(g)
- const fit=(s,x1,y0,y1)=>{
-  const pts=[];for(let x=0;x<=x1;x+=.02)for(let y=y0;y<=y1;y+=.02){const h=bvh.raycastFirst(new T.Ray(new T.Vector3(x,y,s*4),new T.Vector3(0,0,-s)),T.DoubleSide);if(h)pts.push([x,y,h.point.z*s])}
-  const f=(x,y)=>[1,x*x,x**4,y,y*y,x*x*y];let w=pts.map(()=>1),c
-  for(let it=0;it<14;it++){
-   const A=Array.from({length:6},()=>new Float64Array(7));pts.forEach(([x,y,z],i)=>{const q=f(x,y);for(let a=0;a<6;a++){for(let b=0;b<6;b++)A[a][b]+=w[i]*q[a]*q[b];A[a][6]+=w[i]*q[a]*z}})
-   for(let a=0;a<6;a++){let p=a;for(let b=a+1;b<6;b++)if(Math.abs(A[b][a])>Math.abs(A[p][a]))p=b;[A[a],A[p]]=[A[p],A[a]];for(let b=0;b<6;b++)if(b!==a){const k=A[b][a]/A[a][a];for(let d=a;d<7;d++)A[b][d]-=k*A[a][d]}}
-   c=A.map((q,a)=>q[6]/q[a]);const at=(x,y)=>f(x,y).reduce((v,q,i)=>v+q*c[i],0);w=pts.map(([x,y,z])=>{const e=z-at(x,y);return e<-.012?.02:e>.012?3:1})
-  }
-  return (x,y)=>f(x,y).reduce((v,q,i)=>v+q*c[i],0)
- }
- const made={},add=(role,p)=>(made[role]??=[]).push(p)
- // a patch over the skin: u across, v from top to bottom, lift = height over the skin
- const patch=(role,S,s,xs,top,low,lift,nu=48,nv=8)=>{
-  const P=(i,j)=>{const u=i/nu,v=j/nv,x=xs[0]+(xs[1]-xs[0])*u,y=top(x,u)+(low(x,u)-top(x,u))*v;return [x,y,s*(S(x,y)+lift(u,v,x,y))]},t=[]
-  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);t.push(...(s<0?[a,b,c,a,c,d]:[a,c,b,a,d,c]).flat())}
-  add(role,new Float32Array(t))
- }
- const round=(h,b=0)=>(u,v)=>b+h*Math.sqrt(Math.max(0,1-(2*v-1)**2))*Math.min(1,Math.min(u,1-u)*30+.02)
- const F=fit(-1,.62,.62,1.0),B=fit(1,.60,.90,1.12)
- const front=y=>{let z=0;for(let x=-.26;x<=.26;x+=.02)for(let v=y-.06;v<=y+.06;v+=.02){const h=bvh.raycastFirst(new T.Ray(new T.Vector3(x,v,-4),new T.Vector3(0,0,1)),T.DoubleSide);if(h)z=Math.max(z,-h.point.z)}return z}
- const half=y=>y>.80?.655-(y-.80)*.30:.655-(.80-y)*.72 // outline of the grille
- // the old nose and badge make room
- for(const q of parts)if(q.group==='main'&&['body','black','gloss','chrome'].includes(q.role))for(const w of [q,q.full]){const keep=[];for(let t=0;t<w.i.length;t+=3){const c=[0,1,2].map(k=>(w.p[w.i[t]*3+k]+w.p[w.i[t+1]*3+k]+w.p[w.i[t+2]*3+k])/3);if(Math.abs(c[0])<half(c[1])-.015&&c[1]>.615&&c[1]<.965&&-c[2]>F(c[0],c[1])-.13&&c[2]<0)continue;keep.push(w.i[t],w.i[t+1],w.i[t+2])}w.i=new Uint32Array(keep)}
- // black field, clipped by the outline
- {const nv=26,nu=52,t=[],Q=(i,j)=>{const y=.985-.385*j/nv,x=(i/nu*2-1)*half(y);return [x,y,-(F(x,y)+.012)]};for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=Q(i,j),b=Q(i+1,j),c=Q(i+1,j+1),d=Q(i,j+1);t.push(...a,...b,...c,...a,...c,...d)};add('black',new Float32Array(t))}
- // dragon beard: tapering bright blades
- for(let k=0;k<7;k++){const y=.905-k*.044,w=half(y)-.045-k*.004,bow=x=>-.030*(x/.6)**2;patch('chrome',F,-1,[-w,w],x=>y+bow(x)+.0085*(1-.55*Math.abs(x)/w),x=>y+bow(x)-.0085*(1-.55*Math.abs(x)/w),round(.016,.012),60,6)}
- // frame of the grille and the whiskers running into the lamps
- const whisk=x=>.968-.018*(Math.abs(x)/.6)**2
- patch('chrome',F,-1,[-.70,.70],x=>whisk(x)+.017,x=>whisk(x)-.013,round(.026,.012),72,8)
- for(const s of [-1,1]){const t=[],nv=26,nu=6,Q=(i,j)=>{const y=.94-.345*j/nv,u=i/nu,x=s*(half(y)-.012+.026*u);return [x,y,-(F(x,y)+.012+.016*Math.sin(Math.PI*u))]};for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=Q(i,j),b=Q(i+1,j),c=Q(i+1,j+1),d=Q(i,j+1);t.push(...(s>0?[a,b,c,a,c,d]:[a,c,b,a,d,c]).flat())}add('chrome',new Float32Array(t))}
- patch('chrome',F,-1,[-.51,.51],()=>.612,()=>.594,round(.014,.012),40,6)
- // daytime running line above the lamps
- // tail: one red bar over the whole width with a lit thread
- patch('gloss',B,1,[-.60,.60],()=>1.165,()=>1.012,round(.018,.006),60,8)
- patch('lens',B,1,[-.59,.59],()=>1.096,()=>1.022,round(.012,.018),60,8)
- patch('tail',B,1,[-.585,.585],()=>1.066,()=>1.052,round(.006,.028),60,4)
- // letters
- const sh=l=>{const a=new T.Shape();l.forEach(([x,y],i)=>i?a.lineTo(x,y):a.moveTo(x,y));return a},hole=(a,l)=>{const h=new T.Path();l.forEach(([x,y],i)=>i?h.lineTo(x,y):h.moveTo(x,y));a.holes.push(h);return a}
- const L=[hole(hole(sh([[0,0],[.9,0],[1.12,.14],[1.12,.42],[1.0,.5],[1.12,.58],[1.12,.86],[.9,1],[0,1]]),[[.22,.18],[.22,.41],[.84,.41],[.9,.36],[.9,.22],[.84,.18]]),[[.22,.59],[.22,.82],[.84,.82],[.9,.78],[.9,.64],[.84,.59]]),
-  sh([[.49,0],[.71,0],[.71,.42],[1.2,1],[.93,1],[.6,.58],[.27,1],[0,1],[.49,.42]]),hole(sh([[0,0],[.85,0],[1.15,.26],[1.15,.74],[.85,1],[0,1]]),[[.22,.19],[.22,.81],[.77,.81],[.93,.66],[.93,.34],[.77,.19]])]
- const word=(S,s,y,h,lift,role)=>{L.forEach((l,i)=>{const e=new T.ExtrudeGeometry(l,{depth:.10,bevelEnabled:true,bevelThickness:.03,bevelSize:.02,bevelSegments:2}),p=e.attributes.position.array.slice();for(let k=0;k<p.length;k+=3){const x=(p[k]+i*1.42-1.98)*h*(s<0?-1:1),v=y+(p[k+1]-.5)*h;const z=s*(S(x,v)+lift+p[k+2]*h);p[k]=x;p[k+1]=v;p[k+2]=z}add(role,p)})}
- // the word reads from outside the car: at the nose x runs the other way
- patch('gloss',F,-1,[-.135,.135],()=>.943,()=>.876,(u,v)=>.033,20,4);word(F,-1,.909,.050,.037,'chrome');word(B,1,.965,.050,.004,'chrome')
- for(const [role,list] of Object.entries(made)){
-  const len=list.reduce((a,b)=>a+b.length,0),p=new Float32Array(len);let k=0;for(const x of list){p.set(x,k);k+=x.length}
-  const w=weld({p,n:smoothNormals(p,.7),u:new Float32Array(len/3*2)});parts.push({role,group:'main',at:[0,0,0],full:w,...w})
- }
- return {doors:true,plates:[[0,.505,-front(.505)-.022],[0,.845,B(0,.9)+.012]]}
-}
 function smoothNormals(p,crease=.6){
  const n=p.length/3,N=new Float32Array(p.length),fn=[],key=new Map(),cos=Math.cos(crease)
  for(let t=0;t<n;t+=3){
@@ -141,15 +73,6 @@ function makeWheel(kind,R,w){
   add('alloy',ex(s,.010,w*.42,.004,40))
   add('alloy',lathe([[.0,w*.66],[.050,w*.66],[.064,w*.60],[.070,w*.42]],64))
   for(let i=0;i<6;i++){const a=i*Math.PI/3+.3;add('metal',new T.CylinderGeometry(.0105,.0115,.03,12).rotateZ(Math.PI/2).translate(-w*.62,Math.sin(a)*.088,Math.cos(a)*.088))}
- }else if(kind==='song'){
-  for(let i=0;i<5;i++)for(const [k,role,h] of [[0,'alloy',.62],[1,'gloss',.50]]){
-   const a=(i+k*.5)*Math.PI*.4,s=new T.Shape(),pt=(r,t)=>[Math.cos(a+t)*r,Math.sin(a+t)*r],b=k?.10:.16
-   s.moveTo(...pt(.05,-.42));s.lineTo(...pt(.13,-b*1.25));s.lineTo(...pt(rim-.006,-b*1.35));s.lineTo(...pt(rim-.006,b*.95));s.lineTo(...pt(.13,b*.8));s.lineTo(...pt(.05,.42))
-   add(role,ex(s,.018,w*h,.006))
-   if(!k){const c=new T.Shape();c.moveTo(...pt(.10,-.05));c.lineTo(...pt(rim-.02,-.045));c.lineTo(...pt(rim-.02,.015));c.lineTo(...pt(.10,.05));add('gloss',ex(c,.004,w*h+.018,.001))}
-  }
-  add('alloy',lathe([[0,w*.74],[.032,w*.74],[.040,w*.71],[.060,w*.68],[.066,w*.46]],64))
-  add('caliper',ex(new T.Shape().absarc(0,0,.186,.9,2.05).absarc(0,0,.128,2.05,.9,true),.05,w*.02,.006,14))
  }else{
   for(let i=0;i<10;i++){
    const a=i*Math.PI/5,s=new T.Shape(),pt=(r,t)=>[Math.cos(a+t)*r,Math.sin(a+t)*r]

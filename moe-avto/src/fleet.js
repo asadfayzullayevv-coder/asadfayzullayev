@@ -1,7 +1,7 @@
 // The other cars of the park: they drive into the same studio as the owner's car.
 import * as T from 'three'
 import {inRoom} from './studio.js'
-export const urls={xceed:'./fleet/xceed.bin',model3:'./fleet/model3.bin',sprinter:'./fleet/sprinter.bin',concept:'./fleet/concept.bin',song:'./fleet/song.bin'}
+export const urls={xceed:'./fleet/xceed.bin',model3:'./fleet/model3.bin',sprinter:'./fleet/sprinter.bin',concept:'./fleet/concept.bin'}
 export async function unpack(url){
  let b=url.startsWith('data:')?Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)).buffer:await (await fetch(url)).arrayBuffer()
  if(new Uint8Array(b)[0]===31)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -49,7 +49,6 @@ function materials(head){
   amber:P({color:0xb4560c,roughness:.25,clearcoat:1})
  }
  if(head.id==='concept')m.seats.color.set(0x5c1414),m.glass.opacity=.55
- if(head.id==='song')m.caliper.color.set(0x55585d)
  if(head.id==='sprinter')m.black.color.set(0x17181b),m.drl.color.set(0x9aa0a6),m.drl.roughness=.1,m.drl.metalness=.7
  if(head.maps.mask){
   // One atlas for the whole shell: grey level of the source texture tells paint from trim.

@@ -400,7 +400,7 @@ export async function createCity(gl,progress=()=>{}){
   const m=add(new T.Mesh(g,cm),2);return {m,inst,tone,size:k.size,n:0,
    begin(){this.n=0},put(x,z,a,s,c,on=0){const i=this.n++*4;if(this.n>count)return;inst.array.set([x,z,a,s],i);tone.array.set([c[0],c[1],c[2],on],i)},end(){g.instanceCount=Math.min(count,this.n);inst.needsUpdate=tone.needsUpdate=true;m.visible=this.n>0}}
  }
- const fleet=Object.fromEntries(['xceed','model3','sprinter','concept','ferrari','song'].map(k=>[k,squad(k,24)])),traffic=squad('traffic',260)
+ const fleet=Object.fromEntries(['xceed','model3','sprinter','concept','ferrari'].map(k=>[k,squad(k,24)])),traffic=squad('traffic',260)
  const beams=(()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3])
   const inst=new T.InstancedBufferAttribute(new Float32Array(1200*4),4),tone=new T.InstancedBufferAttribute(new Float32Array(1200*4),4);g.setAttribute('inst',inst);g.setAttribute('tone',tone);g.instanceCount=0
   const m=add(new T.Mesh(g,GLOW()),3);return {m,n:0,begin(){this.n=0},put(x,z,a,l,c,k){const i=this.n++*4;if(this.n>1200)return;inst.array.set([x,z,a,l],i);tone.array.set([...c,k],i)},end(){g.instanceCount=Math.min(1200,this.n);inst.needsUpdate=tone.needsUpdate=true;m.visible=this.n>0&&U.night.value>.02}}})()

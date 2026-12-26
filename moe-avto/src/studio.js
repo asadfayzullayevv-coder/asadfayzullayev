@@ -19,6 +19,21 @@ vec3 roomDay(vec3 d){
  vec3 floorc=vec3(.25,.255,.265);
  return mix(floorc,c,smoothstep(-.035,.015,d.y));
 }
+// A dark shooting box: one long overhead bank, a crisp strip along each flank, small kickers front and rear.
+vec3 roomSoft(vec3 d){
+ float up=max(d.y,0.);
+ vec3 c=mix(vec3(.085,.092,.108),vec3(.020,.022,.027),smoothstep(0.,.45,up));
+ if(d.y>.05){
+  vec2 p=d.xz/d.y*3.4;
+  float fall=.35+.65*smoothstep(1.5,-1.1,p.x);
+  c+=vec3(1.,.985,.96)*5.6*fall*box(p,vec2(-.2,-.1),vec2(1.0,3.7),.16);
+  c+=vec3(.93,.97,1.)*8.5*box(p,vec2(4.4,0.),vec2(.30,5.2),.10);
+  c+=vec3(1.,.95,.88)*7.*box(p,vec2(-4.4,0.),vec2(.30,5.2),.10);
+  c+=vec3(1.,.98,.95)*2.4*box(p,vec2(0.,8.4),vec2(3.4,.45),.2);
+  c+=vec3(.92,.96,1.)*2.4*box(p,vec2(0.,-8.4),vec2(3.4,.45),.2);
+ }
+ return mix(vec3(.050,.052,.058),c,smoothstep(-.03,.015,d.y));
+}
 vec3 roomNight(vec3 d){
  vec3 c=mix(vec3(.020,.024,.031),vec3(.006,.007,.010),smoothstep(0.,.5,d.y));
  if(d.y>.05){
@@ -101,7 +116,7 @@ export function lighting(gl){
   gl.setRenderTarget(t);gl.render(s,new T.Camera());gl.setRenderTarget(null);m.dispose();return t.texture
  }
  const done={},n='normalize(d)'
- return place=>done[place]??=place==='studio'?{day:bake('roomDay('+n+')'),night:bake('roomNight('+n+')')}:{day:bake('outRoom('+n+','+(place==='desert'?'1.':'0.')+',0.)'),night:bake('outRoom('+n+','+(place==='desert'?'1.':'0.')+',1.)'),view:[paint(place==='desert'?'1.':'0.','0.'),paint(place==='desert'?'1.':'0.','1.')]}
+ return place=>done[place]??=place==='soft'?{day:bake('roomSoft('+n+')'),night:bake('roomNight('+n+')')}:place==='studio'?{day:bake('roomDay('+n+')'),night:bake('roomNight('+n+')')}:{day:bake('outRoom('+n+','+(place==='desert'?'1.':'0.')+',0.)'),night:bake('outRoom('+n+','+(place==='desert'?'1.':'0.')+',1.)'),view:[paint(place==='desert'?'1.':'0.','0.'),paint(place==='desert'?'1.':'0.','1.')]}
 }
 
 // Occlusion of the floor by the car: lowest surface above each cell, blurred by its height.
@@ -310,7 +325,7 @@ export function floor(){
  }`})
  const dome=new T.ShaderMaterial({uniforms:shared,side:T.BackSide,depthWrite:false,vertexShader:vs,fragmentShader:'varying vec3 w;uniform vec3 eye;'+wall+`
  float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
- void main(){vec3 d=normalize(w-eye);if(paperOn>.5){gl_FragColor=vec4(plain((paper()+dusk(d))*mix(1.,level,.9)),1.);return;}gl_FragColor=vec4(out_>.5?view(d,0.)*level:wall(d.y),1.);
+ void main(){vec3 d=normalize(w-eye);if(paperOn>.5){gl_FragColor=vec4(plain((paper()+dusk(d)*exp(-max(-d.y,0.)*9.))*mix(1.,level,.9)),1.);return;}gl_FragColor=vec4(out_>.5?view(d,0.)*level:wall(d.y),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(hash(gl_FragCoord.xy)-.5)/255.;}`})
